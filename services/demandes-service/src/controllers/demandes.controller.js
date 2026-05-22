@@ -369,46 +369,63 @@ exports.serveFichier = async (req, res) => {
   return res.download(filePath);
 };
 
-// ── STATISTIQUES ENRICHIES (admin) ────────────────────────────
+// ── STATISTIQUES ENRICHIES (agent + admin) ────────────────────
 exports.statistiquesDetaillees = async (req, res) => {
   const { role, ministere } = req.user;
-  const filtreMinistere = role === 'AGENT' && ministere ? `AND ts.ministere = '${ministere}'` : '';
+
+  // Filtre sécurisé par paramètre — évite l'injection SQL
+  const agentFilter = role === 'AGENT' && ministere;
+  const params      = agentFilter ? [ministere] : [];
+  const where       = agentFilter ? 'AND ts.ministere = $1' : '';
 
   try {
-    const { rows: global } = await db.query(`
+    const { rows: globalRows } = await db.query(`
       SELECT
-        COUNT(*)                                         AS total,
-        COUNT(*) FILTER (WHERE d.statut='EN_ATTENTE')   AS en_attente,
-        COUNT(*) FILTER (WHERE d.statut='EN_COURS')     AS en_cours,
-        COUNT(*) FILTER (WHERE d.statut='VALIDE')       AS valide,
-        COUNT(*) FILTER (WHERE d.statut='REJETE')       AS rejete,
-        ROUND(AVG(EXTRACT(EPOCH FROM (d.date_traitement - d.date_soumission))/3600)::numeric, 1) AS delai_moyen_heures
+        COUNT(*)                                              AS total,
+        COUNT(*) FILTER (WHERE d.statut = 'EN_ATTENTE')      AS en_attente,
+        COUNT(*) FILTER (WHERE d.statut = 'EN_COURS')        AS en_cours,
+        COUNT(*) FILTER (WHERE d.statut = 'VALIDE')          AS valide,
+        COUNT(*) FILTER (WHERE d.statut = 'REJETE')          AS rejete,
+        ROUND(
+          AVG(EXTRACT(EPOCH FROM (d.date_traitement - d.date_soumission)) / 3600)::numeric, 1
+        ) AS delai_moyen_heures
       FROM demandes d
       JOIN types_services ts ON d.type_service_id = ts.id
-      WHERE 1=1 ${filtreMinistere}
-    `);
+      WHERE 1=1 ${where}
+    `, params);
 
     const { rows: parService } = await db.query(`
       SELECT ts.libelle AS service, ts.code,
-             COUNT(*) AS total,
-             COUNT(*) FILTER (WHERE d.statut='VALIDE')    AS valide,
-             COUNT(*) FILTER (WHERE d.statut='EN_ATTENTE') AS en_attente
+             COUNT(*)                                         AS total,
+             COUNT(*) FILTER (WHERE d.statut = 'VALIDE')     AS valide,
+             COUNT(*) FILTER (WHERE d.statut = 'EN_ATTENTE') AS en_attente
       FROM demandes d
       JOIN types_services ts ON d.type_service_id = ts.id
-      WHERE 1=1 ${filtreMinistere}
+      WHERE 1=1 ${where}
       GROUP BY ts.libelle, ts.code
       ORDER BY total DESC
-    `);
+    `, params);
+
+    // Pour parJour, le paramètre $1 est le ministère s'il existe
+    const parJourParams = agentFilter ? [ministere] : [];
+    const parJourWhere  = agentFilter ? 'AND ts.ministere = $1' : '';
 
     const { rows: parJour } = await db.query(`
-      SELECT DATE(date_soumission) AS jour, COUNT(*) AS total
+      SELECT DATE(d.date_soumission) AS jour, COUNT(*) AS total
       FROM demandes d
       JOIN types_services ts ON d.type_service_id = ts.id
-      WHERE date_soumission >= NOW() - INTERVAL '7 days' ${filtreMinistere}
-      GROUP BY jour ORDER BY jour
-    `);
+      WHERE d.date_soumission >= NOW() - INTERVAL '7 days' ${parJourWhere}
+      GROUP BY jour
+      ORDER BY jour
+    `, parJourParams);
 
-    return res.json({ success: true, global: global[0], parService, parJour });
+    return res.json({
+      success: true,
+      global:     globalRows[0],
+      parService,
+      parJour,
+      ministere:  agentFilter ? ministere : null,
+    });
   } catch (err) {
     console.error('[statistiquesDetaillees]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
