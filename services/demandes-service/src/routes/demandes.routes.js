@@ -16,9 +16,12 @@ router.get('/catalogue/:code', controller.getServiceDetail);
 // Citoyen — soumission avec fichiers (multipart/form-data)
 router.post('/',
   verifyToken(['CITOYEN']),
-  upload.array('fichiers', 10), // max 10 fichiers
+  upload.array('fichiers', 10),
   controller.soumettre
 );
+
+// Citoyen — télécharger son document final validé
+router.get('/:id/document', verifyToken(['CITOYEN']), controller.telechargerDocument);
 router.get('/mes-demandes', verifyToken(['CITOYEN']), controller.mesDemandes);
 router.get('/:numero_suivi',  verifyToken(['CITOYEN']), controller.suivre);
 
@@ -28,10 +31,10 @@ router.get('/stats/details',   verifyToken(['AGENT', 'ADMIN']), controller.stati
 router.get('/admin/stats',     verifyToken(['ADMIN']),          controller.statistiques);
 router.get('/:id/detail',      verifyToken(['AGENT', 'ADMIN']), controller.getDetail);
 router.get('/fichiers/:filename', verifyToken(['AGENT', 'ADMIN']), controller.serveFichier);
+// Agent — traiter avec document final optionnel (multipart si doc uploadé)
 router.patch('/:id/traiter',
   verifyToken(['AGENT', 'ADMIN']),
-  body('action').isIn(['VALIDER', 'REJETER']),
-  validate,
+  upload.single('document_final'),  // fichier optionnel
   controller.traiter
 );
 

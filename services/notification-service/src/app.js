@@ -21,13 +21,17 @@ const transporter = nodemailer.createTransport({
 
 // ── Templates de messages ─────────────────────────────────────
 function buildMessage(type, data) {
+  const retraitMsg = data.document_dispo
+    ? '📥 Votre document est disponible en téléchargement sur votre espace citoyen : http://localhost:8080'
+    : '🏢 Présentez-vous au guichet du ' + (data.service || 'ministère concerné') + ' muni de votre pièce d\'identité pour retirer votre document.';
+
   const messages = {
-    SOUMISSION: `Votre demande de "${data.service}" a été soumise avec succès. N° de suivi : ${data.numero}. Délai estimé : sous réserve de traitement par nos agents.`,
-    VALIDE:     `Bonne nouvelle ! Votre demande de "${data.service}" (N° ${data.numero}) a été validée. Vous pouvez récupérer votre document au guichet.`,
-    REJETE:     `Votre demande de "${data.service}" (N° ${data.numero}) a été rejetée. Motif : ${data.motif || 'Non précisé'}. Vous pouvez soumettre une nouvelle demande.`,
-    EN_COURS:   `Votre demande de "${data.service}" (N° ${data.numero}) est en cours de traitement par nos agents.`,
+    SOUMISSION: `[Guichet Unique Guinée] Votre demande de "${data.service}" a été soumise. N° de suivi : ${data.numero}. Vous serez notifié(e) de l'avancement de votre dossier.`,
+    VALIDE:     `[Guichet Unique Guinée] ✅ Votre demande "${data.service}" (N° ${data.numero}) a été VALIDÉE. ${retraitMsg}`,
+    REJETE:     `[Guichet Unique Guinée] ❌ Votre demande "${data.service}" (N° ${data.numero}) a été rejetée. Motif : ${data.motif || 'Non précisé'}. Vous pouvez soumettre une nouvelle demande.`,
+    EN_COURS:   `[Guichet Unique Guinée] Votre demande "${data.service}" (N° ${data.numero}) est en cours de traitement.`,
   };
-  return messages[type] || `Mise à jour sur votre demande N° ${data.numero}.`;
+  return messages[type] || `[Guichet Unique Guinée] Mise à jour sur votre demande N° ${data.numero}.`;
 }
 
 // ── Envoi de notification ─────────────────────────────────────

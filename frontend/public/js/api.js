@@ -51,7 +51,14 @@ const Demandes = {
   suivre:         (numero)              => apiCall('GET',   `/demandes/${numero}`),
   lister:              (params = '') => apiCall('GET',   `/demandes?${params}`),
   getDetail:           (id)         => apiCall('GET',   `/demandes/${id}/detail`),
+  documentUrl:         (id)         => `${API_BASE}/demandes/${id}/document`,
   traiter:             (id, a, m)   => apiCall('PATCH', `/demandes/${id}/traiter`, { action: a, motif_rejet: m }),
+  traiterAvecDoc:      (id, formData) => {
+    const token = localStorage.getItem('token');
+    return fetch(`${API_BASE}/demandes/${id}/traiter`, {
+      method: 'PATCH', headers: { Authorization: `Bearer ${token}` }, body: formData,
+    }).then(r => r.json().then(d => ({ ok: r.ok, data: d })));
+  },
   statistiques:        ()           => apiCall('GET',   '/demandes/admin/stats'),
   statistiquesDetails: ()           => apiCall('GET',   '/demandes/stats/details'),
   fichierUrl:          (filename)   => `${API_BASE}/demandes/fichiers/${filename}`,

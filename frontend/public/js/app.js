@@ -121,19 +121,70 @@ async function loadCitoyenDashboard() {
 async function loadMesDemandes() {
   const { ok, data } = await Demandes.mesDemandes();
   const tbody = document.getElementById('mes-demandes-body');
+
   if (!ok || !data.demandes?.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:2rem">Aucune demande pour le moment</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2.5rem">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem">📭</div>
+      Aucune demande pour le moment.<br>
+      <span style="font-size:0.82rem">Consultez le catalogue de services ci-dessous pour commencer.</span>
+    </td></tr>`;
     return;
   }
-  tbody.innerHTML = data.demandes.map(d => `
-    <tr>
-      <td><code style="font-size:0.8rem">${d.numero_suivi}</code></td>
-      <td>${d.service}</td>
+
+  tbody.innerHTML = data.demandes.map(d => {
+    // Bouton selon statut et disponibilité du document
+    let actionBtn = '—';
+    if (d.statut === 'VALIDE') {
+      if (d.document_final) {
+        // Document numérique disponible
+        actionBtn = `<button class="btn btn-success btn-sm" onclick="telechargerMonDocument('${d.id}', '${d.document_final.nom_original}')">
+          📥 Télécharger
+        </button>`;
+      } else {
+        // Retrait physique en guichet
+        actionBtn = `<span style="font-size:0.78rem;color:var(--success);font-weight:600">
+          🏢 Retrait au guichet
+        </span>`;
+      }
+    } else if (d.statut === 'REJETE') {
+      actionBtn = `<button class="btn btn-outline btn-sm" onclick="ouvrirDetailService('${d.service_code || ''}')">
+        🔄 Nouvelle demande
+      </button>`;
+    }
+
+    return `<tr>
+      <td><code style="font-size:0.78rem;color:var(--primary)">${d.numero_suivi}</code></td>
+      <td style="font-size:0.88rem">${d.service}</td>
       <td>${badgeStatut(d.statut)}</td>
-      <td>${formatDate(d.date_soumission)}</td>
-      <td>${d.date_traitement ? formatDate(d.date_traitement) : '—'}</td>
-    </tr>
-  `).join('');
+      <td style="font-size:0.8rem;color:var(--muted)">${formatDate(d.date_soumission)}</td>
+      <td style="font-size:0.8rem;color:var(--muted)">${d.date_traitement ? formatDate(d.date_traitement) : '—'}</td>
+      <td>${actionBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function telechargerMonDocument(demandeId, nomFichier) {
+  try {
+    const token = localStorage.getItem('token');
+    const url   = Demandes.documentUrl(demandeId);
+    const res   = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+
+    if (!res.ok) {
+      const err = await res.json();
+      showAlert('citoyen-alert', 'error', err.message);
+      return;
+    }
+
+    const blob = await res.blob();
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = nomFichier || 'document.pdf';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showAlert('citoyen-alert', 'success', '✅ Téléchargement démarré');
+  } catch {
+    showAlert('citoyen-alert', 'error', 'Erreur lors du téléchargement');
+  }
 }
 
 // Cache du catalogue pour les services liés
@@ -579,8 +630,8 @@ async function ouvrirDetailDemande(id) {
   const traitable = d.statut === 'EN_ATTENTE' || d.statut === 'EN_COURS';
   document.getElementById('md-actions').innerHTML = traitable ? `
     <button class="btn btn-outline" onclick="fermerDetailDemande()">Fermer</button>
-    <button class="btn btn-danger" onclick="fermerDetailDemande();openRejetModal('${d.id}')">❌ Rejeter</button>
-    <button class="btn btn-success" onclick="fermerDetailDemande();traiter('${d.id}','VALIDER')">✅ Valider</button>
+    <button class="btn btn-danger"  onclick="fermerDetailDemande();openRejetModal('${d.id}')">❌ Rejeter</button>
+    <button class="btn btn-success" onclick="fermerDetailDemande();ouvrirModalValidation('${d.id}')">✅ Valider</button>
   ` : `<button class="btn btn-primary" onclick="fermerDetailDemande()">Fermer</button>`;
 }
 
@@ -617,13 +668,80 @@ async function telechargerFichier(e, url, nom) {
 }
 
 async function traiter(id, action, motif = '') {
+  if (action === 'VALIDER') {
+    // Ouvrir le modal de validation avec upload optionnel
+    ouvrirModalValidation(id);
+    return;
+  }
+  // Rejet direct
   const { ok, data } = await Demandes.traiter(id, action, motif);
   if (ok) {
-    showAlert('agent-alert', 'success', `Demande ${action === 'VALIDER' ? 'validée' : 'rejetée'} avec succès`);
-    await loadDemandes();
-    if (getSession().role === 'ADMIN') await loadStats();
+    showAlert('agent-alert', 'success', 'Demande rejetée');
+    await Promise.all([loadDemandes(), loadStatsDetails()]);
   } else {
     showAlert('agent-alert', 'error', data.message);
+  }
+}
+
+function ouvrirModalValidation(demandeId) {
+  document.getElementById('validation-demande-id').value = demandeId;
+  document.getElementById('validation-doc-zone').innerHTML = `
+    <div class="upload-zone" onclick="document.getElementById('validation-doc-input').click()" style="margin-top:0.5rem">
+      <input type="file" id="validation-doc-input" accept=".pdf" style="display:none"
+        onchange="afficherDocChoisi(this)">
+      <div class="upload-placeholder" id="validation-doc-placeholder">
+        <span style="font-size:1.5rem">📄</span>
+        <span style="font-size:0.85rem;color:var(--muted)">Cliquez pour joindre le document officiel (PDF)</span>
+        <span style="font-size:0.75rem;color:var(--muted)">Optionnel pour les documents physiques</span>
+      </div>
+    </div>`;
+  document.getElementById('modal-validation').style.display = 'flex';
+}
+
+function afficherDocChoisi(input) {
+  if (input.files?.[0]) {
+    const f = input.files[0];
+    document.getElementById('validation-doc-placeholder').innerHTML = `
+      <span style="font-size:1.3rem">📋</span>
+      <span style="font-weight:600;font-size:0.85rem;color:var(--success)">${f.name}</span>
+      <span style="font-size:0.75rem;color:var(--muted)">${(f.size/1024).toFixed(0)} Ko — Cliquez pour changer</span>`;
+    document.getElementById('validation-doc-zone').style.borderColor = 'var(--success)';
+  }
+}
+
+function fermerModalValidation() {
+  document.getElementById('modal-validation').style.display = 'none';
+}
+
+async function confirmerValidation() {
+  const id  = document.getElementById('validation-demande-id').value;
+  const btn = document.getElementById('btn-confirmer-validation');
+  btn.disabled = true; btn.textContent = 'Validation…';
+
+  try {
+    const fileInput = document.getElementById('validation-doc-input');
+    const formData  = new FormData();
+    formData.append('action', 'VALIDER');
+    if (fileInput?.files?.[0]) {
+      formData.append('document_final', fileInput.files[0], fileInput.files[0].name);
+    }
+
+    const result = await Demandes.traiterAvecDoc(id, formData);
+    if (result.ok) {
+      fermerModalValidation();
+      fermerDetailDemande();
+      const docDispo = !!result.data.demande?.document_final;
+      showAlert('agent-alert', 'success',
+        docDispo
+          ? '✅ Demande validée — document disponible pour le citoyen'
+          : '✅ Demande validée — le citoyen sera invité à retirer son document au guichet'
+      );
+      await Promise.all([loadDemandes(), loadStatsDetails()]);
+    } else {
+      showAlert('agent-alert', 'error', result.data.message);
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = 'Confirmer la validation';
   }
 }
 

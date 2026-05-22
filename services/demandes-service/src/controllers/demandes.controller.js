@@ -161,6 +161,46 @@ exports.mesDemandes = async (req, res) => {
   }
 };
 
+// ── TÉLÉCHARGER SON DOCUMENT FINAL (citoyen) ─────────────────
+exports.telechargerDocument = async (req, res) => {
+  const path = require('path');
+  const fs   = require('fs');
+  const { id } = req.params;
+  const citoyen_id = req.user.id;
+
+  try {
+    const { rows } = await db.query(
+      `SELECT d.document_final, ts.libelle AS service
+       FROM demandes d
+       JOIN types_services ts ON d.type_service_id = ts.id
+       WHERE d.id = $1 AND d.citoyen_id = $2 AND d.statut = 'VALIDE'`,
+      [id, citoyen_id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Document introuvable ou demande non validée' });
+    }
+
+    const doc = rows[0].document_final;
+    if (!doc?.nom_stockage) {
+      return res.status(404).json({ success: false, message: 'Document numérique non disponible — retrait en guichet requis' });
+    }
+
+    const safeName = path.basename(doc.nom_stockage);
+    const filePath = path.join(__dirname, '../../uploads', safeName);
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ success: false, message: 'Fichier introuvable sur le serveur' });
+    }
+
+    res.setHeader('Content-Disposition', `attachment; filename="${doc.nom_original}"`);
+    return res.download(filePath);
+  } catch (err) {
+    console.error('[telechargerDocument]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 // ── TRAITER UNE DEMANDE (agent) ───────────────────────────────
 exports.traiter = async (req, res) => {
   const { id }                  = req.params;
@@ -190,12 +230,27 @@ exports.traiter = async (req, res) => {
       }
     }
 
+    // Document final uploadé par l'agent lors de la validation
+    let documentFinal = null;
+    if (statut === 'VALIDE' && req.file) {
+      documentFinal = {
+        nom_original: req.file.originalname,
+        nom_stockage: req.file.filename,
+        taille:       req.file.size,
+        type_mime:    req.file.mimetype,
+        uploadé_le:   new Date().toISOString(),
+      };
+    }
+
     const { rows } = await db.query(
       `UPDATE demandes
-       SET statut = $1, agent_id = $2, motif_rejet = $3, date_traitement = NOW()
+       SET statut = $1, agent_id = $2, motif_rejet = $3,
+           date_traitement = NOW(), document_final = $5
        WHERE id = $4
-       RETURNING *, (SELECT libelle FROM types_services WHERE id = demandes.type_service_id) AS service`,
-      [statut, agent_id, motif_rejet || null, id]
+       RETURNING *,
+         (SELECT libelle FROM types_services WHERE id = demandes.type_service_id) AS service,
+         (SELECT mode_retrait FROM types_services WHERE id = demandes.type_service_id) AS mode_retrait`,
+      [statut, agent_id, motif_rejet || null, id, documentFinal ? JSON.stringify(documentFinal) : null]
     );
     if (!rows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
 
@@ -209,13 +264,15 @@ exports.traiter = async (req, res) => {
     );
 
     await notifier({
-      demande_id: demande.id,
-      citoyen_id: demande.citoyen_id,
-      canal:      'SMS',
-      type:       statut,
-      numero:     demande.numero_suivi,
-      service:    demande.service,
-      motif:      motif_rejet,
+      demande_id:     demande.id,
+      citoyen_id:     demande.citoyen_id,
+      canal:          'SMS',
+      type:           statut,
+      numero:         demande.numero_suivi,
+      service:        demande.service,
+      motif:          motif_rejet,
+      mode_retrait:   demande.mode_retrait,
+      document_dispo: !!documentFinal,
     });
 
     return res.json({ success: true, demande });
