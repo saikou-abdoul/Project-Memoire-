@@ -194,6 +194,13 @@ async function loadAgentDashboard() {
     user ? `${user.prenom || ''} ${user.nom || user.email || ''}`.trim() : 'Agent';
   document.getElementById('agent-role-badge').textContent = role;
 
+  // Afficher le ministère de l'agent
+  const ministereEl = document.getElementById('agent-ministere');
+  if (ministereEl && user?.ministere) {
+    ministereEl.textContent = `🏛 ${user.ministere}`;
+    ministereEl.style.display = 'block';
+  }
+
   if (role === 'ADMIN') {
     await loadStats();
     document.getElementById('admin-stats-section').style.display = 'block';

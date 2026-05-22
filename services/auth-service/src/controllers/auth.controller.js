@@ -71,7 +71,7 @@ exports.loginAgent = async (req, res) => {
 
   try {
     const { rows } = await db.query(
-      'SELECT id, email, password, nom, prenom, role FROM utilisateurs WHERE email = $1 AND actif = true',
+      'SELECT id, email, password, nom, prenom, role, ministere FROM utilisateurs WHERE email = $1 AND actif = true',
       [email]
     );
 
@@ -79,14 +79,14 @@ exports.loginAgent = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Identifiants incorrects' });
     }
 
-    const user   = rows[0];
-    const valid  = await bcrypt.compare(password, user.password);
+    const user  = rows[0];
+    const valid = await bcrypt.compare(password, user.password);
     if (!valid) {
       return res.status(401).json({ success: false, message: 'Identifiants incorrects' });
     }
 
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: user.role, ministere: user.ministere },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
@@ -94,7 +94,7 @@ exports.loginAgent = async (req, res) => {
     return res.json({
       success: true,
       token,
-      user: { id: user.id, email: user.email, nom: user.nom, prenom: user.prenom, role: user.role },
+      user: { id: user.id, email: user.email, nom: user.nom, prenom: user.prenom, role: user.role, ministere: user.ministere },
     });
   } catch (err) {
     console.error('[loginAgent]', err.message);

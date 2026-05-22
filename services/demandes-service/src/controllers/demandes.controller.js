@@ -108,9 +108,9 @@ exports.mesDemandes = async (req, res) => {
 
 // ── TRAITER UNE DEMANDE (agent) ───────────────────────────────
 exports.traiter = async (req, res) => {
-  const { id }                     = req.params;
-  const { action, motif_rejet }    = req.body;
-  const agent_id                   = req.user.id;
+  const { id }                  = req.params;
+  const { action, motif_rejet } = req.body;
+  const { id: agent_id, role, ministere } = req.user;
 
   if (!['VALIDER', 'REJETER'].includes(action)) {
     return res.status(400).json({ success: false, message: 'Action invalide (VALIDER ou REJETER)' });
@@ -122,6 +122,19 @@ exports.traiter = async (req, res) => {
   const statut = action === 'VALIDER' ? 'VALIDE' : 'REJETE';
 
   try {
+    // Vérifier que l'agent a le droit de traiter cette demande (bon ministère)
+    if (role === 'AGENT' && ministere) {
+      const { rows: check } = await db.query(
+        `SELECT d.id FROM demandes d
+         JOIN types_services ts ON d.type_service_id = ts.id
+         WHERE d.id = $1 AND ts.ministere = $2`,
+        [id, ministere]
+      );
+      if (!check.length) {
+        return res.status(403).json({ success: false, message: 'Cette demande ne relève pas de votre ministère' });
+      }
+    }
+
     const { rows } = await db.query(
       `UPDATE demandes
        SET statut = $1, agent_id = $2, motif_rejet = $3, date_traitement = NOW()
@@ -152,41 +165,62 @@ exports.traiter = async (req, res) => {
 // ── LISTE DES DEMANDES (agent/admin) ─────────────────────────
 exports.listerDemandes = async (req, res) => {
   const { statut, page = 1, limit = 20 } = req.query;
+  const { role, ministere } = req.user;
   const offset = (page - 1) * limit;
 
   try {
-    let where = '';
-    const params = [limit, offset];
-    if (statut) {
-      where = 'WHERE d.statut = $3';
-      params.push(statut);
+    // ADMIN voit tout — AGENT voit seulement son ministère
+    const conditions = [];
+    const params     = [];
+
+    if (role === 'AGENT' && ministere) {
+      params.push(ministere);
+      conditions.push(`ts.ministere = $${params.length}`);
     }
+    if (statut) {
+      params.push(statut);
+      conditions.push(`d.statut = $${params.length}`);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    // Paramètres LIMIT et OFFSET en dernier
+    params.push(limit, offset);
+    const limitIdx  = params.length - 1;
+    const offsetIdx = params.length;
 
     const { rows } = await db.query(
       `SELECT d.id, d.numero_suivi, d.statut, d.date_soumission, d.date_traitement,
-              ts.libelle AS service, c.nom, c.prenom, c.telephone
+              ts.libelle AS service, ts.ministere,
+              c.nom, c.prenom, c.telephone
        FROM demandes d
        JOIN types_services ts ON d.type_service_id = ts.id
        JOIN citoyens c ON d.citoyen_id = c.id
        ${where}
        ORDER BY d.date_soumission DESC
-       LIMIT $1 OFFSET $2`,
+       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
       params
     );
 
+    // Compte total avec les mêmes filtres (sans LIMIT/OFFSET)
+    const countParams = params.slice(0, -2);
     const { rows: count } = await db.query(
-      `SELECT COUNT(*) FROM demandes d ${where}`,
-      statut ? [statut] : []
+      `SELECT COUNT(*) FROM demandes d
+       JOIN types_services ts ON d.type_service_id = ts.id
+       ${where}`,
+      countParams
     );
 
     return res.json({
-      success: true,
+      success:  true,
       demandes: rows,
-      total: parseInt(count[0].count),
-      page: parseInt(page),
-      limit: parseInt(limit),
+      total:    parseInt(count[0].count),
+      page:     parseInt(page),
+      limit:    parseInt(limit),
+      ministere: role === 'AGENT' ? ministere : null,
     });
   } catch (err) {
+    console.error('[listerDemandes]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
   }
 };
