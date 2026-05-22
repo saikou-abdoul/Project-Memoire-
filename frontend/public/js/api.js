@@ -49,9 +49,12 @@ const Demandes = {
   soumettre:      (type_service_id, metadata) => apiCall('POST', '/demandes', { type_service_id, metadata }),
   mesDemandes:    ()                    => apiCall('GET',   '/demandes/mes-demandes'),
   suivre:         (numero)              => apiCall('GET',   `/demandes/${numero}`),
-  lister:         (params = '')         => apiCall('GET',   `/demandes?${params}`),
-  traiter:        (id, action, motif)   => apiCall('PATCH', `/demandes/${id}/traiter`, { action, motif_rejet: motif }),
-  statistiques:   ()                    => apiCall('GET',   '/demandes/admin/stats'),
+  lister:              (params = '') => apiCall('GET',   `/demandes?${params}`),
+  getDetail:           (id)         => apiCall('GET',   `/demandes/${id}/detail`),
+  traiter:             (id, a, m)   => apiCall('PATCH', `/demandes/${id}/traiter`, { action: a, motif_rejet: m }),
+  statistiques:        ()           => apiCall('GET',   '/demandes/admin/stats'),
+  statistiquesDetails: ()           => apiCall('GET',   '/demandes/stats/details'),
+  fichierUrl:          (filename)   => `${API_BASE}/demandes/fichiers/${filename}`,
 };
 
 // ── Session ───────────────────────────────────────────────────

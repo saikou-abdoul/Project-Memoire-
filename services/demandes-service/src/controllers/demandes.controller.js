@@ -98,6 +98,13 @@ exports.soumettre = async (req, res) => {
     );
     const demande = rows[0];
 
+    // Historique de soumission
+    await db.query(
+      `INSERT INTO historique_demandes (demande_id, action, commentaire)
+       VALUES ($1, 'SOUMISSION', 'Demande soumise par le citoyen')`,
+      [demande.id]
+    );
+
     await notifier({
       demande_id: demande.id,
       citoyen_id,
@@ -193,6 +200,14 @@ exports.traiter = async (req, res) => {
     if (!rows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
 
     const demande = rows[0];
+
+    // Enregistrement dans l'historique
+    await db.query(
+      `INSERT INTO historique_demandes (demande_id, agent_id, action, commentaire)
+       VALUES ($1, $2, $3, $4)`,
+      [demande.id, agent_id, statut, motif_rejet || null]
+    );
+
     await notifier({
       demande_id: demande.id,
       citoyen_id: demande.citoyen_id,
@@ -287,6 +302,115 @@ exports.statistiques = async (req, res) => {
     `);
     return res.json({ success: true, stats: rows[0] });
   } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── DÉTAIL D'UNE DEMANDE (agent) ──────────────────────────────
+exports.getDetail = async (req, res) => {
+  const { id } = req.params;
+  const { role, ministere } = req.user;
+
+  try {
+    const { rows } = await db.query(
+      `SELECT d.*,
+              ts.libelle AS service_libelle, ts.ministere, ts.code AS service_code,
+              c.nom, c.prenom, c.telephone, c.email, c.uin,
+              u.nom AS agent_nom, u.prenom AS agent_prenom, u.email AS agent_email
+       FROM demandes d
+       JOIN types_services ts ON d.type_service_id = ts.id
+       JOIN citoyens c        ON d.citoyen_id = c.id
+       LEFT JOIN utilisateurs u ON d.agent_id = u.id
+       WHERE d.id = $1`,
+      [id]
+    );
+
+    if (!rows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
+
+    const demande = rows[0];
+
+    // Vérification de juridiction pour les agents
+    if (role === 'AGENT' && ministere && demande.ministere !== ministere) {
+      return res.status(403).json({ success: false, message: 'Demande hors de votre juridiction' });
+    }
+
+    // Historique des actions
+    const { rows: historique } = await db.query(
+      `SELECT h.action, h.commentaire, h.created_at,
+              u.nom AS agent_nom, u.prenom AS agent_prenom
+       FROM historique_demandes h
+       LEFT JOIN utilisateurs u ON h.agent_id = u.id
+       WHERE h.demande_id = $1
+       ORDER BY h.created_at ASC`,
+      [id]
+    );
+
+    return res.json({ success: true, demande, historique });
+  } catch (err) {
+    console.error('[getDetail]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── SERVIR UN FICHIER UPLOADÉ ─────────────────────────────────
+exports.serveFichier = async (req, res) => {
+  const path = require('path');
+  const fs   = require('fs');
+  const { filename } = req.params;
+
+  // Sécurité : pas de traversal de chemin
+  const safeName = path.basename(filename);
+  const filePath = path.join(__dirname, '../../uploads', safeName);
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ success: false, message: 'Fichier introuvable' });
+  }
+
+  return res.download(filePath);
+};
+
+// ── STATISTIQUES ENRICHIES (admin) ────────────────────────────
+exports.statistiquesDetaillees = async (req, res) => {
+  const { role, ministere } = req.user;
+  const filtreMinistere = role === 'AGENT' && ministere ? `AND ts.ministere = '${ministere}'` : '';
+
+  try {
+    const { rows: global } = await db.query(`
+      SELECT
+        COUNT(*)                                         AS total,
+        COUNT(*) FILTER (WHERE d.statut='EN_ATTENTE')   AS en_attente,
+        COUNT(*) FILTER (WHERE d.statut='EN_COURS')     AS en_cours,
+        COUNT(*) FILTER (WHERE d.statut='VALIDE')       AS valide,
+        COUNT(*) FILTER (WHERE d.statut='REJETE')       AS rejete,
+        ROUND(AVG(EXTRACT(EPOCH FROM (d.date_traitement - d.date_soumission))/3600)::numeric, 1) AS delai_moyen_heures
+      FROM demandes d
+      JOIN types_services ts ON d.type_service_id = ts.id
+      WHERE 1=1 ${filtreMinistere}
+    `);
+
+    const { rows: parService } = await db.query(`
+      SELECT ts.libelle AS service, ts.code,
+             COUNT(*) AS total,
+             COUNT(*) FILTER (WHERE d.statut='VALIDE')    AS valide,
+             COUNT(*) FILTER (WHERE d.statut='EN_ATTENTE') AS en_attente
+      FROM demandes d
+      JOIN types_services ts ON d.type_service_id = ts.id
+      WHERE 1=1 ${filtreMinistere}
+      GROUP BY ts.libelle, ts.code
+      ORDER BY total DESC
+    `);
+
+    const { rows: parJour } = await db.query(`
+      SELECT DATE(date_soumission) AS jour, COUNT(*) AS total
+      FROM demandes d
+      JOIN types_services ts ON d.type_service_id = ts.id
+      WHERE date_soumission >= NOW() - INTERVAL '7 days' ${filtreMinistere}
+      GROUP BY jour ORDER BY jour
+    `);
+
+    return res.json({ success: true, global: global[0], parService, parJour });
+  } catch (err) {
+    console.error('[statistiquesDetaillees]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
   }
 };

@@ -23,13 +23,16 @@ router.get('/mes-demandes', verifyToken(['CITOYEN']), controller.mesDemandes);
 router.get('/:numero_suivi',  verifyToken(['CITOYEN']), controller.suivre);
 
 // Agent / Admin
-router.get('/', verifyToken(['AGENT', 'ADMIN']), controller.listerDemandes);
+router.get('/',                verifyToken(['AGENT', 'ADMIN']), controller.listerDemandes);
+router.get('/stats/details',   verifyToken(['AGENT', 'ADMIN']), controller.statistiquesDetaillees);
+router.get('/admin/stats',     verifyToken(['ADMIN']),          controller.statistiques);
+router.get('/:id/detail',      verifyToken(['AGENT', 'ADMIN']), controller.getDetail);
+router.get('/fichiers/:filename', verifyToken(['AGENT', 'ADMIN']), controller.serveFichier);
 router.patch('/:id/traiter',
   verifyToken(['AGENT', 'ADMIN']),
   body('action').isIn(['VALIDER', 'REJETER']),
   validate,
   controller.traiter
 );
-router.get('/admin/stats', verifyToken(['ADMIN']), controller.statistiques);
 
 module.exports = router;
