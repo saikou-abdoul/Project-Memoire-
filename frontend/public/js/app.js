@@ -271,17 +271,44 @@ function faireUneDemande() {
   if (!_serviceActuel) return;
   const { token } = getSession();
   if (!token) { setActivePage('page-auth'); return; }
-  openDemandeForm(_serviceActuel.id, _serviceActuel.libelle, _serviceActuel.documents_requis || []);
+  openDemandeForm(
+    _serviceActuel.id,
+    _serviceActuel.libelle,
+    _serviceActuel.documents_requis || [],
+    _serviceActuel.code
+  );
 }
 
-function openDemandeForm(serviceId, serviceLibelle, docsRequis) {
-  document.getElementById('demande-service-id').value     = serviceId;
+function openDemandeForm(serviceId, serviceLibelle, docsRequis, serviceCode = '') {
+  // Données eKYC depuis la session
+  const { user } = getSession();
+  const kycData = user ? {
+    nom:       user.nom     || '',
+    prenom:    user.prenom  || '',
+    telephone: user.telephone || '',
+    email:     user.email   || '',
+  } : {};
+
+  document.getElementById('demande-service-id').value      = serviceId;
+  document.getElementById('demande-service-code').value    = serviceCode;
   document.getElementById('demande-service-nom').textContent = serviceLibelle;
+
+  // Documents requis
   const docsList = document.getElementById('docs-requis');
-  docsList.innerHTML = Array.isArray(docsRequis)
-    ? docsRequis.map(d => `<li>📎 ${d}</li>`).join('')
+  docsList.innerHTML = Array.isArray(docsRequis) && docsRequis.length
+    ? docsRequis.map(d => `<li>${d}</li>`).join('')
     : '<li>Aucun document spécifique requis</li>';
+
+  // Formulaire dynamique selon le service
+  document.getElementById('formulaire-dynamique').innerHTML = genererFormulaire(serviceCode, kycData);
+
+  // Reset alerte
+  const alertEl = document.getElementById('form-alert');
+  alertEl.className = 'alert';
+
   document.getElementById('modal-demande').style.display = 'flex';
+  // Scroll en haut du modal
+  setTimeout(() => document.getElementById('modal-demande').scrollTop = 0, 50);
 }
 
 function closeDemandeForm() {
@@ -289,22 +316,31 @@ function closeDemandeForm() {
 }
 
 async function handleSoumettreDemande() {
-  const serviceId = document.getElementById('demande-service-id').value;
-  const notes     = document.getElementById('demande-notes').value;
-  const btn       = document.getElementById('btn-soumettre');
-  btn.disabled = true; btn.textContent = 'Envoi…';
+  const serviceId   = document.getElementById('demande-service-id').value;
+  const serviceCode = document.getElementById('demande-service-code').value;
+  const btn         = document.getElementById('btn-soumettre');
+
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
 
   try {
-    const { ok, data } = await Demandes.soumettre(serviceId, { notes });
+    // Collecte et validation des champs
+    const metadata = collecterFormulaire(serviceCode);
+
+    const { ok, data } = await Demandes.soumettre(serviceId, metadata);
     if (!ok) throw new Error(data.message);
 
     closeDemandeForm();
-    showAlert('citoyen-alert', 'success', `✅ Demande soumise ! N° de suivi : ${data.demande.numero_suivi}`);
+    setActivePage('page-citoyen');
+    showAlert('citoyen-alert', 'success',
+      `✅ Demande soumise avec succès ! N° de suivi : ${data.demande.numero_suivi}`);
     await loadMesDemandes();
   } catch (err) {
-    showAlert('citoyen-alert', 'error', err.message);
+    const alertEl = document.getElementById('form-alert');
+    alertEl.className = 'alert alert-error show';
+    alertEl.textContent = err.message;
+    alertEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } finally {
-    btn.disabled = false; btn.textContent = 'Soumettre ma demande';
+    btn.disabled = false; btn.textContent = 'Soumettre ma demande →';
   }
 }
 
