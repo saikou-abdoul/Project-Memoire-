@@ -13,7 +13,7 @@ function showAuth()     { setActivePage('page-auth'); document.querySelector('.n
 function showApp(role)  {
   document.querySelector('.navbar').style.display = 'flex';
   updateNavbar(role);
-  role === 'CITOYEN' ? loadCitoyenDashboard() : loadAgentDashboard();
+  role.toUpperCase() === 'CITOYEN' ? loadCitoyenDashboard() : loadAgentDashboard();
 }
 
 function setActivePage(id) {
