@@ -7,9 +7,18 @@ const rateLimit  = require('express-rate-limit');
 
 const app = express();
 
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(morgan('combined'));
 app.use(express.json());
+
+// CORS — autoriser le frontend (file://, localhost:*)
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 
 // ── Rate limiting global ──────────────────────────────────────
 const globalLimiter = rateLimit({
