@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const { token, role } = getSession();
   if (token) {
-    role === 'CITOYEN' ? showApp('citoyen') : showApp('agent');
+    showApp(role); // passe le rôle réel stocké (CITOYEN, AGENT, ADMIN)
   } else {
     showAuth();
   }
