@@ -21,11 +21,33 @@ async function notifier(data) {
 exports.getCatalogue = async (req, res) => {
   try {
     const { rows } = await db.query(
-      'SELECT id, code, libelle, description, ministere, delai_traitement, documents_requis FROM types_services WHERE actif = true ORDER BY libelle'
+      `SELECT id, code, libelle, description, ministere, delai_traitement,
+              documents_requis, cout, validite, taux_reussite, vues
+       FROM types_services WHERE actif = true ORDER BY libelle`
     );
     return res.json({ success: true, services: rows });
   } catch (err) {
     console.error('[getCatalogue]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── DÉTAIL D'UN SERVICE ───────────────────────────────────────
+exports.getServiceDetail = async (req, res) => {
+  const { code } = req.params;
+  try {
+    await db.query('UPDATE types_services SET vues = vues + 1 WHERE code = $1', [code]);
+    const { rows } = await db.query(
+      `SELECT id, code, libelle, description, description_longue, ministere,
+              delai_traitement, documents_requis, prerequis, etapes, faq,
+              services_lies, cout, validite, taux_reussite, vues, actif
+       FROM types_services WHERE code = $1 AND actif = true`,
+      [code]
+    );
+    if (!rows.length) return res.status(404).json({ success: false, message: 'Service introuvable' });
+    return res.json({ success: true, service: rows[0] });
+  } catch (err) {
+    console.error('[getServiceDetail]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
   }
 };

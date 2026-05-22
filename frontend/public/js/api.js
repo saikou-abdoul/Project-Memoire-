@@ -32,7 +32,8 @@ const Auth = {
 
 // ── Demandes ──────────────────────────────────────────────────
 const Demandes = {
-  getCatalogue:   ()                    => apiCall('GET',   '/demandes/catalogue',          null, false),
+  getCatalogue:      ()      => apiCall('GET', '/demandes/catalogue',        null, false),
+  getServiceDetail:  (code)  => apiCall('GET', `/demandes/catalogue/${code}`, null, false),
   soumettre:      (type_service_id, metadata) => apiCall('POST', '/demandes', { type_service_id, metadata }),
   mesDemandes:    ()                    => apiCall('GET',   '/demandes/mes-demandes'),
   suivre:         (numero)              => apiCall('GET',   `/demandes/${numero}`),

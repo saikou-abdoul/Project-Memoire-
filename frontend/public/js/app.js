@@ -136,18 +136,142 @@ async function loadMesDemandes() {
   `).join('');
 }
 
+// Cache du catalogue pour les services liés
+let _catalogueCache = [];
+
 async function loadCatalogue() {
   const { ok, data } = await Demandes.getCatalogue();
   if (!ok) return;
+  _catalogueCache = data.services;
   const grid = document.getElementById('services-grid');
   grid.innerHTML = data.services.map(s => `
-    <div class="service-card" onclick="openDemandeForm('${s.id}', '${s.libelle}', ${JSON.stringify(s.documents_requis).replace(/"/g, '&quot;')})">
+    <div class="service-card" onclick="ouvrirDetailService('${s.code}')">
       <div class="service-icon">${serviceIcon(s.code)}</div>
       <div class="service-name">${s.libelle}</div>
       <div class="service-ministry">${s.ministere}</div>
-      <div class="service-delay">⏱ Délai estimé : ${s.delai_traitement} jour(s)</div>
+      <div class="service-delay">⏱ Délai : ${s.delai_traitement} j · ${s.cout || 'Gratuit'}</div>
+      ${s.vues ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:0.3rem">👁 ${s.vues} consultations</div>` : ''}
     </div>
   `).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+// PAGE DÉTAIL SERVICE
+// ════════════════════════════════════════════════════════════════
+let _serviceActuel = null;
+
+async function ouvrirDetailService(code) {
+  const { ok, data } = await Demandes.getServiceDetail(code);
+  if (!ok) { showAlert('citoyen-alert', 'error', 'Service introuvable'); return; }
+
+  const s = data.service;
+  _serviceActuel = s;
+
+  // Header
+  document.getElementById('detail-titre').textContent    = s.libelle;
+  document.getElementById('detail-ministere').textContent = s.ministere;
+  document.getElementById('detail-nb-docs').textContent  = (s.documents_requis?.length || 0);
+  document.getElementById('detail-vues').textContent     = `👁 ${s.vues} personnes ont consulté ce service récemment`;
+
+  // Sidebar
+  document.getElementById('detail-delai').textContent    = `${s.delai_traitement} jour(s) ouvrable(s)`;
+  document.getElementById('detail-cout').textContent     = s.cout || 'Gratuit';
+  document.getElementById('detail-validite').textContent = s.validite || '—';
+  document.getElementById('detail-taux').textContent     = `${s.taux_reussite}%`;
+  document.getElementById('taux-fill').style.width       = `${s.taux_reussite}%`;
+
+  // Description
+  const descEl = document.getElementById('detail-desc');
+  descEl.textContent = s.description_longue || s.description || '';
+  descEl.classList.add('desc-truncated');
+  document.querySelector('.voir-plus').textContent = 'Voir plus ↓';
+
+  // Prérequis
+  const prereq = s.prerequis || s.documents_requis || [];
+  document.getElementById('detail-prereq').innerHTML = prereq.map(p =>
+    `<li class="prereq-item"><span class="prereq-icon">📄</span><span>${p}</span></li>`
+  ).join('');
+
+  // Étapes
+  const etapes = s.etapes || [];
+  document.getElementById('detail-etapes').innerHTML = etapes.map(e => `
+    <div class="step">
+      <div class="step-left">
+        <div class="step-num">${e.numero}</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-content">
+        <div class="step-title">${e.titre}</div>
+        <div class="step-desc">${e.description}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // FAQ
+  const faq = s.faq || [];
+  document.getElementById('detail-faq').innerHTML = faq.map((f, i) => `
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-question" onclick="toggleFaq(${i})">
+        <span>${f.question}</span>
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-reponse">${f.reponse}</div>
+    </div>
+  `).join('');
+
+  // Services liés
+  const lies = s.services_lies || [];
+  const liesFiltres = _catalogueCache.filter(c => lies.includes(c.code));
+  document.getElementById('detail-lies').innerHTML = liesFiltres.length
+    ? liesFiltres.map(l => `
+        <div class="related-card" onclick="ouvrirDetailService('${l.code}')">
+          <div class="related-icon">${serviceIcon(l.code)}</div>
+          <div class="related-name">${l.libelle}</div>
+          <div class="related-min">${l.ministere}</div>
+        </div>
+      `).join('')
+    : '<p style="color:var(--muted);font-size:0.88rem">Aucun service lié</p>';
+
+  // Bouton CTA selon connexion
+  const { token } = getSession();
+  const btn = document.getElementById('btn-faire-demande');
+  btn.textContent = token ? 'Faire une demande →' : '🔐 Connectez-vous pour faire une demande';
+
+  // Réinitialiser les onglets
+  switchTab('apercu');
+  setActivePage('page-detail');
+}
+
+function retourCatalogue() {
+  setActivePage('page-citoyen');
+  _serviceActuel = null;
+}
+
+function switchTab(nom) {
+  document.querySelectorAll('.detail-tab').forEach((t, i) => {
+    const tabs = ['apercu','prerequis','processus','faq','lies'];
+    t.classList.toggle('active', tabs[i] === nom);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-${nom}`)?.classList.add('active');
+}
+
+function toggleDesc() {
+  const el  = document.getElementById('detail-desc');
+  const btn = document.querySelector('.voir-plus');
+  const collapsed = el.classList.toggle('desc-truncated');
+  btn.textContent = collapsed ? 'Voir plus ↓' : 'Voir moins ↑';
+}
+
+function toggleFaq(i) {
+  document.getElementById(`faq-${i}`).classList.toggle('open');
+}
+
+function faireUneDemande() {
+  if (!_serviceActuel) return;
+  const { token } = getSession();
+  if (!token) { setActivePage('page-auth'); return; }
+  openDemandeForm(_serviceActuel.id, _serviceActuel.libelle, _serviceActuel.documents_requis || []);
 }
 
 function openDemandeForm(serviceId, serviceLibelle, docsRequis) {

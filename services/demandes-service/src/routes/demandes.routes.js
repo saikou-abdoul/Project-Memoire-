@@ -10,6 +10,7 @@ router.get('/health', controller.health);
 
 // Catalogue public
 router.get('/catalogue', controller.getCatalogue);
+router.get('/catalogue/:code', controller.getServiceDetail);
 
 // Citoyen
 router.post('/',

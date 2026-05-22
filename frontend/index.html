@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Guichet Unique — République de Guinée</title>
   <link rel="stylesheet" href="public/css/style.css">
+  <link rel="stylesheet" href="public/css/detail.css">
 </head>
 <body>
 
@@ -169,6 +170,142 @@
           <thead><tr><th>N° Suivi</th><th>Citoyen</th><th>Service</th><th>Statut</th><th>Soumis le</th><th>Actions</th></tr></thead>
           <tbody id="demandes-body"><tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr></tbody>
         </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE DÉTAIL SERVICE ════════════════════════════════════ -->
+<div id="page-detail" class="page">
+  <!-- Header -->
+  <div class="detail-header">
+    <div class="container">
+      <button class="back-btn" onclick="retourCatalogue()">← Retour aux services</button>
+      <div class="detail-title" id="detail-titre"></div>
+      <div class="detail-meta">
+        <span class="detail-meta-item">🏛 <span id="detail-ministere"></span></span>
+        <span class="detail-meta-item">📎 <span id="detail-nb-docs"></span> documents requis</span>
+        <span class="detail-vues" id="detail-vues"></span>
+      </div>
+      <div class="detail-tabs">
+        <div class="detail-tab active" onclick="switchTab('apercu')">Aperçu</div>
+        <div class="detail-tab" onclick="switchTab('prerequis')">Prérequis</div>
+        <div class="detail-tab" onclick="switchTab('processus')">Processus</div>
+        <div class="detail-tab" onclick="switchTab('faq')">FAQ</div>
+        <div class="detail-tab" onclick="switchTab('lies')">Services liés</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corps -->
+  <div class="detail-body">
+    <div class="container" style="padding-top:1.5rem">
+      <div class="detail-grid">
+
+        <!-- Colonne principale -->
+        <div>
+
+          <!-- APERÇU -->
+          <div id="tab-apercu" class="tab-content active">
+            <div class="card">
+              <div class="card-title">Description du service</div>
+              <div class="desc-text">
+                <div id="detail-desc" class="desc-truncated"></div>
+                <button class="voir-plus" onclick="toggleDesc()">Voir plus ↓</button>
+              </div>
+            </div>
+            <div class="notice notice-warning">
+              <div class="notice-icon">⚠️</div>
+              <div>
+                <div class="notice-title">Information importante</div>
+                <div class="notice-body">Assurez-vous que tous vos documents sont au format demandé et clairement lisibles pour éviter tout retard dans le traitement de votre dossier.</div>
+              </div>
+            </div>
+            <div class="notice notice-info">
+              <div class="notice-icon">💡</div>
+              <div>
+                <div class="notice-title">Conseil utile</div>
+                <div class="notice-body">Suivez l'avancement de votre demande en temps réel grâce aux notifications par email et SMS disponibles sur notre plateforme.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PRÉREQUIS -->
+          <div id="tab-prerequis" class="tab-content">
+            <div class="card">
+              <div class="card-title">📎 Documents requis</div>
+              <ul id="detail-prereq" class="prereq-list"></ul>
+            </div>
+          </div>
+
+          <!-- PROCESSUS -->
+          <div id="tab-processus" class="tab-content">
+            <div class="card">
+              <div class="card-title">🔄 Étapes du processus</div>
+              <div id="detail-etapes" class="steps"></div>
+            </div>
+          </div>
+
+          <!-- FAQ -->
+          <div id="tab-faq" class="tab-content">
+            <div class="card">
+              <div class="card-title">❓ Questions fréquentes</div>
+              <div id="detail-faq" class="faq-list"></div>
+            </div>
+            <div class="notice notice-info">
+              <div class="notice-icon">📞</div>
+              <div>
+                <div class="notice-title">Besoin d'aide ?</div>
+                <div class="notice-body">Contactez notre centre de support au <strong>+224 622 000 000</strong> du lundi au vendredi de 8h à 17h.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SERVICES LIÉS -->
+          <div id="tab-lies" class="tab-content">
+            <div class="card">
+              <div class="card-title">🔗 Services administratifs connexes</div>
+              <div id="detail-lies" class="related-grid"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Sidebar -->
+        <div>
+          <div class="info-card">
+            <div class="info-card-header">Informations clés</div>
+            <div class="info-row">
+              <span class="info-label">Délai de traitement</span>
+              <span class="info-value" id="detail-delai"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Coût</span>
+              <span class="info-value gratuit" id="detail-cout"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Validité</span>
+              <span class="info-value" id="detail-validite"></span>
+            </div>
+            <div class="info-row" style="flex-direction:column;align-items:flex-start;gap:0.4rem">
+              <span class="info-label">Taux de réussite</span>
+              <div style="width:100%">
+                <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem">
+                  <span style="font-size:0.82rem;color:var(--muted)">Basé sur les demandes récentes</span>
+                  <span class="info-value" id="detail-taux" style="font-size:1rem"></span>
+                </div>
+                <div class="taux-bar"><div class="taux-fill" id="taux-fill"></div></div>
+              </div>
+            </div>
+          </div>
+          <button class="btn-cta" onclick="faireUneDemande()" id="btn-faire-demande">
+            Faire une demande →
+          </button>
+          <p style="text-align:center;font-size:0.75rem;color:var(--muted);margin-top:0.6rem">
+            🔒 Authentification sécurisée via MOSIP
+          </p>
+        </div>
+
       </div>
     </div>
   </div>
