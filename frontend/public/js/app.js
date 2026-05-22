@@ -354,34 +354,71 @@ async function handleSoumettreDemande() {
 async function loadAgentDashboard() {
   setActivePage('page-agent');
   const { user, role } = getSession();
+
   document.getElementById('agent-nom').textContent =
     user ? `${user.prenom || ''} ${user.nom || user.email || ''}`.trim() : 'Agent';
   document.getElementById('agent-role-badge').textContent = role;
 
-  // Afficher le ministère de l'agent
   const ministereEl = document.getElementById('agent-ministere');
   if (ministereEl && user?.ministere) {
     ministereEl.textContent = `🏛 ${user.ministere}`;
     ministereEl.style.display = 'block';
   }
 
-  if (role === 'ADMIN') {
-    await loadStats();
-    document.getElementById('admin-stats-section').style.display = 'block';
-  }
-
-  await loadDemandes();
+  await Promise.all([loadStatsDetails(), loadDemandes()]);
 }
 
-async function loadStats() {
-  const { ok, data } = await Demandes.statistiques();
+async function loadStatsDetails() {
+  const { ok, data } = await Demandes.statistiquesDetails();
   if (!ok) return;
-  const s = data.stats;
-  document.getElementById('stat-total').textContent    = s.total;
-  document.getElementById('stat-attente').textContent  = s.en_attente;
-  document.getElementById('stat-cours').textContent    = s.en_cours;
-  document.getElementById('stat-valide').textContent   = s.valide;
-  document.getElementById('stat-rejete').textContent   = s.rejete;
+
+  const g = data.global;
+
+  // KPI
+  document.getElementById('kpi-total').textContent   = g.total;
+  document.getElementById('kpi-attente').textContent = g.en_attente;
+  document.getElementById('kpi-cours').textContent   = g.en_cours;
+  document.getElementById('kpi-valide').textContent  = g.valide;
+  document.getElementById('kpi-rejete').textContent  = g.rejete;
+  if (g.delai_moyen_heures) {
+    document.getElementById('kpi-delai').textContent =
+      `⏱ Délai moyen : ${g.delai_moyen_heures}h`;
+  }
+
+  // Barres par service
+  const total = parseInt(g.total) || 1;
+  const barsEl = document.getElementById('bars-service');
+  if (data.parService?.length) {
+    barsEl.innerHTML = data.parService.map(s => {
+      const pct = Math.round((parseInt(s.total) / total) * 100);
+      return `<div class="service-bar-row">
+        <span class="service-bar-label" title="${s.service}">${s.service}</span>
+        <div class="service-bar-track">
+          <div class="service-bar-fill" style="width:${pct}%"></div>
+        </div>
+        <span class="service-bar-count">${s.total}</span>
+      </div>`;
+    }).join('');
+  } else {
+    barsEl.innerHTML = '<p style="color:var(--muted);font-size:0.85rem">Aucune donnée</p>';
+  }
+
+  // Graphique 7 jours
+  const chartEl = document.getElementById('chart-7j');
+  if (data.parJour?.length) {
+    const maxVal = Math.max(...data.parJour.map(j => parseInt(j.total)), 1);
+    chartEl.innerHTML = data.parJour.map(j => {
+      const h   = Math.max(Math.round((parseInt(j.total) / maxVal) * 100), 4);
+      const day = new Date(j.jour).toLocaleDateString('fr-GN', { weekday: 'short' });
+      return `<div class="chart-bar-wrap">
+        <span class="chart-val">${j.total}</span>
+        <div class="chart-bar" style="height:${h}%" title="${j.jour} : ${j.total} demandes"></div>
+        <span class="chart-label">${day}</span>
+      </div>`;
+    }).join('');
+  } else {
+    chartEl.innerHTML = '<p style="color:var(--muted);font-size:0.82rem;padding:1rem">Aucune activité cette semaine</p>';
+  }
 }
 
 async function loadDemandes(statut = '') {
@@ -390,25 +427,193 @@ async function loadDemandes(statut = '') {
   const tbody = document.getElementById('demandes-body');
 
   if (!ok || !data.demandes?.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">Aucune demande</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2.5rem">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem">📭</div>
+      Aucune demande${statut ? ' avec ce statut' : ''}
+    </td></tr>`;
     return;
   }
 
-  tbody.innerHTML = data.demandes.map(d => `
-    <tr>
-      <td><code style="font-size:0.78rem">${d.numero_suivi}</code></td>
-      <td>${d.nom} ${d.prenom}<br><small style="color:var(--muted)">${d.telephone || ''}</small></td>
-      <td>${d.service}</td>
-      <td>${badgeStatut(d.statut)}</td>
-      <td>${formatDate(d.date_soumission)}</td>
+  tbody.innerHTML = data.demandes.map(d => {
+    const attente = d.statut === 'EN_ATTENTE';
+    const cours   = d.statut === 'EN_COURS';
+    const hasFichiers = d.metadata?.fichiers?.length > 0;
+    return `
+    <tr class="demande-row" onclick="ouvrirDetailDemande('${d.id}')">
       <td>
-        ${d.statut === 'EN_ATTENTE' || d.statut === 'EN_COURS' ? `
-          <button class="btn btn-success btn-sm" onclick="traiter('${d.id}', 'VALIDER')">✅ Valider</button>
-          <button class="btn btn-danger btn-sm"  onclick="openRejetModal('${d.id}')">❌ Rejeter</button>
-        ` : '—'}
+        <code style="font-size:0.78rem;color:var(--primary)">${d.numero_suivi}</code>
+        ${hasFichiers ? '<span title="Contient des fichiers">📎</span>' : ''}
       </td>
-    </tr>
-  `).join('');
+      <td>
+        <div style="font-weight:600;font-size:0.88rem">${d.nom} ${d.prenom}</div>
+        <div style="font-size:0.75rem;color:var(--muted)">${d.telephone || ''}</div>
+      </td>
+      <td style="font-size:0.85rem">${d.service}</td>
+      <td>${badgeStatut(d.statut)}</td>
+      <td style="font-size:0.82rem;color:var(--muted)">${formatDate(d.date_soumission)}</td>
+      <td onclick="event.stopPropagation()">
+        ${attente || cours ? `
+          <div style="display:flex;gap:0.4rem">
+            <button class="btn btn-success btn-sm" onclick="traiter('${d.id}','VALIDER')">✅</button>
+            <button class="btn btn-danger btn-sm"  onclick="openRejetModal('${d.id}')">❌</button>
+            <button class="btn btn-outline btn-sm" onclick="ouvrirDetailDemande('${d.id}')">👁</button>
+          </div>
+        ` : `<button class="btn btn-outline btn-sm" onclick="ouvrirDetailDemande('${d.id}')">👁 Voir</button>`}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+// MODAL DÉTAIL DEMANDE
+// ════════════════════════════════════════════════════════════════
+async function ouvrirDetailDemande(id) {
+  const modal = document.getElementById('modal-detail-demande');
+  modal.classList.add('open');
+  document.getElementById('md-body').innerHTML =
+    '<p style="color:var(--muted);text-align:center;padding:2rem">⏳ Chargement…</p>';
+  document.getElementById('md-actions').innerHTML = '';
+
+  const { ok, data } = await Demandes.getDetail(id);
+  if (!ok) {
+    document.getElementById('md-body').innerHTML =
+      `<p style="color:var(--danger);text-align:center;padding:2rem">❌ ${data.message}</p>`;
+    return;
+  }
+
+  const d = data.demande;
+  const h = data.historique || [];
+
+  // Header du modal
+  document.getElementById('md-titre').textContent =
+    `${d.service_libelle} — ${d.numero_suivi}`;
+  document.getElementById('md-sub').innerHTML =
+    `${badgeStatut(d.statut)} &nbsp;·&nbsp; Soumis le ${formatDate(d.date_soumission)}`;
+
+  // Construction du corps
+  let html = '';
+
+  // 1. Infos citoyen
+  html += `<div class="detail-section">
+    <div class="detail-section-title">👤 Citoyen</div>
+    <div class="meta-grid">
+      <div class="meta-item"><span class="meta-key">Nom complet</span><span class="meta-val">${d.prenom} ${d.nom}</span></div>
+      <div class="meta-item"><span class="meta-key">UIN MOSIP</span><span class="meta-val">${d.uin}</span></div>
+      <div class="meta-item"><span class="meta-key">Téléphone</span><span class="meta-val">${d.telephone || '—'}</span></div>
+      <div class="meta-item"><span class="meta-key">Email</span><span class="meta-val">${d.email || '—'}</span></div>
+    </div>
+  </div>`;
+
+  // 2. Données du formulaire (metadata sans fichiers ni service_code)
+  const meta = { ...d.metadata };
+  const fichiers = meta.fichiers || [];
+  delete meta.fichiers;
+  delete meta.service_code;
+
+  const champsIgnores = new Set(['notes']);
+  const champsMeta = Object.entries(meta).filter(([k]) => !champsIgnores.has(k));
+
+  if (champsMeta.length) {
+    html += `<div class="detail-section">
+      <div class="detail-section-title">📋 Formulaire rempli par le citoyen</div>
+      <div class="meta-grid">
+        ${champsMeta.map(([k, v]) => v ? `
+          <div class="meta-item">
+            <span class="meta-key">${k.replace(/_/g,' ')}</span>
+            <span class="meta-val">${v}</span>
+          </div>` : '').join('')}
+      </div>
+    </div>`;
+  }
+
+  // 3. Fichiers joints
+  if (fichiers.length) {
+    html += `<div class="detail-section">
+      <div class="detail-section-title">📎 Documents joints (${fichiers.length})</div>
+      <div class="fichiers-list">
+        ${fichiers.map(f => {
+          const token  = localStorage.getItem('token');
+          const url    = Demandes.fichierUrl(f.nom_stockage);
+          const taille = (f.taille / 1024).toFixed(0);
+          const icon   = f.nom_original.endsWith('.pdf') ? '📋' : '🖼';
+          return `<div class="fichier-item">
+            <div class="fichier-info">
+              <span class="fichier-icon">${icon}</span>
+              <div>
+                <div class="fichier-nom">${f.nom_original}</div>
+                <div class="fichier-taille">${taille} Ko</div>
+              </div>
+            </div>
+            <a class="btn-dl" href="${url}" download="${f.nom_original}"
+               onclick="telechargerFichier(event, '${url}', '${f.nom_original}')">
+              ⬇ Télécharger
+            </a>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  // 4. Historique
+  const tlIcons = { SOUMISSION:'📨', VALIDE:'✅', REJETE:'❌', EN_COURS:'🔄', COMMENTAIRE:'💬' };
+  html += `<div class="detail-section">
+    <div class="detail-section-title">🕐 Historique des actions</div>
+    <div class="timeline">
+      ${h.map(ev => `
+        <div class="tl-item">
+          <div class="tl-dot ${ev.action.toLowerCase()}">${tlIcons[ev.action] || '•'}</div>
+          <div class="tl-content">
+            <div class="tl-action">${labelAction(ev.action)}</div>
+            <div class="tl-agent">${ev.agent_nom ? `${ev.agent_prenom} ${ev.agent_nom}` : 'Système'}</div>
+            ${ev.commentaire ? `<div class="tl-comment">${ev.commentaire}</div>` : ''}
+          </div>
+          <div class="tl-date">${formatDate(ev.created_at)}</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+
+  document.getElementById('md-body').innerHTML = html;
+
+  // Actions
+  const traitable = d.statut === 'EN_ATTENTE' || d.statut === 'EN_COURS';
+  document.getElementById('md-actions').innerHTML = traitable ? `
+    <button class="btn btn-outline" onclick="fermerDetailDemande()">Fermer</button>
+    <button class="btn btn-danger" onclick="fermerDetailDemande();openRejetModal('${d.id}')">❌ Rejeter</button>
+    <button class="btn btn-success" onclick="fermerDetailDemande();traiter('${d.id}','VALIDER')">✅ Valider</button>
+  ` : `<button class="btn btn-primary" onclick="fermerDetailDemande()">Fermer</button>`;
+}
+
+function fermerDetailDemande() {
+  document.getElementById('modal-detail-demande').classList.remove('open');
+}
+
+function labelAction(action) {
+  const labels = {
+    SOUMISSION: 'Demande soumise',
+    VALIDE:     'Demande validée',
+    REJETE:     'Demande rejetée',
+    EN_COURS:   'Prise en charge',
+    COMMENTAIRE:'Commentaire ajouté',
+  };
+  return labels[action] || action;
+}
+
+async function telechargerFichier(e, url, nom) {
+  e.preventDefault();
+  try {
+    const token = localStorage.getItem('token');
+    const res   = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error('Fichier introuvable');
+    const blob = await res.blob();
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = nom;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (err) {
+    showAlert('agent-alert', 'error', 'Impossible de télécharger le fichier');
+  }
 }
 
 async function traiter(id, action, motif = '') {
