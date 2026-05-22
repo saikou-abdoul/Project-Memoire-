@@ -147,8 +147,12 @@ exports.suivre = async (req, res) => {
 exports.mesDemandes = async (req, res) => {
   try {
     const { rows } = await db.query(
-      `SELECT d.id, d.numero_suivi, d.statut, d.date_soumission, d.date_traitement,
-              ts.libelle AS service
+      `SELECT d.id, d.numero_suivi, d.statut, d.motif_rejet,
+              d.date_soumission, d.date_traitement,
+              d.document_final,
+              ts.libelle AS service,
+              ts.code    AS service_code,
+              ts.mode_retrait
        FROM demandes d
        JOIN types_services ts ON d.type_service_id = ts.id
        WHERE d.citoyen_id = $1
