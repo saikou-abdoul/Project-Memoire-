@@ -1,0 +1,117 @@
+const axios = require('axios');
+const crypto = require('crypto');
+
+class MosipService {
+  constructor() {
+    this.baseUrl   = process.env.MOSIP_BASE_URL;
+    this.partnerId = process.env.MOSIP_PARTNER_ID;
+    this.apiKey    = process.env.MOSIP_API_KEY;
+    this.isMock    = process.env.NODE_ENV === 'development' || process.env.MOSIP_ENV === 'mock';
+  }
+
+  // ── Demande d'OTP ──────────────────────────────────────────
+  async requestOtp(uin) {
+    if (this.isMock) return this._mockRequestOtp(uin);
+
+    const transactionId = crypto.randomUUID();
+    const payload = {
+      id:            'mosip.identity.otp',
+      version:       '1.0',
+      requestTime:   new Date().toISOString(),
+      transactionID: transactionId,
+      request: {
+        userId:     uin,
+        otpChannel: ['SMS', 'EMAIL'],
+      },
+    };
+
+    const { data } = await axios.post(
+      `${this.baseUrl}/idauthentication/v1/otp/${this.partnerId}/${this.apiKey}`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+    );
+
+    if (!data.response?.maskedMobile) {
+      throw new Error('MOSIP OTP : réponse invalide');
+    }
+
+    return {
+      transactionId,
+      maskedMobile: data.response.maskedMobile,
+      maskedEmail:  data.response.maskedEmail,
+    };
+  }
+
+  // ── Validation OTP + eKYC ──────────────────────────────────
+  async validateOtpAndGetKyc(uin, otp, transactionId) {
+    if (this.isMock) return this._mockValidateOtp(uin, otp);
+
+    const payload = {
+      id:              'mosip.identity.kyc',
+      version:         '1.0',
+      requestTime:     new Date().toISOString(),
+      transactionID:   transactionId,
+      consentObtained: true,
+      request:         { otp },
+      requestedAuth:   { otp: true, demo: false, bio: false },
+    };
+
+    const { data } = await axios.post(
+      `${this.baseUrl}/idauthentication/v1/kyc/${this.partnerId}/${this.apiKey}/${uin}`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+    );
+
+    if (!data.response?.kycStatus) {
+      throw new Error('MOSIP KYC : vérification échouée');
+    }
+
+    return data.response.identity;
+  }
+
+  // ── Vérification simple (agents) ───────────────────────────
+  async verifyIdentity(uin, otp, transactionId) {
+    if (this.isMock) return otp === '123456';
+
+    const payload = {
+      id:            'mosip.identity.auth',
+      version:       '1.0',
+      requestTime:   new Date().toISOString(),
+      transactionID: transactionId,
+      request:       { otp },
+      requestedAuth: { otp: true },
+    };
+
+    const { data } = await axios.post(
+      `${this.baseUrl}/idauthentication/v1/auth/${this.partnerId}/${this.apiKey}/${uin}`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+    );
+
+    return data.response?.authStatus === true;
+  }
+
+  // ── MOCK (développement sans MOSIP réel) ───────────────────
+  _mockRequestOtp(uin) {
+    console.log(`[MOCK MOSIP] OTP demandé pour UIN: ${uin} → code: 123456`);
+    return {
+      transactionId: crypto.randomUUID(),
+      maskedMobile:  '+224 XX XX XX 89',
+      maskedEmail:   'te**@example.com',
+    };
+  }
+
+  _mockValidateOtp(uin, otp) {
+    if (otp !== '123456') throw new Error('OTP incorrect (mock: utilisez 123456)');
+    return {
+      name:      'DIALLO',
+      firstName: 'Mamadou',
+      phone:     '+224620000000',
+      email:     'mamadou.diallo@example.com',
+      dob:       '1995-01-01',
+      gender:    'M',
+    };
+  }
+}
+
+module.exports = new MosipService();

@@ -1,0 +1,212 @@
+const { v4: uuidv4 } = require('uuid');
+const axios          = require('axios');
+const db             = require('../config/database');
+
+function generateNumeroSuivi() {
+  const now    = Date.now().toString(36).toUpperCase();
+  const random = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `GU-${now}-${random}`;
+}
+
+async function notifier(data) {
+  try {
+    const url = process.env.NOTIFICATION_SERVICE_URL || 'http://notification-service:3003';
+    await axios.post(`${url}/api/notifications/send`, data, { timeout: 5000 });
+  } catch (err) {
+    console.error('[notifier] Erreur notification:', err.message);
+  }
+}
+
+// ── CATALOGUE DES SERVICES ────────────────────────────────────
+exports.getCatalogue = async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      'SELECT id, code, libelle, description, ministere, delai_traitement, documents_requis FROM types_services WHERE actif = true ORDER BY libelle'
+    );
+    return res.json({ success: true, services: rows });
+  } catch (err) {
+    console.error('[getCatalogue]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── SOUMETTRE UNE DEMANDE ─────────────────────────────────────
+exports.soumettre = async (req, res) => {
+  const { type_service_id, metadata = {} } = req.body;
+  const citoyen_id = req.user.id;
+
+  try {
+    const { rows: svc } = await db.query(
+      'SELECT id, libelle FROM types_services WHERE id = $1 AND actif = true', [type_service_id]
+    );
+    if (!svc.length) return res.status(404).json({ success: false, message: 'Service introuvable' });
+
+    const numero_suivi = generateNumeroSuivi();
+    const { rows } = await db.query(
+      `INSERT INTO demandes (numero_suivi, citoyen_id, type_service_id, statut, metadata)
+       VALUES ($1, $2, $3, 'EN_ATTENTE', $4)
+       RETURNING *`,
+      [numero_suivi, citoyen_id, type_service_id, JSON.stringify(metadata)]
+    );
+    const demande = rows[0];
+
+    await notifier({
+      demande_id: demande.id,
+      citoyen_id,
+      canal:      'EMAIL',
+      type:       'SOUMISSION',
+      numero:     numero_suivi,
+      service:    svc[0].libelle,
+    });
+
+    return res.status(201).json({ success: true, demande });
+  } catch (err) {
+    console.error('[soumettre]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur lors de la soumission' });
+  }
+};
+
+// ── SUIVRE UNE DEMANDE ────────────────────────────────────────
+exports.suivre = async (req, res) => {
+  const { numero_suivi } = req.params;
+  const citoyen_id       = req.user.id;
+
+  try {
+    const { rows } = await db.query(
+      `SELECT d.id, d.numero_suivi, d.statut, d.motif_rejet,
+              d.date_soumission, d.date_traitement,
+              ts.libelle AS service, ts.ministere
+       FROM demandes d
+       JOIN types_services ts ON d.type_service_id = ts.id
+       WHERE d.numero_suivi = $1 AND d.citoyen_id = $2`,
+      [numero_suivi, citoyen_id]
+    );
+    if (!rows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
+    return res.json({ success: true, demande: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── MES DEMANDES ──────────────────────────────────────────────
+exports.mesDemandes = async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT d.id, d.numero_suivi, d.statut, d.date_soumission, d.date_traitement,
+              ts.libelle AS service
+       FROM demandes d
+       JOIN types_services ts ON d.type_service_id = ts.id
+       WHERE d.citoyen_id = $1
+       ORDER BY d.date_soumission DESC`,
+      [req.user.id]
+    );
+    return res.json({ success: true, demandes: rows });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── TRAITER UNE DEMANDE (agent) ───────────────────────────────
+exports.traiter = async (req, res) => {
+  const { id }                     = req.params;
+  const { action, motif_rejet }    = req.body;
+  const agent_id                   = req.user.id;
+
+  if (!['VALIDER', 'REJETER'].includes(action)) {
+    return res.status(400).json({ success: false, message: 'Action invalide (VALIDER ou REJETER)' });
+  }
+  if (action === 'REJETER' && !motif_rejet?.trim()) {
+    return res.status(400).json({ success: false, message: 'Motif de rejet requis' });
+  }
+
+  const statut = action === 'VALIDER' ? 'VALIDE' : 'REJETE';
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE demandes
+       SET statut = $1, agent_id = $2, motif_rejet = $3, date_traitement = NOW()
+       WHERE id = $4
+       RETURNING *, (SELECT libelle FROM types_services WHERE id = demandes.type_service_id) AS service`,
+      [statut, agent_id, motif_rejet || null, id]
+    );
+    if (!rows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
+
+    const demande = rows[0];
+    await notifier({
+      demande_id: demande.id,
+      citoyen_id: demande.citoyen_id,
+      canal:      'SMS',
+      type:       statut,
+      numero:     demande.numero_suivi,
+      service:    demande.service,
+      motif:      motif_rejet,
+    });
+
+    return res.json({ success: true, demande });
+  } catch (err) {
+    console.error('[traiter]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur lors du traitement' });
+  }
+};
+
+// ── LISTE DES DEMANDES (agent/admin) ─────────────────────────
+exports.listerDemandes = async (req, res) => {
+  const { statut, page = 1, limit = 20 } = req.query;
+  const offset = (page - 1) * limit;
+
+  try {
+    let where = '';
+    const params = [limit, offset];
+    if (statut) {
+      where = 'WHERE d.statut = $3';
+      params.push(statut);
+    }
+
+    const { rows } = await db.query(
+      `SELECT d.id, d.numero_suivi, d.statut, d.date_soumission, d.date_traitement,
+              ts.libelle AS service, c.nom, c.prenom, c.telephone
+       FROM demandes d
+       JOIN types_services ts ON d.type_service_id = ts.id
+       JOIN citoyens c ON d.citoyen_id = c.id
+       ${where}
+       ORDER BY d.date_soumission DESC
+       LIMIT $1 OFFSET $2`,
+      params
+    );
+
+    const { rows: count } = await db.query(
+      `SELECT COUNT(*) FROM demandes d ${where}`,
+      statut ? [statut] : []
+    );
+
+    return res.json({
+      success: true,
+      demandes: rows,
+      total: parseInt(count[0].count),
+      page: parseInt(page),
+      limit: parseInt(limit),
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── STATISTIQUES (admin) ──────────────────────────────────────
+exports.statistiques = async (req, res) => {
+  try {
+    const { rows } = await db.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE statut = 'EN_ATTENTE') AS en_attente,
+        COUNT(*) FILTER (WHERE statut = 'EN_COURS')   AS en_cours,
+        COUNT(*) FILTER (WHERE statut = 'VALIDE')     AS valide,
+        COUNT(*) FILTER (WHERE statut = 'REJETE')     AS rejete,
+        COUNT(*)                                        AS total
+      FROM demandes
+    `);
+    return res.json({ success: true, stats: rows[0] });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+exports.health = (req, res) => res.json({ success: true, service: 'demandes-service', status: 'ok' });

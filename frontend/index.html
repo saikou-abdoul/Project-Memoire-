@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guichet Unique — République de Guinée</title>
+  <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+
+<!-- ══ NAVBAR ════════════════════════════════════════════════ -->
+<nav class="navbar" style="display:none">
+  <div class="navbar-brand">🏛 Guichet <span>Unique</span> Guinée</div>
+  <div class="navbar-links">
+    <span id="nav-role" style="background:rgba(255,255,255,0.15);padding:0.2rem 0.7rem;border-radius:4px;font-size:0.8rem"></span>
+    <span id="nav-username" style="font-weight:600"></span>
+    <button class="btn-logout" onclick="logout()">Déconnexion</button>
+  </div>
+</nav>
+
+<!-- ══ PAGE AUTH ══════════════════════════════════════════════ -->
+<div id="page-auth" class="page active">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <h1>🏛 Guichet Unique</h1>
+        <p>République de Guinée — Services administratifs en ligne</p>
+      </div>
+
+      <!-- Onglets -->
+      <div class="auth-tabs">
+        <div class="auth-tab active" data-tab="citoyen" onclick="switchAuthTab('citoyen')">👤 Citoyen</div>
+        <div class="auth-tab"       data-tab="agent"    onclick="switchAuthTab('agent')">🏢 Agent / Admin</div>
+      </div>
+
+      <div id="auth-alert" class="alert"></div>
+
+      <!-- FORMULAIRE CITOYEN -->
+      <div id="form-citoyen">
+        <!-- Étape 1 : UIN -->
+        <div id="step-uin" class="otp-step active">
+          <div class="form-group">
+            <label>Numéro d'Identité National (UIN)</label>
+            <input id="uin-input" type="text" placeholder="Ex : 12345678901234" maxlength="20"
+                   onkeydown="if(event.key==='Enter') handleRequestOtp()">
+          </div>
+          <button id="btn-request-otp" class="btn btn-primary" style="width:100%" onclick="handleRequestOtp()">
+            Recevoir mon code OTP
+          </button>
+        </div>
+
+        <!-- Étape 2 : OTP -->
+        <div id="step-otp" class="otp-step">
+          <p id="otp-hint" style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem;text-align:center"></p>
+          <div class="form-group">
+            <label>Code OTP (6 chiffres)</label>
+            <input id="otp-input" type="text" placeholder="123456" maxlength="6" style="text-align:center;font-size:1.3rem;letter-spacing:0.4rem"
+                   onkeydown="if(event.key==='Enter') handleValidateOtp()">
+          </div>
+          <button id="btn-validate-otp" class="btn btn-primary" style="width:100%" onclick="handleValidateOtp()">
+            Connexion
+          </button>
+          <button class="btn btn-outline" style="width:100%;margin-top:0.7rem"
+                  onclick="document.getElementById('step-uin').classList.add('active');document.getElementById('step-otp').classList.remove('active')">
+            ← Retour
+          </button>
+        </div>
+
+        <div class="mosip-badge">🔒 Authentification sécurisée via MOSIP</div>
+      </div>
+
+      <!-- FORMULAIRE AGENT -->
+      <div id="form-agent" style="display:none">
+        <div class="form-group">
+          <label>Email</label>
+          <input id="agent-email" type="email" placeholder="agent@guichet.gov.gn"
+                 onkeydown="if(event.key==='Enter') handleLoginAgent()">
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <input id="agent-password" type="password" placeholder="••••••••"
+                 onkeydown="if(event.key==='Enter') handleLoginAgent()">
+        </div>
+        <button id="btn-login-agent" class="btn btn-primary" style="width:100%" onclick="handleLoginAgent()">
+          Se connecter
+        </button>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:1rem;text-align:center">
+          Comptes de test :<br>
+          admin@guichet.gov.gn / Admin@2026!<br>
+          agent1@guichet.gov.gn / Agent@2026!
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE CITOYEN ═══════════════════════════════════════════ -->
+<div id="page-citoyen" class="page">
+  <div class="container">
+    <div id="citoyen-alert" class="alert"></div>
+
+    <div class="card">
+      <h2 style="color:var(--primary);margin-bottom:0.3rem">Bonjour, <span id="citoyen-nom"></span> 👋</h2>
+      <p style="color:var(--muted);font-size:0.9rem">Bienvenue sur votre espace personnel — Guichet Unique Guinée</p>
+    </div>
+
+    <!-- Mes demandes -->
+    <div class="card">
+      <div class="card-title">📋 Mes demandes</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>N° Suivi</th><th>Service</th><th>Statut</th><th>Soumis le</th><th>Traité le</th></tr></thead>
+          <tbody id="mes-demandes-body"><tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Catalogue -->
+    <div class="card">
+      <div class="card-title">🗂 Nouveau service — Choisissez un service</div>
+      <div id="services-grid" class="services-grid">
+        <p style="color:var(--muted)">Chargement du catalogue…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE AGENT / ADMIN ══════════════════════════════════════ -->
+<div id="page-agent" class="page">
+  <div class="container">
+    <div id="agent-alert" class="alert"></div>
+
+    <div class="card">
+      <h2 style="color:var(--primary);margin-bottom:0.2rem">
+        Tableau de bord — <span id="agent-nom"></span>
+        <span id="agent-role-badge" style="font-size:0.75rem;background:var(--primary-light);color:#fff;padding:0.2rem 0.6rem;border-radius:4px;margin-left:0.5rem;vertical-align:middle"></span>
+      </h2>
+    </div>
+
+    <!-- Stats (admin seulement) -->
+    <div id="admin-stats-section" style="display:none">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="stat-total">—</div><div class="stat-label">Total demandes</div></div>
+        <div class="stat-card" style="border-color:var(--warning)"><div class="stat-value" id="stat-attente" style="color:var(--warning)">—</div><div class="stat-label">En attente</div></div>
+        <div class="stat-card" style="border-color:#2E74B5"><div class="stat-value" id="stat-cours" style="color:#2E74B5">—</div><div class="stat-label">En cours</div></div>
+        <div class="stat-card" style="border-color:var(--success)"><div class="stat-value" id="stat-valide" style="color:var(--success)">—</div><div class="stat-label">Validées</div></div>
+        <div class="stat-card" style="border-color:var(--danger)"><div class="stat-value" id="stat-rejete" style="color:var(--danger)">—</div><div class="stat-label">Rejetées</div></div>
+      </div>
+    </div>
+
+    <!-- Filtre + liste -->
+    <div class="card">
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+        📥 Demandes à traiter
+        <div style="display:flex;gap:0.5rem">
+          <select onchange="loadDemandes(this.value)" style="padding:0.4rem 0.7rem;border:1.5px solid var(--border);border-radius:6px;font-size:0.85rem">
+            <option value="">Toutes</option>
+            <option value="EN_ATTENTE">En attente</option>
+            <option value="EN_COURS">En cours</option>
+            <option value="VALIDE">Validées</option>
+            <option value="REJETE">Rejetées</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="loadDemandes()">🔄 Actualiser</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>N° Suivi</th><th>Citoyen</th><th>Service</th><th>Statut</th><th>Soumis le</th><th>Actions</th></tr></thead>
+          <tbody id="demandes-body"><tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL SOUMISSION DEMANDE ════════════════════════════════ -->
+<div id="modal-demande" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:500px;max-height:90vh;overflow-y:auto;margin:1rem">
+    <div class="card-title">📝 Nouvelle demande — <span id="demande-service-nom"></span></div>
+    <input type="hidden" id="demande-service-id">
+
+    <div style="background:var(--accent);border-radius:8px;padding:1rem;margin-bottom:1.2rem">
+      <p style="font-size:0.85rem;font-weight:600;color:var(--primary);margin-bottom:0.5rem">📎 Documents requis :</p>
+      <ul id="docs-requis" style="font-size:0.85rem;padding-left:1.2rem;color:var(--text)"></ul>
+    </div>
+
+    <div class="form-group">
+      <label>Notes / informations complémentaires</label>
+      <textarea id="demande-notes" rows="3" placeholder="Informations supplémentaires utiles pour le traitement…" style="resize:vertical"></textarea>
+    </div>
+
+    <div style="display:flex;gap:0.8rem;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeDemandeForm()">Annuler</button>
+      <button id="btn-soumettre" class="btn btn-primary" onclick="handleSoumettreDemande()">Soumettre ma demande</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL REJET ════════════════════════════════════════════ -->
+<div id="modal-rejet" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:420px;margin:1rem">
+    <div class="card-title">❌ Motif de rejet</div>
+    <input type="hidden" id="rejet-demande-id">
+    <div class="form-group">
+      <label>Expliquez le motif du rejet *</label>
+      <textarea id="rejet-motif" rows="4" placeholder="Ex : Document manquant, informations incorrectes…" style="resize:vertical"></textarea>
+    </div>
+    <div style="display:flex;gap:0.8rem;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeRejetModal()">Annuler</button>
+      <button class="btn btn-danger" onclick="handleRejet()">Confirmer le rejet</button>
+    </div>
+  </div>
+</div>
+
+<script src="public/js/api.js"></script>
+<script src="public/js/app.js"></script>
+</body>
+</html>

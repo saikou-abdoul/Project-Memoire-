@@ -1,0 +1,50 @@
+require('dotenv').config();
+const express    = require('express');
+const proxy      = require('express-http-proxy');
+const helmet     = require('helmet');
+const morgan     = require('morgan');
+const rateLimit  = require('express-rate-limit');
+
+const app = express();
+
+app.use(helmet());
+app.use(morgan('combined'));
+app.use(express.json());
+
+// ── Rate limiting global ──────────────────────────────────────
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  message: { success: false, message: 'Trop de requêtes, réessayez plus tard' },
+});
+
+const otpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { success: false, message: 'Trop de demandes OTP, réessayez dans 1 heure' },
+  keyGenerator: (req) => req.body?.uin || req.ip,
+});
+
+app.use(globalLimiter);
+
+// ── Proxy vers les services ───────────────────────────────────
+const AUTH_URL       = process.env.AUTH_SERVICE_URL     || 'http://localhost:3001';
+const DEMANDES_URL   = process.env.DEMANDES_SERVICE_URL || 'http://localhost:3002';
+const NOTIF_URL      = process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:3003';
+
+// Auth — OTP avec rate limit spécifique
+app.use('/api/auth/otp/request', otpLimiter, proxy(AUTH_URL));
+app.use('/api/auth',    proxy(AUTH_URL));
+app.use('/api/demandes', proxy(DEMANDES_URL));
+app.use('/api/notifications', proxy(NOTIF_URL));
+
+// Health global
+app.get('/health', (req, res) =>
+  res.json({ success: true, service: 'api-gateway', status: 'ok' })
+);
+
+// 404
+app.use((req, res) => res.status(404).json({ success: false, message: 'Route introuvable' }));
+
+const PORT = process.env.GATEWAY_PORT || process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`API Gateway démarré sur le port ${PORT}`));

@@ -1,0 +1,95 @@
+// ── Configuration API ─────────────────────────────────────────
+const API_BASE = 'http://localhost:3000/api';
+
+async function apiCall(method, endpoint, body = null, auth = true) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (auth) {
+    const token = localStorage.getItem('token');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const options = { method, headers };
+  if (body) options.body = JSON.stringify(body);
+
+  const res  = await fetch(`${API_BASE}${endpoint}`, options);
+  const data = await res.json();
+
+  if (!res.ok && res.status === 401) {
+    logout();
+    throw new Error('Session expirée');
+  }
+
+  return { ok: res.ok, status: res.status, data };
+}
+
+// ── Auth ──────────────────────────────────────────────────────
+const Auth = {
+  requestOtp:   (uin)              => apiCall('POST', '/auth/otp/request',  { uin },          false),
+  validateOtp:  (uin, otp)         => apiCall('POST', '/auth/otp/validate', { uin, otp },     false),
+  loginAgent:   (email, password)  => apiCall('POST', '/auth/login',        { email, password }, false),
+  getProfile:   ()                 => apiCall('GET',  '/auth/profile'),
+};
+
+// ── Demandes ──────────────────────────────────────────────────
+const Demandes = {
+  getCatalogue:   ()                    => apiCall('GET',   '/demandes/catalogue',          null, false),
+  soumettre:      (type_service_id, metadata) => apiCall('POST', '/demandes', { type_service_id, metadata }),
+  mesDemandes:    ()                    => apiCall('GET',   '/demandes/mes-demandes'),
+  suivre:         (numero)              => apiCall('GET',   `/demandes/${numero}`),
+  lister:         (params = '')         => apiCall('GET',   `/demandes?${params}`),
+  traiter:        (id, action, motif)   => apiCall('PATCH', `/demandes/${id}/traiter`, { action, motif_rejet: motif }),
+  statistiques:   ()                    => apiCall('GET',   '/demandes/admin/stats'),
+};
+
+// ── Session ───────────────────────────────────────────────────
+function saveSession(token, user, role) {
+  localStorage.setItem('token', token);
+  localStorage.setItem('user',  JSON.stringify(user));
+  localStorage.setItem('role',  role);
+}
+
+function getSession() {
+  return {
+    token: localStorage.getItem('token'),
+    user:  JSON.parse(localStorage.getItem('user') || 'null'),
+    role:  localStorage.getItem('role'),
+  };
+}
+
+function logout() {
+  localStorage.clear();
+  window.location.reload();
+}
+
+// ── Utils ─────────────────────────────────────────────────────
+function formatDate(dt) {
+  if (!dt) return '—';
+  return new Date(dt).toLocaleString('fr-GN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function badgeStatut(statut) {
+  const map = {
+    EN_ATTENTE: ['badge-attente', '⏳ En attente'],
+    EN_COURS:   ['badge-cours',   '🔄 En cours'],
+    VALIDE:     ['badge-valide',  '✅ Validé'],
+    REJETE:     ['badge-rejete',  '❌ Rejeté'],
+  };
+  const [cls, label] = map[statut] || ['badge-attente', statut];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function serviceIcon(code) {
+  const icons = {
+    ACTE_NAISSANCE: '📜', CNI: '🪪', PASSEPORT: '🛂',
+    ATTESTATION_RES: '🏠', PERMIS_CONDUIRE: '🚗',
+  };
+  return icons[code] || '📋';
+}
+
+function showAlert(id, type, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
