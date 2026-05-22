@@ -143,6 +143,9 @@
           <p id="agent-ministere" style="display:none;color:var(--muted);font-size:0.88rem"></p>
         </div>
         <button class="btn btn-outline btn-sm" onclick="loadAgentDashboard()">🔄 Actualiser</button>
+        <button id="btn-gestion-agents" class="btn btn-primary btn-sm" onclick="ouvrirGestionAgents()" style="display:none">
+          👥 Gérer les agents
+        </button>
       </div>
     </div>
 
@@ -227,6 +230,138 @@
         </table>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ══ PAGE GESTION AGENTS (ADMIN) ════════════════════════════ -->
+<div id="page-agents" class="page">
+  <div class="container">
+    <div id="agents-alert" class="alert"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.8rem">
+      <div>
+        <h2 style="color:var(--primary);font-size:1.2rem">👥 Gestion des agents</h2>
+        <p style="color:var(--muted);font-size:0.85rem">Créer et gérer les comptes des agents administratifs</p>
+      </div>
+      <div style="display:flex;gap:0.6rem">
+        <button class="btn btn-outline btn-sm" onclick="loadAgents()">🔄 Actualiser</button>
+        <button class="btn btn-primary" onclick="ouvrirFormulaireAgent()">+ Nouvel agent</button>
+        <button class="btn btn-outline btn-sm" onclick="loadAgentDashboard()">← Tableau de bord</button>
+      </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card" style="padding:1rem;margin-bottom:1rem">
+      <div style="display:flex;gap:0.8rem;align-items:center;flex-wrap:wrap">
+        <select id="filtre-ministere-agent" onchange="loadAgents()"
+          style="padding:0.4rem 0.7rem;border:1.5px solid var(--border);border-radius:6px;font-size:0.85rem;flex:1;min-width:200px">
+          <option value="">Tous les ministères</option>
+          <option>Ministère de la Justice</option>
+          <option>Ministère de l'Intérieur</option>
+          <option>Ministère des Affaires Étrangères</option>
+          <option>Ministère des Transports</option>
+          <option>Mairie</option>
+        </select>
+        <select id="filtre-actif-agent" onchange="loadAgents()"
+          style="padding:0.4rem 0.7rem;border:1.5px solid var(--border);border-radius:6px;font-size:0.85rem">
+          <option value="">Tous (actifs + inactifs)</option>
+          <option value="true">✅ Actifs seulement</option>
+          <option value="false">🚫 Inactifs seulement</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tableau agents -->
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom & Prénom</th>
+              <th>Email</th>
+              <th>Ministère</th>
+              <th>Statut</th>
+              <th>Créé le</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="agents-body">
+            <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CRÉER/VOIR AGENT ═════════════════════════════════ -->
+<div id="modal-agent" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1500;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:500px;margin:1rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem">
+      <div class="card-title" style="margin-bottom:0">👤 Nouveau compte agent</div>
+      <button onclick="fermerFormulaireAgent()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--muted)">✕</button>
+    </div>
+
+    <div id="agent-form-alert" class="alert"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem">
+      <div class="form-group">
+        <label>Prénom <span style="color:var(--danger)">*</span></label>
+        <input id="agent-prenom" type="text" placeholder="Mamadou">
+      </div>
+      <div class="form-group">
+        <label>Nom <span style="color:var(--danger)">*</span></label>
+        <input id="agent-nom" type="text" placeholder="DIALLO">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Email professionnel <span style="color:var(--danger)">*</span></label>
+      <input id="agent-email" type="email" placeholder="agent@guichet.gov.gn">
+    </div>
+
+    <div class="form-group">
+      <label>Ministère / Service <span style="color:var(--danger)">*</span></label>
+      <select id="agent-ministere">
+        <option value="">-- Sélectionner --</option>
+        <option>Ministère de la Justice</option>
+        <option>Ministère de l'Intérieur</option>
+        <option>Ministère des Affaires Étrangères</option>
+        <option>Ministère des Transports</option>
+        <option>Mairie</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Mot de passe temporaire <span style="color:var(--danger)">*</span></label>
+      <div style="display:flex;gap:0.5rem">
+        <input id="agent-password" type="text" placeholder="Min. 8 caractères" style="flex:1">
+        <button onclick="genererMotDePasse()" class="btn btn-outline btn-sm" style="white-space:nowrap">🎲 Générer</button>
+      </div>
+      <p style="font-size:0.75rem;color:var(--muted);margin-top:0.3rem">À communiquer à l'agent lors de sa première connexion</p>
+    </div>
+
+    <div style="display:flex;gap:0.8rem;justify-content:flex-end;margin-top:0.5rem">
+      <button class="btn btn-outline" onclick="fermerFormulaireAgent()">Annuler</button>
+      <button id="btn-creer-agent" class="btn btn-primary" onclick="creerAgent()">Créer le compte</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL MOT DE PASSE TEMPORAIRE ══════════════════════════ -->
+<div id="modal-temp-password" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:2000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:420px;margin:1rem;text-align:center">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem">🔑</div>
+    <div class="card-title">Mot de passe temporaire</div>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem">
+      Communiquez ce mot de passe à l'agent. Il doit le changer à sa première connexion.
+    </p>
+    <div style="background:var(--accent);border:2px dashed var(--primary-light);border-radius:10px;padding:1rem;margin-bottom:1rem">
+      <div id="temp-password-display" style="font-size:1.5rem;font-weight:800;letter-spacing:0.2rem;color:var(--primary);font-family:monospace"></div>
+      <div id="temp-password-email" style="font-size:0.8rem;color:var(--muted);margin-top:0.3rem"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="copierMotDePasse()">📋 Copier</button>
+    <button class="btn btn-outline" style="width:100%;margin-top:0.5rem" onclick="document.getElementById('modal-temp-password').style.display='none'">Fermer</button>
   </div>
 </div>
 

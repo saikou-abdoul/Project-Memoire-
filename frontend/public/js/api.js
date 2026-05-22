@@ -64,6 +64,14 @@ const Demandes = {
   fichierUrl:          (filename)   => `${API_BASE}/demandes/fichiers/${filename}`,
 };
 
+// ── Gestion agents (admin) ────────────────────────────────────
+const Agents = {
+  lister:         (params = '')   => apiCall('GET',   `/auth/agents?${params}`),
+  creer:          (data)          => apiCall('POST',  '/auth/agents', data),
+  toggleStatut:   (id)            => apiCall('PATCH', `/auth/agents/${id}/statut`),
+  resetPassword:  (id)            => apiCall('PATCH', `/auth/agents/${id}/reset-password`),
+};
+
 // ── Session ───────────────────────────────────────────────────
 function saveSession(token, user, role) {
   localStorage.setItem('token', token);

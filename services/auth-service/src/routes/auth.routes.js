@@ -34,4 +34,10 @@ router.post('/login',
 // Profil citoyen (authentifié)
 router.get('/profile', verifyToken(['CITOYEN']), controller.getProfile);
 
+// ── Gestion des agents (ADMIN uniquement) ────────────────────
+router.post  ('/agents',                 verifyToken(['ADMIN']), controller.creerAgent);
+router.get   ('/agents',                 verifyToken(['ADMIN']), controller.listerAgents);
+router.patch ('/agents/:id/statut',      verifyToken(['ADMIN']), controller.toggleStatut);
+router.patch ('/agents/:id/reset-password', verifyToken(['ADMIN']), controller.resetPassword);
+
 module.exports = router;

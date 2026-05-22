@@ -116,5 +116,131 @@ exports.getProfile = async (req, res) => {
   }
 };
 
+// ── CRÉER UN COMPTE AGENT (admin) ────────────────────────────
+exports.creerAgent = async (req, res) => {
+  const { email, nom, prenom, ministere, password } = req.body;
+
+  if (!email || !nom || !prenom || !ministere || !password) {
+    return res.status(400).json({ success: false, message: 'Tous les champs sont requis' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ success: false, message: 'Mot de passe minimum 8 caractères' });
+  }
+
+  try {
+    const { rows: existing } = await db.query(
+      'SELECT id FROM utilisateurs WHERE email = $1', [email]
+    );
+    if (existing.length) {
+      return res.status(409).json({ success: false, message: 'Cet email est déjà utilisé' });
+    }
+
+    const hash = await bcrypt.hash(password, 12);
+    const { rows } = await db.query(
+      `INSERT INTO utilisateurs (email, password, nom, prenom, role, ministere, actif)
+       VALUES ($1, $2, $3, $4, 'AGENT', $5, true)
+       RETURNING id, email, nom, prenom, role, ministere, actif, created_at`,
+      [email.toLowerCase().trim(), hash, nom.trim(), prenom.trim(), ministere]
+    );
+
+    return res.status(201).json({ success: true, agent: rows[0] });
+  } catch (err) {
+    console.error('[creerAgent]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── LISTE DES AGENTS (admin) ──────────────────────────────────
+exports.listerAgents = async (req, res) => {
+  const { ministere, actif } = req.query;
+  const conditions = [`role = 'AGENT'`];
+  const params     = [];
+
+  if (ministere) {
+    params.push(ministere);
+    conditions.push(`ministere = $${params.length}`);
+  }
+  if (actif !== undefined) {
+    params.push(actif === 'true');
+    conditions.push(`actif = $${params.length}`);
+  }
+
+  const where = conditions.join(' AND ');
+
+  try {
+    const { rows } = await db.query(
+      `SELECT id, email, nom, prenom, ministere, actif, created_at
+       FROM utilisateurs
+       WHERE ${where}
+       ORDER BY ministere, nom`,
+      params
+    );
+    return res.json({ success: true, agents: rows });
+  } catch (err) {
+    console.error('[listerAgents]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── ACTIVER / DÉSACTIVER UN AGENT (admin) ────────────────────
+exports.toggleStatut = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE utilisateurs
+       SET actif = NOT actif
+       WHERE id = $1 AND role = 'AGENT'
+       RETURNING id, email, nom, prenom, ministere, actif`,
+      [id]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Agent introuvable' });
+    }
+    const agent = rows[0];
+    return res.json({
+      success: true,
+      agent,
+      message: agent.actif ? 'Compte activé' : 'Compte désactivé',
+    });
+  } catch (err) {
+    console.error('[toggleStatut]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── RÉINITIALISER MOT DE PASSE (admin) ───────────────────────
+exports.resetPassword = async (req, res) => {
+  const { id } = req.params;
+
+  // Génère un mot de passe temporaire sécurisé
+  const tempPassword = Math.random().toString(36).slice(2, 6).toUpperCase()
+    + Math.random().toString(36).slice(2, 6)
+    + Math.floor(Math.random() * 90 + 10);
+
+  try {
+    const hash = await bcrypt.hash(tempPassword, 12);
+    const { rows } = await db.query(
+      `UPDATE utilisateurs
+       SET password = $1
+       WHERE id = $2 AND role = 'AGENT'
+       RETURNING id, email, nom, prenom`,
+      [hash, id]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Agent introuvable' });
+    }
+    return res.json({
+      success:       true,
+      agent:         rows[0],
+      tempPassword,  // à communiquer à l'agent (en prod : envoyer par email)
+      message:       'Mot de passe réinitialisé',
+    });
+  } catch (err) {
+    console.error('[resetPassword]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 // ── HEALTH CHECK ──────────────────────────────────────────────
 exports.health = (req, res) => res.json({ success: true, service: 'auth-service', status: 'ok' });

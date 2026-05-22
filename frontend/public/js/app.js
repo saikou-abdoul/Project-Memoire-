@@ -416,6 +416,10 @@ async function loadAgentDashboard() {
     ministereEl.style.display = 'block';
   }
 
+  // Bouton "Gérer les agents" visible pour l'ADMIN seulement
+  const btnAgents = document.getElementById('btn-gestion-agents');
+  if (btnAgents) btnAgents.style.display = role === 'ADMIN' ? 'inline-flex' : 'none';
+
   await Promise.all([loadStatsDetails(), loadDemandes()]);
 }
 
@@ -637,6 +641,150 @@ async function ouvrirDetailDemande(id) {
 
 function fermerDetailDemande() {
   document.getElementById('modal-detail-demande').classList.remove('open');
+}
+
+// ════════════════════════════════════════════════════════════════
+// GESTION DES AGENTS (ADMIN)
+// ════════════════════════════════════════════════════════════════
+async function ouvrirGestionAgents() {
+  setActivePage('page-agents');
+  await loadAgents();
+}
+
+async function loadAgents() {
+  const ministere = document.getElementById('filtre-ministere-agent')?.value || '';
+  const actif     = document.getElementById('filtre-actif-agent')?.value || '';
+  const params    = new URLSearchParams();
+  if (ministere) params.set('ministere', ministere);
+  if (actif)     params.set('actif', actif);
+
+  const { ok, data } = await Agents.lister(params.toString());
+  const tbody = document.getElementById('agents-body');
+
+  if (!ok) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--danger);padding:2rem">Erreur : ${data.message}</td></tr>`;
+    return;
+  }
+  if (!data.agents?.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem">👥</div>Aucun agent trouvé
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.agents.map(a => `
+    <tr>
+      <td>
+        <div style="font-weight:600">${a.prenom} ${a.nom}</div>
+      </td>
+      <td style="font-size:0.85rem">${a.email}</td>
+      <td style="font-size:0.82rem;color:var(--muted)">${a.ministere || '—'}</td>
+      <td>
+        ${a.actif
+          ? '<span class="badge badge-valide">✅ Actif</span>'
+          : '<span class="badge badge-rejete">🚫 Inactif</span>'}
+      </td>
+      <td style="font-size:0.8rem;color:var(--muted)">${formatDate(a.created_at).split(' ')[0]}</td>
+      <td>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm"
+            onclick="toggleStatutAgent('${a.id}', ${a.actif})"
+            title="${a.actif ? 'Désactiver' : 'Activer'} le compte">
+            ${a.actif ? '🚫 Désactiver' : '✅ Activer'}
+          </button>
+          <button class="btn btn-outline btn-sm"
+            onclick="reinitialiserMotDePasse('${a.id}', '${a.prenom} ${a.nom}')"
+            title="Réinitialiser le mot de passe">
+            🔑 Réinit. MDP
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function ouvrirFormulaireAgent() {
+  ['agent-prenom','agent-nom','agent-email','agent-password'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('agent-ministere').value = '';
+  document.getElementById('agent-form-alert').className = 'alert';
+  document.getElementById('modal-agent').style.display = 'flex';
+}
+
+function fermerFormulaireAgent() {
+  document.getElementById('modal-agent').style.display = 'none';
+}
+
+function genererMotDePasse() {
+  const chars  = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+  const mdp    = Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  document.getElementById('agent-password').value = mdp;
+}
+
+async function creerAgent() {
+  const prenom    = document.getElementById('agent-prenom').value.trim();
+  const nom       = document.getElementById('agent-nom').value.trim();
+  const email     = document.getElementById('agent-email').value.trim();
+  const ministere = document.getElementById('agent-ministere').value;
+  const password  = document.getElementById('agent-password').value;
+  const btn       = document.getElementById('btn-creer-agent');
+  const alertEl   = document.getElementById('agent-form-alert');
+
+  if (!prenom || !nom || !email || !ministere || !password) {
+    alertEl.className = 'alert alert-error show';
+    alertEl.textContent = 'Tous les champs sont obligatoires';
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = 'Création…';
+  try {
+    const { ok, data } = await Agents.creer({ prenom, nom, email, ministere, password });
+    if (!ok) throw new Error(data.message);
+
+    fermerFormulaireAgent();
+    // Afficher le mot de passe temporaire
+    document.getElementById('temp-password-display').textContent = password;
+    document.getElementById('temp-password-email').textContent = `Compte : ${email}`;
+    document.getElementById('modal-temp-password').style.display = 'flex';
+    showAlert('agents-alert', 'success', `✅ Compte créé pour ${prenom} ${nom}`);
+    await loadAgents();
+  } catch (err) {
+    alertEl.className = 'alert alert-error show';
+    alertEl.textContent = err.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Créer le compte';
+  }
+}
+
+async function toggleStatutAgent(id, estActif) {
+  const { ok, data } = await Agents.toggleStatut(id);
+  if (ok) {
+    showAlert('agents-alert', estActif ? 'error' : 'success', data.message);
+    await loadAgents();
+  } else {
+    showAlert('agents-alert', 'error', data.message);
+  }
+}
+
+async function reinitialiserMotDePasse(id, nom) {
+  if (!confirm(`Réinitialiser le mot de passe de ${nom} ?`)) return;
+  const { ok, data } = await Agents.resetPassword(id);
+  if (ok) {
+    document.getElementById('temp-password-display').textContent = data.tempPassword;
+    document.getElementById('temp-password-email').textContent   = `Agent : ${nom}`;
+    document.getElementById('modal-temp-password').style.display = 'flex';
+  } else {
+    showAlert('agents-alert', 'error', data.message);
+  }
+}
+
+function copierMotDePasse() {
+  const mdp = document.getElementById('temp-password-display').textContent;
+  navigator.clipboard.writeText(mdp).then(() => {
+    showAlert('agents-alert', 'success', '📋 Mot de passe copié dans le presse-papier');
+    document.getElementById('modal-temp-password').style.display = 'none';
+  });
 }
 
 function labelAction(action) {
