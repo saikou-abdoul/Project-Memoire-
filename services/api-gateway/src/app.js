@@ -9,7 +9,8 @@ const app = express();
 
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(morgan('combined'));
-app.use(express.json());
+// Pas de body parser ici — le gateway ne fait que proxifier,
+// chaque service gère son propre parsing (JSON ou multipart)
 
 // CORS — autoriser le frontend (file://, localhost:*)
 app.use((req, res, next) => {
@@ -42,18 +43,15 @@ const DEMANDES_URL   = process.env.DEMANDES_SERVICE_URL || 'http://localhost:300
 const NOTIF_URL      = process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:3003';
 
 // Auth — OTP avec rate limit spécifique
-app.use('/api/auth/otp/request', otpLimiter, proxy(AUTH_URL, {
+const PROXY_OPTS = {
   proxyReqPathResolver: req => req.originalUrl,
-}));
-app.use('/api/auth', proxy(AUTH_URL, {
-  proxyReqPathResolver: req => req.originalUrl,
-}));
-app.use('/api/demandes', proxy(DEMANDES_URL, {
-  proxyReqPathResolver: req => req.originalUrl,
-}));
-app.use('/api/notifications', proxy(NOTIF_URL, {
-  proxyReqPathResolver: req => req.originalUrl,
-}));
+  parseReqBody: false,   // stream le body brut sans le bufferiser ni le parser
+};
+
+app.use('/api/auth/otp/request', otpLimiter, proxy(AUTH_URL, PROXY_OPTS));
+app.use('/api/auth',         proxy(AUTH_URL,      PROXY_OPTS));
+app.use('/api/demandes',     proxy(DEMANDES_URL,  PROXY_OPTS));
+app.use('/api/notifications', proxy(NOTIF_URL,    PROXY_OPTS));
 
 // Health global
 app.get('/health', (req, res) =>

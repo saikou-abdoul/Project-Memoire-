@@ -54,12 +54,38 @@ exports.getServiceDetail = async (req, res) => {
 
 // ── SOUMETTRE UNE DEMANDE ─────────────────────────────────────
 exports.soumettre = async (req, res) => {
-  const { type_service_id, metadata = {} } = req.body;
   const citoyen_id = req.user.id;
+
+  // Récupération des champs (FormData ou JSON)
+  const type_service_id = req.body.type_service_id;
+  let   metadata        = {};
+
+  try {
+    // Parsing des données du formulaire
+    const rawMeta = req.body.metadata;
+    if (rawMeta) {
+      metadata = typeof rawMeta === 'string' ? JSON.parse(rawMeta) : rawMeta;
+    }
+  } catch {
+    metadata = { ...req.body };
+    delete metadata.type_service_id;
+    delete metadata.metadata;
+  }
+
+  // Ajout des fichiers uploadés dans les métadonnées
+  if (req.files && req.files.length > 0) {
+    metadata.fichiers = req.files.map(f => ({
+      nom_original: f.originalname,
+      nom_stockage: f.filename,
+      taille:       f.size,
+      type_mime:    f.mimetype,
+    }));
+  }
 
   try {
     const { rows: svc } = await db.query(
-      'SELECT id, libelle FROM types_services WHERE id = $1 AND actif = true', [type_service_id]
+      'SELECT id, libelle FROM types_services WHERE id = $1 AND actif = true',
+      [type_service_id]
     );
     if (!svc.length) return res.status(404).json({ success: false, message: 'Service introuvable' });
 
@@ -75,10 +101,10 @@ exports.soumettre = async (req, res) => {
     await notifier({
       demande_id: demande.id,
       citoyen_id,
-      canal:      'EMAIL',
-      type:       'SOUMISSION',
-      numero:     numero_suivi,
-      service:    svc[0].libelle,
+      canal:   'EMAIL',
+      type:    'SOUMISSION',
+      numero:  numero_suivi,
+      service: svc[0].libelle,
     });
 
     return res.status(201).json({ success: true, demande });

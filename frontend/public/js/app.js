@@ -293,11 +293,14 @@ function openDemandeForm(serviceId, serviceLibelle, docsRequis, serviceCode = ''
   document.getElementById('demande-service-code').value    = serviceCode;
   document.getElementById('demande-service-nom').textContent = serviceLibelle;
 
-  // Documents requis
+  // Documents requis (liste + upload)
   const docsList = document.getElementById('docs-requis');
   docsList.innerHTML = Array.isArray(docsRequis) && docsRequis.length
     ? docsRequis.map(d => `<li>${d}</li>`).join('')
     : '<li>Aucun document spécifique requis</li>';
+
+  // Rend les docs accessibles au générateur de formulaire
+  window._docsRequisActuels = Array.isArray(docsRequis) ? docsRequis : [];
 
   // Formulaire dynamique selon le service
   document.getElementById('formulaire-dynamique').innerHTML = genererFormulaire(serviceCode, kycData);
@@ -323,10 +326,11 @@ async function handleSoumettreDemande() {
   btn.disabled = true; btn.textContent = 'Envoi en cours…';
 
   try {
-    // Collecte et validation des champs
-    const metadata = collecterFormulaire(serviceCode);
+    // Collecte sous forme de FormData (avec fichiers)
+    const docsRequis = window._docsRequisActuels || [];
+    const formData   = collecterFormulaire(serviceCode, serviceId, docsRequis);
 
-    const { ok, data } = await Demandes.soumettre(serviceId, metadata);
+    const { ok, data } = await Demandes.soumettreFormData(formData);
     if (!ok) throw new Error(data.message);
 
     closeDemandeForm();

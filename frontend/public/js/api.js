@@ -34,6 +34,18 @@ const Auth = {
 const Demandes = {
   getCatalogue:      ()      => apiCall('GET', '/demandes/catalogue',        null, false),
   getServiceDetail:  (code)  => apiCall('GET', `/demandes/catalogue/${code}`, null, false),
+
+  // Soumission multipart/form-data (avec fichiers)
+  soumettreFormData: async (formData) => {
+    const token = localStorage.getItem('token');
+    const res   = await fetch(`${API_BASE}/demandes`, {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body:    formData,   // pas de Content-Type → le navigateur gère le boundary
+    });
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
+  },
   soumettre:      (type_service_id, metadata) => apiCall('POST', '/demandes', { type_service_id, metadata }),
   mesDemandes:    ()                    => apiCall('GET',   '/demandes/mes-demandes'),
   suivre:         (numero)              => apiCall('GET',   `/demandes/${numero}`),

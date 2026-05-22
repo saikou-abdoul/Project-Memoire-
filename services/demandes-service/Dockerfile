@@ -5,7 +5,8 @@ RUN npm ci --only=production
 
 FROM node:20-alpine
 WORKDIR /app
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup && \
+    mkdir -p /app/uploads && chown -R appuser:appgroup /app/uploads
 COPY --from=builder /app/node_modules ./node_modules
 COPY src/ ./src/
 USER appuser

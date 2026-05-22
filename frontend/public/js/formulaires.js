@@ -224,37 +224,112 @@ function genererFormulaire(code, kycData = {}) {
     html += `</div>`;
   });
 
+  // Section upload à la fin
+  html += genererSectionUpload(window._docsRequisActuels || []);
+
   return html;
 }
 
 // ══════════════════════════════════════════════════════════════
-// COLLECTE DES DONNÉES DU FORMULAIRE
+// SECTION UPLOAD DE FICHIERS
 // ══════════════════════════════════════════════════════════════
-function collecterFormulaire(code) {
-  const schema = FORMULAIRES[code];
-  if (!schema) {
-    return { notes: document.getElementById('champ_notes')?.value || '' };
-  }
+function genererSectionUpload(documents) {
+  if (!documents || !documents.length) return '';
 
-  const data = { service_code: code };
+  let html = `
+    <div style="margin-bottom:1.5rem">
+      <p style="font-weight:700;font-size:0.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.8rem">
+        📎 Pièces jointes (PDF, JPG, PNG — max 5 Mo chacune)
+      </p>`;
+
+  documents.forEach((doc, i) => {
+    html += `
+      <div class="form-group">
+        <label for="fichier_${i}">
+          ${doc} <span style="color:var(--danger)">*</span>
+        </label>
+        <div class="upload-zone" id="zone_${i}" onclick="document.getElementById('fichier_${i}').click()">
+          <input type="file" id="fichier_${i}" name="fichiers"
+            accept=".pdf,.jpg,.jpeg,.png"
+            style="display:none"
+            onchange="afficherFichierChoisi(this, 'zone_${i}', '${doc.replace(/'/g, "\\'")}')">
+          <div class="upload-placeholder" id="placeholder_${i}">
+            <span style="font-size:1.5rem">📄</span>
+            <span style="font-size:0.85rem;color:var(--muted)">Cliquez pour choisir un fichier</span>
+            <span style="font-size:0.75rem;color:var(--muted)">${doc}</span>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  html += `</div>`;
+  return html;
+}
+
+function afficherFichierChoisi(input, zoneId, nomDoc) {
+  const zone = document.getElementById(zoneId);
+  if (input.files && input.files[0]) {
+    const f    = input.files[0];
+    const size = (f.size / 1024 / 1024).toFixed(2);
+    zone.style.borderColor = 'var(--success)';
+    zone.style.background  = '#F0FFF4';
+    zone.innerHTML = `
+      <input type="file" id="${input.id}" name="fichiers" accept=".pdf,.jpg,.jpeg,.png"
+        style="display:none" onchange="afficherFichierChoisi(this, '${zoneId}', '${nomDoc.replace(/'/g, "\\'")}')">
+      <div style="display:flex;align-items:center;gap:0.7rem;padding:0.3rem">
+        <span style="font-size:1.3rem">${f.name.endsWith('.pdf') ? '📋' : '🖼'}</span>
+        <div>
+          <div style="font-weight:600;font-size:0.85rem;color:var(--success)">${f.name}</div>
+          <div style="font-size:0.75rem;color:var(--muted)">${size} Mo · Cliquez pour changer</div>
+        </div>
+      </div>`;
+    // Rattache l'événement au nouvel input
+    const newInput = zone.querySelector('input');
+    newInput.files = input.files;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// COLLECTE DES DONNÉES DU FORMULAIRE → FormData
+// ══════════════════════════════════════════════════════════════
+function collecterFormulaire(code, typeServiceId, docsRequis) {
+  const schema = FORMULAIRES[code];
+  const formData = new FormData();
+  formData.append('type_service_id', typeServiceId);
+
+  const metadata = { service_code: code };
   let erreurs = [];
 
-  schema.sections.forEach(section => {
-    section.champs.forEach(champ => {
-      const el = document.getElementById(`champ_${champ.id}`);
-      if (!el) return;
-      const valeur = el.value.trim();
-
-      if (champ.required && !valeur) {
-        erreurs.push(champ.label);
-      }
-      data[champ.id] = valeur;
+  if (!schema) {
+    const notes = document.getElementById('champ_notes')?.value || '';
+    metadata.notes = notes;
+  } else {
+    schema.sections.forEach(section => {
+      section.champs.forEach(champ => {
+        const el = document.getElementById(`champ_${champ.id}`);
+        if (!el) return;
+        const valeur = el.value.trim();
+        if (champ.required && !valeur) erreurs.push(champ.label);
+        metadata[champ.id] = valeur;
+      });
     });
+  }
+
+  // Vérification des fichiers obligatoires
+  const inputs = document.querySelectorAll('input[name="fichiers"]');
+  inputs.forEach((input, i) => {
+    const docNom = docsRequis[i] || `Document ${i + 1}`;
+    if (!input.files || !input.files[0]) {
+      erreurs.push(`Fichier requis : "${docNom}"`);
+    } else {
+      formData.append('fichiers', input.files[0], input.files[0].name);
+    }
   });
 
   if (erreurs.length) {
-    throw new Error(`Champs obligatoires manquants : ${erreurs.join(', ')}`);
+    throw new Error(erreurs.join('\n'));
   }
 
-  return data;
+  formData.append('metadata', JSON.stringify(metadata));
+  return formData;
 }

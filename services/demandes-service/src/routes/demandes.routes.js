@@ -3,6 +3,7 @@ const { body }    = require('express-validator');
 const controller  = require('../controllers/demandes.controller');
 const validate    = require('../middlewares/validate');
 const verifyToken = require('../middlewares/auth');
+const upload      = require('../config/upload');
 
 const router = express.Router();
 
@@ -12,11 +13,10 @@ router.get('/health', controller.health);
 router.get('/catalogue', controller.getCatalogue);
 router.get('/catalogue/:code', controller.getServiceDetail);
 
-// Citoyen
+// Citoyen — soumission avec fichiers (multipart/form-data)
 router.post('/',
   verifyToken(['CITOYEN']),
-  body('type_service_id').isUUID().withMessage('type_service_id invalide'),
-  validate,
+  upload.array('fichiers', 10), // max 10 fichiers
   controller.soumettre
 );
 router.get('/mes-demandes', verifyToken(['CITOYEN']), controller.mesDemandes);
