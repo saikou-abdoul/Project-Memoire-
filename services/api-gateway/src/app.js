@@ -33,10 +33,18 @@ const DEMANDES_URL   = process.env.DEMANDES_SERVICE_URL || 'http://localhost:300
 const NOTIF_URL      = process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:3003';
 
 // Auth — OTP avec rate limit spécifique
-app.use('/api/auth/otp/request', otpLimiter, proxy(AUTH_URL));
-app.use('/api/auth',    proxy(AUTH_URL));
-app.use('/api/demandes', proxy(DEMANDES_URL));
-app.use('/api/notifications', proxy(NOTIF_URL));
+app.use('/api/auth/otp/request', otpLimiter, proxy(AUTH_URL, {
+  proxyReqPathResolver: req => req.originalUrl,
+}));
+app.use('/api/auth', proxy(AUTH_URL, {
+  proxyReqPathResolver: req => req.originalUrl,
+}));
+app.use('/api/demandes', proxy(DEMANDES_URL, {
+  proxyReqPathResolver: req => req.originalUrl,
+}));
+app.use('/api/notifications', proxy(NOTIF_URL, {
+  proxyReqPathResolver: req => req.originalUrl,
+}));
 
 // Health global
 app.get('/health', (req, res) =>
