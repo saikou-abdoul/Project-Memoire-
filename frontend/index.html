@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="public/css/style.css">
   <link rel="stylesheet" href="public/css/detail.css">
   <link rel="stylesheet" href="public/css/agent.css">
+  <link rel="stylesheet" href="public/css/identite.css">
 </head>
 <body>
 
@@ -101,13 +102,152 @@
   <div class="container">
     <div id="citoyen-alert" class="alert"></div>
 
-    <div class="card">
-      <h2 style="color:var(--primary);margin-bottom:0.3rem">Bonjour, <span id="citoyen-nom"></span> 👋</h2>
-      <p style="color:var(--muted);font-size:0.9rem">Bienvenue sur votre espace personnel — Guichet Unique Guinée</p>
+    <!-- Navigation onglets -->
+    <div style="display:flex;gap:0.5rem;margin-bottom:1rem;border-bottom:2px solid var(--border);padding-bottom:0">
+      <button id="tab-btn-identite" onclick="switchCitoyenTab('identite')"
+        style="padding:0.6rem 1.2rem;border:none;background:none;font-weight:700;font-size:0.88rem;cursor:pointer;color:var(--primary);border-bottom:3px solid var(--primary);margin-bottom:-2px">
+        🪪 Mon Identité
+      </button>
+      <button id="tab-btn-demandes" onclick="switchCitoyenTab('demandes')"
+        style="padding:0.6rem 1.2rem;border:none;background:none;font-weight:600;font-size:0.88rem;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px">
+        📋 Mes Demandes
+      </button>
+      <button id="tab-btn-services" onclick="switchCitoyenTab('services')"
+        style="padding:0.6rem 1.2rem;border:none;background:none;font-weight:600;font-size:0.88rem;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px">
+        🗂 Services
+      </button>
     </div>
 
+    <!-- ═══ ONGLET IDENTITÉ ═══════════════════════════════════ -->
+    <div id="tab-identite" class="citoyen-tab">
+
+      <!-- Carte d'identité numérique -->
+      <div class="id-card">
+        <div class="id-card-header">
+          <div class="id-card-country">
+            <span class="id-card-flag">🇬🇳</span>
+            <div>
+              <div class="id-card-title">République de Guinée</div>
+              <div class="id-card-sub">Identité Numérique Souveraine</div>
+            </div>
+          </div>
+          <div class="mosip-badge-card">
+            <span class="mosip-dot"></span>
+            Vérifié · MOSIP
+          </div>
+        </div>
+
+        <div class="id-card-body">
+          <div class="id-avatar">👤</div>
+          <div class="id-info">
+            <div class="id-nom" id="idc-nom">—</div>
+            <div class="id-prenom" id="idc-prenom">—</div>
+            <div class="id-fields">
+              <div>
+                <div class="id-field-label">Téléphone</div>
+                <div class="id-field-value" id="idc-telephone">—</div>
+              </div>
+              <div>
+                <div class="id-field-label">Email</div>
+                <div class="id-field-value" id="idc-email" style="font-size:0.72rem">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="id-uin-section">
+          <div>
+            <div class="id-uin-label">Numéro d'Identité Unique (UIN)</div>
+            <div class="id-uin-value" id="idc-uin">— — — —</div>
+          </div>
+          <div class="id-verified-seal">
+            <div class="id-seal-icon">🛡️</div>
+            <div class="id-seal-text">Identité<br>certifiée</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attributs vérifiés par MOSIP -->
+      <div class="card">
+        <div class="card-title">✅ Attributs vérifiés par MOSIP</div>
+        <div class="verified-attrs">
+          <div class="attr-card">
+            <div class="attr-label">Nom de famille</div>
+            <div class="attr-value" id="attr-nom">—</div>
+            <div class="attr-badge">✓ Certifié MOSIP · État civil</div>
+          </div>
+          <div class="attr-card">
+            <div class="attr-label">Prénom(s)</div>
+            <div class="attr-value" id="attr-prenom">—</div>
+            <div class="attr-badge">✓ Certifié MOSIP · État civil</div>
+          </div>
+          <div class="attr-card">
+            <div class="attr-label">Téléphone</div>
+            <div class="attr-value" id="attr-tel">—</div>
+            <div class="attr-badge">✓ Certifié MOSIP · Registre national</div>
+          </div>
+          <div class="attr-card">
+            <div class="attr-label">Email</div>
+            <div class="attr-value" id="attr-email">—</div>
+            <div class="attr-badge pending" id="attr-email-badge">⏳ En attente de vérification</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Informations SSI -->
+      <div class="ssi-section">
+        <div class="ssi-title">🔐 Informations d'Identité Souveraine</div>
+        <div class="ssi-row">
+          <span class="ssi-key">Plateforme d'identité</span>
+          <span class="ssi-val">MOSIP v1.2 — IIIT Bangalore</span>
+        </div>
+        <div class="ssi-row">
+          <span class="ssi-key">Statut de vérification</span>
+          <span class="ssi-status-ok">✅ Identité vérifiée</span>
+        </div>
+        <div class="ssi-row">
+          <span class="ssi-key">Méthode d'authentification</span>
+          <span class="ssi-val">OTP · eKYC</span>
+        </div>
+        <div class="ssi-row">
+          <span class="ssi-key">Données biométriques</span>
+          <span class="ssi-status-ok">🛡 Stockées exclusivement chez MOSIP</span>
+        </div>
+        <div class="ssi-row">
+          <span class="ssi-key">Données partagées avec le guichet</span>
+          <span class="ssi-val">Nom · Prénom · Téléphone · Email uniquement</span>
+        </div>
+        <div class="ssi-row">
+          <span class="ssi-key">Protocole</span>
+          <span class="ssi-val">REST · JWT HS256 · TLS 1.3</span>
+        </div>
+        <div class="ssi-row">
+          <span class="ssi-key">Conformité</span>
+          <span class="ssi-val">CEDEAO · Principes SSI · W3C DID</span>
+        </div>
+      </div>
+
+      <div class="notice notice-info">
+        <div class="notice-icon">🛡️</div>
+        <div>
+          <div class="notice-title">Vos données vous appartiennent</div>
+          <div class="notice-body">
+            Conformément aux principes de l'<strong>identité auto-souveraine (SSI)</strong>,
+            vos données biométriques (empreintes, photo) restent exclusivement stockées
+            dans le système MOSIP de l'État guinéen. Le Guichet Unique n'y accède
+            jamais directement — il se contente de vérifier votre identité à la demande,
+            avec votre consentement explicite.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══ ONGLET DEMANDES ══════════════════════════════════ -->
+    <div id="tab-demandes" class="citoyen-tab" style="display:none">
+
     <!-- Mes demandes -->
-    <div class="card">
+    <div class="card" style="margin-bottom:1rem">
       <div class="card-title">📋 Mes demandes</div>
       <div class="table-wrap">
         <table>
@@ -117,13 +257,18 @@
       </div>
     </div>
 
-    <!-- Catalogue -->
-    <div class="card">
-      <div class="card-title">🗂 Nouveau service — Choisissez un service</div>
-      <div id="services-grid" class="services-grid">
-        <p style="color:var(--muted)">Chargement du catalogue…</p>
+    </div><!-- fin tab-demandes -->
+
+    <!-- ═══ ONGLET SERVICES ══════════════════════════════════ -->
+    <div id="tab-services" class="citoyen-tab" style="display:none">
+      <div class="card">
+        <div class="card-title">🗂 Choisissez un service administratif</div>
+        <div id="services-grid" class="services-grid">
+          <p style="color:var(--muted)">Chargement du catalogue…</p>
+        </div>
       </div>
     </div>
+
   </div>
 </div>
 

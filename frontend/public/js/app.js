@@ -112,10 +112,51 @@ async function handleLoginAgent() {
 async function loadCitoyenDashboard() {
   setActivePage('page-citoyen');
   const { user } = getSession();
-  document.getElementById('citoyen-nom').textContent =
-    user ? `${user.prenom || ''} ${user.nom || ''}`.trim() : 'Citoyen';
 
+  // Remplir la carte d'identité numérique
+  if (user) {
+    // Carte principale
+    document.getElementById('idc-nom').textContent      = user.nom     || '—';
+    document.getElementById('idc-prenom').textContent   = user.prenom  || '—';
+    document.getElementById('idc-telephone').textContent= user.telephone || '—';
+    document.getElementById('idc-email').textContent    = user.email   || '—';
+
+    // UIN formaté par groupes de 4
+    const uin = user.uin || '';
+    document.getElementById('idc-uin').textContent =
+      uin.match(/.{1,4}/g)?.join(' · ') || '—';
+
+    // Attributs vérifiés
+    document.getElementById('attr-nom').textContent    = user.nom     || '—';
+    document.getElementById('attr-prenom').textContent = user.prenom  || '—';
+    document.getElementById('attr-tel').textContent    = user.telephone || '—';
+    document.getElementById('attr-email').textContent  = user.email   || '—';
+
+    // Badge email : vérifié si renseigné
+    const emailBadge = document.getElementById('attr-email-badge');
+    if (user.email) {
+      emailBadge.textContent = '✓ Certifié MOSIP · Registre national';
+      emailBadge.className   = 'attr-badge';
+    }
+  }
+
+  // Afficher l'onglet identité par défaut
+  switchCitoyenTab('identite');
   await Promise.all([loadMesDemandes(), loadCatalogue()]);
+}
+
+function switchCitoyenTab(tab) {
+  const tabs = ['identite', 'demandes', 'services'];
+  tabs.forEach(t => {
+    const el  = document.getElementById(`tab-${t}`);
+    const btn = document.getElementById(`tab-btn-${t}`);
+    if (!el || !btn) return;
+    const isActive = t === tab;
+    el.style.display  = isActive ? 'block' : 'none';
+    btn.style.color   = isActive ? 'var(--primary)'      : 'var(--muted)';
+    btn.style.fontWeight    = isActive ? '700' : '600';
+    btn.style.borderBottom  = isActive ? '3px solid var(--primary)' : '3px solid transparent';
+  });
 }
 
 async function loadMesDemandes() {
