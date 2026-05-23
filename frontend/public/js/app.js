@@ -35,9 +35,45 @@ let currentUin = '';
 
 function switchAuthTab(tab) {
   document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
-  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`)?.classList.add('active');
   document.getElementById('form-citoyen').style.display = tab === 'citoyen' ? 'block' : 'none';
+  document.getElementById('form-nouveau').style.display = tab === 'nouveau' ? 'block' : 'none';
   document.getElementById('form-agent').style.display   = tab === 'agent'   ? 'block' : 'none';
+}
+
+// ── Pré-inscription nouveau citoyen ──────────────────────────
+async function soumettrePreInscription() {
+  const data = {
+    prenom:         document.getElementById('n-prenom').value.trim(),
+    nom:            document.getElementById('n-nom').value.trim(),
+    date_naissance: document.getElementById('n-dob').value,
+    sexe:           document.getElementById('n-sexe').value,
+    lieu_naissance: document.getElementById('n-lieu').value.trim(),
+    telephone:      document.getElementById('n-tel').value.trim(),
+    email:          document.getElementById('n-email').value.trim(),
+    adresse:        document.getElementById('n-adresse').value.trim(),
+  };
+
+  if (!data.prenom || !data.nom || !data.date_naissance || !data.sexe || !data.lieu_naissance || !data.telephone) {
+    showAlert('auth-alert', 'error', 'Veuillez remplir tous les champs obligatoires (*)');
+    return;
+  }
+
+  const btn = document.getElementById('btn-preinscription');
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+
+  try {
+    const { ok, data: resp } = await PreInscriptions.soumettre(data);
+    if (!ok) throw new Error(resp.message);
+
+    // Afficher le message de succès
+    document.getElementById('nouveau-form').style.display    = 'none';
+    document.getElementById('nouveau-success').style.display = 'block';
+  } catch (err) {
+    showAlert('auth-alert', 'error', err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Soumettre ma pré-inscription';
+  }
 }
 
 // Étape 1 — Demande OTP
@@ -457,9 +493,14 @@ async function loadAgentDashboard() {
     ministereEl.style.display = 'block';
   }
 
-  // Bouton "Gérer les agents" visible pour l'ADMIN seulement
-  const btnAgents = document.getElementById('btn-gestion-agents');
-  if (btnAgents) btnAgents.style.display = role === 'ADMIN' ? 'inline-flex' : 'none';
+  // Boutons admin seulement
+  const btnAgents   = document.getElementById('btn-gestion-agents');
+  const btnPreInsc  = document.getElementById('btn-preinscriptions');
+  if (btnAgents)  btnAgents.style.display  = role === 'ADMIN' ? 'inline-flex' : 'none';
+  if (btnPreInsc) btnPreInsc.style.display = role === 'ADMIN' ? 'inline-flex' : 'none';
+
+  // Badge pré-inscriptions en attente
+  if (role === 'ADMIN') chargerBadgePreInscriptions();
 
   await Promise.all([loadStatsDetails(), loadDemandes()]);
 }
@@ -682,6 +723,137 @@ async function ouvrirDetailDemande(id) {
 
 function fermerDetailDemande() {
   document.getElementById('modal-detail-demande').classList.remove('open');
+}
+
+// ════════════════════════════════════════════════════════════════
+// PRÉ-INSCRIPTIONS (ADMIN)
+// ════════════════════════════════════════════════════════════════
+async function chargerBadgePreInscriptions() {
+  const { ok, data } = await PreInscriptions.lister('EN_ATTENTE');
+  if (!ok) return;
+  const count = data.preInscriptions?.length || 0;
+  const badge = document.getElementById('badge-preinscriptions');
+  if (badge) {
+    badge.textContent    = count;
+    badge.style.display  = count > 0 ? 'inline' : 'none';
+  }
+}
+
+async function ouvrirPreInscriptions() {
+  setActivePage('page-preinscriptions');
+  await loadPreInscriptions();
+}
+
+async function loadPreInscriptions(statut = '') {
+  const { ok, data } = await PreInscriptions.lister(statut);
+  const tbody = document.getElementById('preinscriptions-body');
+
+  if (!ok) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--danger);padding:2rem">${data.message}</td></tr>`;
+    return;
+  }
+  if (!data.preInscriptions?.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2.5rem">
+      <div style="font-size:1.5rem;margin-bottom:0.5rem">✨</div>Aucune pré-inscription
+    </td></tr>`;
+    return;
+  }
+
+  const statutBadge = {
+    EN_ATTENTE: '<span class="badge badge-attente">⏳ En attente</span>',
+    VALIDE:     '<span class="badge badge-valide">✅ Validée</span>',
+    REJETE:     '<span class="badge badge-rejete">❌ Rejetée</span>',
+  };
+
+  tbody.innerHTML = data.preInscriptions.map(p => `
+    <tr>
+      <td>
+        <div style="font-weight:600">${p.prenom} ${p.nom}</div>
+        <div style="font-size:0.75rem;color:var(--muted)">${p.sexe} · ${p.lieu_naissance}</div>
+      </td>
+      <td style="font-size:0.85rem">${new Date(p.date_naissance).toLocaleDateString('fr-GN')}</td>
+      <td style="font-size:0.85rem">${p.telephone}</td>
+      <td>${statutBadge[p.statut] || p.statut}</td>
+      <td style="font-size:0.8rem;color:var(--muted)">${formatDate(p.created_at).split(' ')[0]}</td>
+      <td style="font-family:monospace;font-size:0.82rem;color:var(--primary);font-weight:700">
+        ${p.uin_assigne ? p.uin_assigne.match(/.{1,4}/g).join(' ') : '—'}
+      </td>
+      <td>
+        ${p.statut === 'EN_ATTENTE' ? `
+          <div style="display:flex;gap:0.4rem">
+            <button class="btn btn-success btn-sm" onclick="ouvrirValidationPreInsc('${p.id}', '${p.prenom} ${p.nom}', '${p.telephone}')">✅ Valider</button>
+            <button class="btn btn-danger btn-sm"  onclick="ouvrirRejetPreInsc('${p.id}')">❌ Rejeter</button>
+          </div>` : '—'}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function ouvrirValidationPreInsc(id, nom, telephone) {
+  document.getElementById('preinsc-id').value = id;
+  document.getElementById('preinsc-detail').innerHTML = `
+    <div style="font-weight:700;margin-bottom:0.3rem">👤 ${nom}</div>
+    <div style="color:var(--muted)">📱 ${telephone}</div>`;
+  document.getElementById('modal-preinsc-validation').style.display = 'flex';
+}
+
+function fermerModalPreInsc() {
+  document.getElementById('modal-preinsc-validation').style.display = 'none';
+}
+
+async function validerPreInscription() {
+  const id  = document.getElementById('preinsc-id').value;
+  const btn = document.getElementById('btn-valider-preinsc');
+  btn.disabled = true; btn.textContent = 'Validation…';
+
+  try {
+    const { ok, data } = await PreInscriptions.traiter(id, 'VALIDER');
+    if (!ok) throw new Error(data.message);
+
+    fermerModalPreInsc();
+
+    // Afficher l'UIN assigné
+    document.getElementById('uin-assigne-display').textContent = data.uin.match(/.{1,4}/g).join(' · ');
+    document.getElementById('uin-citoyen-display').textContent = `${data.citoyen.prenom} ${data.citoyen.nom}`;
+    document.getElementById('modal-uin-assigne').style.display = 'flex';
+
+    showAlert('preinsc-alert', 'success', `✅ Dossier validé — UIN : ${data.uin}`);
+    await Promise.all([loadPreInscriptions(), chargerBadgePreInscriptions()]);
+  } catch (err) {
+    showAlert('preinsc-alert', 'error', err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '✅ Valider et assigner l\'UIN';
+  }
+}
+
+function ouvrirRejetPreInsc(id) {
+  document.getElementById('preinsc-rejet-id').value = id;
+  document.getElementById('preinsc-motif').value    = '';
+  document.getElementById('modal-preinsc-rejet').style.display = 'flex';
+}
+
+async function rejeterPreInscription() {
+  const id    = document.getElementById('preinsc-rejet-id').value;
+  const motif = document.getElementById('preinsc-motif').value.trim();
+  if (!motif) { alert('Veuillez saisir un motif de rejet'); return; }
+
+  const { ok, data } = await PreInscriptions.traiter(id, 'REJETER', motif);
+  document.getElementById('modal-preinsc-rejet').style.display = 'none';
+
+  if (ok) {
+    showAlert('preinsc-alert', 'error', 'Dossier rejeté');
+    await Promise.all([loadPreInscriptions(), chargerBadgePreInscriptions()]);
+  } else {
+    showAlert('preinsc-alert', 'error', data.message);
+  }
+}
+
+function copierUIN() {
+  const uin = document.getElementById('uin-assigne-display').textContent.replace(/\s·\s/g, '');
+  navigator.clipboard.writeText(uin).then(() => {
+    document.getElementById('modal-uin-assigne').style.display = 'none';
+    showAlert('preinsc-alert', 'success', '📋 UIN copié dans le presse-papier');
+  });
 }
 
 // ════════════════════════════════════════════════════════════════

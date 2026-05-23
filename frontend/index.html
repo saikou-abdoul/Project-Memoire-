@@ -32,8 +32,9 @@
 
       <!-- Onglets -->
       <div class="auth-tabs">
-        <div class="auth-tab active" data-tab="citoyen" onclick="switchAuthTab('citoyen')">👤 Citoyen</div>
-        <div class="auth-tab"       data-tab="agent"    onclick="switchAuthTab('agent')">🏢 Agent / Admin</div>
+        <div class="auth-tab active" data-tab="citoyen"    onclick="switchAuthTab('citoyen')">👤 Citoyen</div>
+        <div class="auth-tab"        data-tab="nouveau"    onclick="switchAuthTab('nouveau')">✨ Nouveau</div>
+        <div class="auth-tab"        data-tab="agent"      onclick="switchAuthTab('agent')">🏢 Agent</div>
       </div>
 
       <div id="auth-alert" class="alert"></div>
@@ -70,6 +71,71 @@
         </div>
 
         <div class="mosip-badge">🔒 Authentification sécurisée via MOSIP</div>
+      </div>
+
+      <!-- FORMULAIRE NOUVEAU CITOYEN -->
+      <div id="form-nouveau" style="display:none">
+
+        <div style="background:var(--accent);border-radius:8px;padding:0.8rem 1rem;margin-bottom:1.2rem;border-left:4px solid var(--primary-light)">
+          <p style="font-size:0.82rem;font-weight:700;color:var(--primary);margin-bottom:0.2rem">✨ Pré-inscription MOSIP</p>
+          <p style="font-size:0.78rem;color:var(--muted)">Remplissez ce formulaire. Un agent validera votre dossier et vous enverrez votre UIN par SMS.</p>
+        </div>
+
+        <div id="nouveau-success" style="display:none;background:#E8F5E9;border-radius:10px;padding:1.2rem;text-align:center;margin-bottom:1rem">
+          <div style="font-size:2rem;margin-bottom:0.5rem">✅</div>
+          <div style="font-weight:700;color:var(--success);margin-bottom:0.3rem">Dossier soumis avec succès !</div>
+          <div style="font-size:0.82rem;color:var(--muted)">Vous recevrez votre UIN par SMS dans les 48h ouvrées. Gardez votre téléphone accessible.</div>
+        </div>
+
+        <div id="nouveau-form">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem">
+            <div class="form-group" style="margin-bottom:0.7rem">
+              <label style="font-size:0.82rem">Prénom <span style="color:var(--danger)">*</span></label>
+              <input id="n-prenom" type="text" placeholder="Mamadou">
+            </div>
+            <div class="form-group" style="margin-bottom:0.7rem">
+              <label style="font-size:0.82rem">Nom <span style="color:var(--danger)">*</span></label>
+              <input id="n-nom" type="text" placeholder="DIALLO">
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem">
+            <div class="form-group" style="margin-bottom:0.7rem">
+              <label style="font-size:0.82rem">Date de naissance <span style="color:var(--danger)">*</span></label>
+              <input id="n-dob" type="date">
+            </div>
+            <div class="form-group" style="margin-bottom:0.7rem">
+              <label style="font-size:0.82rem">Sexe <span style="color:var(--danger)">*</span></label>
+              <select id="n-sexe">
+                <option value="">—</option>
+                <option value="Masculin">Masculin</option>
+                <option value="Féminin">Féminin</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0.7rem">
+            <label style="font-size:0.82rem">Lieu de naissance <span style="color:var(--danger)">*</span></label>
+            <input id="n-lieu" type="text" placeholder="Ex : Conakry, Kindia…">
+          </div>
+          <div class="form-group" style="margin-bottom:0.7rem">
+            <label style="font-size:0.82rem">Téléphone <span style="color:var(--danger)">*</span></label>
+            <input id="n-tel" type="tel" placeholder="+224 6XX XXX XXX">
+          </div>
+          <div class="form-group" style="margin-bottom:0.7rem">
+            <label style="font-size:0.82rem">Email (optionnel)</label>
+            <input id="n-email" type="email" placeholder="exemple@email.com">
+          </div>
+          <div class="form-group" style="margin-bottom:1rem">
+            <label style="font-size:0.82rem">Adresse de résidence (optionnel)</label>
+            <input id="n-adresse" type="text" placeholder="Quartier, commune…">
+          </div>
+          <button id="btn-preinscription" class="btn btn-primary" style="width:100%" onclick="soumettrePreInscription()">
+            Soumettre ma pré-inscription
+          </button>
+        </div>
+
+        <p style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:0.8rem">
+          Déjà inscrit ? <span style="color:var(--primary);cursor:pointer;font-weight:600" onclick="switchAuthTab('citoyen')">Se connecter →</span>
+        </p>
       </div>
 
       <!-- FORMULAIRE AGENT -->
@@ -291,6 +357,9 @@
         <button id="btn-gestion-agents" class="btn btn-primary btn-sm" onclick="ouvrirGestionAgents()" style="display:none">
           👥 Gérer les agents
         </button>
+        <button id="btn-preinscriptions" class="btn btn-outline btn-sm" onclick="ouvrirPreInscriptions()" style="display:none">
+          ✨ Pré-inscriptions <span id="badge-preinscriptions" style="background:var(--danger);color:#fff;border-radius:10px;padding:0.1rem 0.4rem;font-size:0.7rem;margin-left:0.3rem;display:none">0</span>
+        </button>
       </div>
     </div>
 
@@ -375,6 +444,108 @@
         </table>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ══ PAGE PRÉ-INSCRIPTIONS (ADMIN) ══════════════════════════ -->
+<div id="page-preinscriptions" class="page">
+  <div class="container">
+    <div id="preinsc-alert" class="alert"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.8rem">
+      <div>
+        <h2 style="color:var(--primary);font-size:1.2rem">✨ Pré-inscriptions citoyens</h2>
+        <p style="color:var(--muted);font-size:0.85rem">Dossiers soumis par les nouveaux citoyens — validation et assignation de l'UIN</p>
+      </div>
+      <div style="display:flex;gap:0.6rem">
+        <select id="filtre-statut-preinsc" onchange="loadPreInscriptions(this.value)"
+          style="padding:0.4rem 0.7rem;border:1.5px solid var(--border);border-radius:6px;font-size:0.85rem">
+          <option value="">Toutes</option>
+          <option value="EN_ATTENTE">⏳ En attente</option>
+          <option value="VALIDE">✅ Validées</option>
+          <option value="REJETE">❌ Rejetées</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="loadPreInscriptions()">🔄 Actualiser</button>
+        <button class="btn btn-outline btn-sm" onclick="loadAgentDashboard()">← Tableau de bord</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom & Prénom</th>
+              <th>Date naissance</th>
+              <th>Téléphone</th>
+              <th>Statut</th>
+              <th>Soumis le</th>
+              <th>UIN assigné</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="preinscriptions-body">
+            <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL VALIDATION PRÉ-INSCRIPTION ══════════════════════ -->
+<div id="modal-preinsc-validation" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:2000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:480px;margin:1rem">
+    <div class="card-title" style="color:var(--success)">✅ Valider la pré-inscription</div>
+    <input type="hidden" id="preinsc-id">
+
+    <div id="preinsc-detail" style="background:var(--accent);border-radius:8px;padding:1rem;margin-bottom:1rem;font-size:0.88rem"></div>
+
+    <div class="notice notice-info" style="margin-bottom:1rem">
+      <div class="notice-icon">🔑</div>
+      <div>
+        <div class="notice-title">Assignation d'un UIN</div>
+        <div class="notice-body">Un UIN unique sera généré automatiquement et le citoyen sera créé dans le système. Communiquez-lui son UIN par SMS pour qu'il puisse se connecter.</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.8rem;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="fermerModalPreInsc()">Annuler</button>
+      <button id="btn-valider-preinsc" class="btn btn-success" onclick="validerPreInscription()">✅ Valider et assigner l'UIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL REJET PRÉ-INSCRIPTION ════════════════════════════ -->
+<div id="modal-preinsc-rejet" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:2000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:420px;margin:1rem">
+    <div class="card-title" style="color:var(--danger)">❌ Rejeter la pré-inscription</div>
+    <input type="hidden" id="preinsc-rejet-id">
+    <div class="form-group">
+      <label>Motif du rejet *</label>
+      <textarea id="preinsc-motif" rows="3" placeholder="Ex : Documents insuffisants, informations incorrectes…"></textarea>
+    </div>
+    <div style="display:flex;gap:0.8rem;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="document.getElementById('modal-preinsc-rejet').style.display='none'">Annuler</button>
+      <button class="btn btn-danger" onclick="rejeterPreInscription()">Confirmer le rejet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL UIN ASSIGNÉ ═══════════════════════════════════════ -->
+<div id="modal-uin-assigne" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:3000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:420px;margin:1rem;text-align:center">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem">🎉</div>
+    <div class="card-title">UIN assigné avec succès !</div>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem">
+      Communiquez cet UIN au citoyen par SMS. Il pourra l'utiliser pour se connecter au Guichet Unique.
+    </p>
+    <div style="background:linear-gradient(135deg,#0D2137,#1F4E79);border-radius:12px;padding:1.2rem;margin-bottom:1rem">
+      <div style="color:rgba(255,255,255,0.7);font-size:0.72rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.4rem">Numéro d'Identité Unique (UIN)</div>
+      <div id="uin-assigne-display" style="color:#90CAF9;font-family:monospace;font-size:1.4rem;font-weight:800;letter-spacing:0.2rem"></div>
+      <div id="uin-citoyen-display" style="color:rgba(255,255,255,0.7);font-size:0.8rem;margin-top:0.4rem"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="copierUIN()">📋 Copier l'UIN</button>
+    <button class="btn btn-outline" style="width:100%;margin-top:0.5rem" onclick="document.getElementById('modal-uin-assigne').style.display='none'">Fermer</button>
   </div>
 </div>
 

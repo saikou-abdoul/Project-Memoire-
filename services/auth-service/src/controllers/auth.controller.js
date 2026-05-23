@@ -116,6 +116,140 @@ exports.getProfile = async (req, res) => {
   }
 };
 
+// ── PRÉ-INSCRIPTION CITOYEN (publique) ───────────────────────
+exports.preInscrire = async (req, res) => {
+  const { nom, prenom, date_naissance, lieu_naissance, sexe, telephone, email, adresse } = req.body;
+
+  if (!nom || !prenom || !date_naissance || !lieu_naissance || !sexe || !telephone) {
+    return res.status(400).json({ success: false, message: 'Tous les champs obligatoires doivent être remplis' });
+  }
+
+  try {
+    // Vérifier qu'il n'existe pas déjà une pré-inscription avec ce téléphone
+    const { rows: existing } = await db.query(
+      `SELECT id FROM pre_inscriptions
+       WHERE telephone = $1 AND statut = 'EN_ATTENTE'`,
+      [telephone]
+    );
+    if (existing.length) {
+      return res.status(409).json({
+        success: false,
+        message: 'Une pré-inscription est déjà en cours pour ce numéro de téléphone'
+      });
+    }
+
+    const { rows } = await db.query(
+      `INSERT INTO pre_inscriptions
+         (nom, prenom, date_naissance, lieu_naissance, sexe, telephone, email, adresse)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, nom, prenom, telephone, statut, created_at`,
+      [nom.trim().toUpperCase(), prenom.trim(), date_naissance,
+       lieu_naissance.trim(), sexe, telephone.trim(),
+       email?.trim() || null, adresse?.trim() || null]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Pré-inscription enregistrée. Vous serez contacté(e) par SMS une fois votre dossier validé.',
+      dossier: rows[0],
+    });
+  } catch (err) {
+    console.error('[preInscrire]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── LISTER PRÉ-INSCRIPTIONS (admin) ──────────────────────────
+exports.listerPreInscriptions = async (req, res) => {
+  const { statut } = req.query;
+  const params = [];
+  let where = '';
+  if (statut) { params.push(statut); where = `WHERE statut = $1`; }
+
+  try {
+    const { rows } = await db.query(
+      `SELECT p.*, u.nom AS agent_nom, u.prenom AS agent_prenom
+       FROM pre_inscriptions p
+       LEFT JOIN utilisateurs u ON p.agent_id = u.id
+       ${where}
+       ORDER BY p.created_at DESC`,
+      params
+    );
+    return res.json({ success: true, preInscriptions: rows });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── VALIDER / REJETER PRÉ-INSCRIPTION (admin) ─────────────────
+exports.traiterPreInscription = async (req, res) => {
+  const { id }                  = req.params;
+  const { action, motif_rejet } = req.body;
+  const agent_id                = req.user.id;
+
+  if (!['VALIDER', 'REJETER'].includes(action)) {
+    return res.status(400).json({ success: false, message: 'Action invalide' });
+  }
+
+  try {
+    const { rows: existing } = await db.query(
+      'SELECT * FROM pre_inscriptions WHERE id = $1', [id]
+    );
+    if (!existing.length) {
+      return res.status(404).json({ success: false, message: 'Dossier introuvable' });
+    }
+
+    if (action === 'VALIDER') {
+      // Générer un UIN unique (14 chiffres)
+      let uin;
+      let unique = false;
+      while (!unique) {
+        uin = Array.from({ length: 14 }, () => Math.floor(Math.random() * 10)).join('');
+        const { rows: check } = await db.query(
+          'SELECT id FROM citoyens WHERE uin = $1 UNION SELECT id FROM pre_inscriptions WHERE uin_assigne = $1',
+          [uin]
+        );
+        unique = check.length === 0;
+      }
+
+      await db.query(
+        `UPDATE pre_inscriptions
+         SET statut = 'VALIDE', uin_assigne = $1, agent_id = $2, traite_le = NOW()
+         WHERE id = $3`,
+        [uin, agent_id, id]
+      );
+
+      // Créer automatiquement le citoyen dans la table citoyens
+      const p = existing[0];
+      await db.query(
+        `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified)
+         VALUES ($1, $2, $3, $4, $5, true)
+         ON CONFLICT (uin) DO NOTHING`,
+        [uin, p.nom, p.prenom, p.telephone, p.email]
+      );
+
+      return res.json({
+        success: true,
+        message: `Dossier validé. UIN assigné : ${uin}`,
+        uin,
+        citoyen: { nom: p.nom, prenom: p.prenom, telephone: p.telephone },
+      });
+
+    } else {
+      await db.query(
+        `UPDATE pre_inscriptions
+         SET statut = 'REJETE', agent_id = $1, motif_rejet = $2, traite_le = NOW()
+         WHERE id = $3`,
+        [agent_id, motif_rejet || 'Dossier incomplet', id]
+      );
+      return res.json({ success: true, message: 'Dossier rejeté' });
+    }
+  } catch (err) {
+    console.error('[traiterPreInscription]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 // ── CRÉER UN COMPTE AGENT (admin) ────────────────────────────
 exports.creerAgent = async (req, res) => {
   const { email, nom, prenom, ministere, password } = req.body;

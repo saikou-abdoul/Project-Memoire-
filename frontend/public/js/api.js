@@ -64,6 +64,13 @@ const Demandes = {
   fichierUrl:          (filename)   => `${API_BASE}/demandes/fichiers/${filename}`,
 };
 
+// ── Pré-inscriptions ──────────────────────────────────────────
+const PreInscriptions = {
+  soumettre:  (data) => apiCall('POST',  '/auth/pre-inscription',              data,   false),
+  lister:     (s='') => apiCall('GET',   `/auth/pre-inscriptions${s?'?statut='+s:''}`),
+  traiter:    (id, action, motif) => apiCall('PATCH', `/auth/pre-inscriptions/${id}/traiter`, { action, motif_rejet: motif }),
+};
+
 // ── Gestion agents (admin) ────────────────────────────────────
 const Agents = {
   lister:         (params = '')   => apiCall('GET',   `/auth/agents?${params}`),

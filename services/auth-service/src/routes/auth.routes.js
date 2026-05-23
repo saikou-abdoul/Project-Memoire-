@@ -34,6 +34,13 @@ router.post('/login',
 // Profil citoyen (authentifié)
 router.get('/profile', verifyToken(['CITOYEN']), controller.getProfile);
 
+// ── Pré-inscription citoyen (publique) ───────────────────────
+router.post('/pre-inscription', controller.preInscrire);
+
+// ── Gestion pré-inscriptions (ADMIN) ─────────────────────────
+router.get   ('/pre-inscriptions',           verifyToken(['ADMIN']), controller.listerPreInscriptions);
+router.patch ('/pre-inscriptions/:id/traiter', verifyToken(['ADMIN']), controller.traiterPreInscription);
+
 // ── Gestion des agents (ADMIN uniquement) ────────────────────
 router.post  ('/agents',                 verifyToken(['ADMIN']), controller.creerAgent);
 router.get   ('/agents',                 verifyToken(['ADMIN']), controller.listerAgents);
