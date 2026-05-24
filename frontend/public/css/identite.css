@@ -145,6 +145,72 @@
 .ssi-status-ok  { background: #E8F5E9; color: var(--success); padding: 0.15rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
 .ssi-status-pend{ background: #FFF8E1; color: var(--warning); padding: 0.15rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
 
+/* ── WALLET SOUS-ONGLETS ─────────────────────────────────────── */
+.wallet-tab {
+  padding: 0.5rem 0.9rem; border: none; background: none;
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  color: var(--muted); border-bottom: 2px solid transparent;
+  margin-bottom: -1px; transition: all 0.2s; white-space: nowrap;
+}
+.wallet-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.wallet-tab:hover  { color: var(--primary-light); }
+
+/* ── VERIFIABLE CREDENTIAL CARD ──────────────────────────────── */
+.vc-card {
+  background: var(--card); border-radius: 12px; box-shadow: var(--shadow);
+  overflow: hidden; margin-bottom: 0.8rem; border: 1.5px solid var(--border);
+}
+.vc-header {
+  background: linear-gradient(90deg, #1F4E79, #2E74B5);
+  padding: 0.8rem 1.2rem; display: flex; justify-content: space-between; align-items: center;
+}
+.vc-type  { color: #fff; font-weight: 700; font-size: 0.88rem; }
+.vc-badge { background: rgba(255,255,255,0.2); color: #fff; font-size: 0.68rem; padding: 0.15rem 0.5rem; border-radius: 10px; }
+.vc-body  { padding: 0.9rem 1.2rem; }
+.vc-emetteur { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.3rem; }
+.vc-attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.4rem; }
+.vc-attr  { background: var(--accent); border-radius: 6px; padding: 0.35rem 0.6rem; }
+.vc-attr-key { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+.vc-attr-val { font-size: 0.82rem; font-weight: 600; color: var(--text); }
+.vc-footer { padding: 0.6rem 1.2rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #FAFAFA; }
+.vc-sig   { font-family: monospace; font-size: 0.65rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.vc-exp   { font-size: 0.72rem; color: var(--success); font-weight: 600; }
+
+/* ── CONSENTEMENTS ───────────────────────────────────────────── */
+.consent-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.9rem 0; border-bottom: 1px solid var(--border);
+}
+.consent-item:last-child { border-bottom: none; }
+.consent-info  { flex: 1; }
+.consent-name  { font-weight: 600; font-size: 0.9rem; color: var(--text); }
+.consent-scope { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+
+/* Toggle switch */
+.toggle { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: var(--border);
+  border-radius: 26px; cursor: pointer; transition: 0.3s;
+}
+.toggle-slider::before {
+  content: ''; position: absolute; height: 20px; width: 20px;
+  left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.3s;
+}
+.toggle input:checked + .toggle-slider { background: var(--success); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+/* ── HISTORIQUE ACCÈS ────────────────────────────────────────── */
+.acces-item {
+  display: flex; gap: 0.8rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); align-items: flex-start;
+}
+.acces-item:last-child { border-bottom: none; }
+.acces-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.acces-service { font-weight: 600; font-size: 0.85rem; }
+.acces-context { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+.acces-data    { font-size: 0.72rem; background: var(--accent); padding: 0.15rem 0.5rem; border-radius: 10px; color: var(--primary); margin-top: 0.3rem; display: inline-block; }
+.acces-date    { font-size: 0.72rem; color: var(--muted); margin-left: auto; flex-shrink: 0; }
+
 /* ── RESPONSIVE ─────────────────────────────────────────────── */
 @media (max-width: 480px) {
   .id-fields      { grid-template-columns: 1fr; }

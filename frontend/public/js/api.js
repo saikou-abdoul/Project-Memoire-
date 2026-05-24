@@ -64,6 +64,13 @@ const Demandes = {
   fichierUrl:          (filename)   => `${API_BASE}/demandes/fichiers/${filename}`,
 };
 
+// ── Wallet SSI ────────────────────────────────────────────────
+const Wallet = {
+  get:               ()            => apiCall('GET',   '/auth/wallet'),
+  updateProfil:      (data)        => apiCall('PATCH', '/auth/profil', data),
+  toggleConsentement:(code)        => apiCall('PATCH', `/auth/consentements/${code}`),
+};
+
 // ── Pré-inscriptions ──────────────────────────────────────────
 const PreInscriptions = {
   soumettre:  (data) => apiCall('POST',  '/auth/pre-inscription',              data,   false),

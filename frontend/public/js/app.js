@@ -178,7 +178,200 @@ async function loadCitoyenDashboard() {
 
   // Afficher l'onglet identité par défaut
   switchCitoyenTab('identite');
-  await Promise.all([loadMesDemandes(), loadCatalogue()]);
+  await Promise.all([chargerWallet(), loadMesDemandes(), loadCatalogue()]);
+}
+
+// ════════════════════════════════════════════════════════════════
+// WALLET NUMÉRIQUE — Identité Souveraine
+// ════════════════════════════════════════════════════════════════
+let _walletData = null;
+
+async function chargerWallet() {
+  const { ok, data } = await Wallet.get();
+  if (!ok) return;
+  _walletData = data.wallet;
+
+  // DID
+  document.getElementById('did-display').textContent = _walletData.profil?.did || '—';
+
+  // Mettre à jour la carte d'identité avec les données complètes
+  const p = _walletData.profil;
+  if (p) {
+    document.getElementById('idc-nom').textContent      = p.nom     || '—';
+    document.getElementById('idc-prenom').textContent   = p.prenom  || '—';
+    document.getElementById('idc-telephone').textContent= p.telephone || '—';
+    document.getElementById('idc-email').textContent    = p.email   || '—';
+    const uin = p.uin || '';
+    document.getElementById('idc-uin').textContent      = uin.match(/.{1,4}/g)?.join(' · ') || '—';
+    document.getElementById('attr-nom').textContent    = p.nom     || '—';
+    document.getElementById('attr-prenom').textContent = p.prenom  || '—';
+    document.getElementById('attr-tel').textContent    = p.telephone || '—';
+    document.getElementById('attr-email').textContent  = p.email   || '—';
+    if (p.email) {
+      const b = document.getElementById('attr-email-badge');
+      if (b) { b.textContent = '✓ Certifié MOSIP · Registre national'; b.className = 'attr-badge'; }
+    }
+    renderProfilView(p);
+  }
+
+  renderVCs(_walletData.credentials || []);
+  renderConsentements(_walletData.consentements || []);
+  renderHistoriqueAcces(_walletData.historique || []);
+}
+
+function renderVCs(vcs) {
+  const el = document.getElementById('vc-list');
+  if (!vcs.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:0.85rem">Aucun credential disponible.</p>';
+    return;
+  }
+  const typeIcons = { IDENTITE_NATIONALE:'🪪', NAISSANCE:'📜', RESIDENCE:'🏠', PASSEPORT:'🛂', DIPLOME:'🎓' };
+  el.innerHTML = vcs.map(vc => {
+    const attrs   = vc.attributs || {};
+    const icon    = typeIcons[vc.type_vc] || '📋';
+    const expDate = vc.date_expiration ? new Date(vc.date_expiration).toLocaleDateString('fr-GN',{year:'numeric',month:'long',day:'numeric'}) : 'Illimité';
+    const affichables = ['nom','prenom','telephone','email','nationalite'];
+    const attrHtml = Object.entries(attrs)
+      .filter(([k]) => affichables.includes(k) && attrs[k])
+      .map(([k,v]) => `<div class="vc-attr"><div class="vc-attr-key">${k}</div><div class="vc-attr-val">${v}</div></div>`)
+      .join('');
+    return `
+    <div class="vc-card">
+      <div class="vc-header">
+        <div class="vc-type">${icon} ${vc.type_vc.replace(/_/g,' ')}</div>
+        <div class="vc-badge">✅ ${vc.statut}</div>
+      </div>
+      <div class="vc-body">
+        <div class="vc-emetteur">🏛 ${vc.emetteur}</div>
+        <div class="vc-attrs">${attrHtml}</div>
+      </div>
+      <div class="vc-footer">
+        <span class="vc-sig" title="${vc.signature || ''}">${vc.signature || '—'}</span>
+        <span class="vc-exp">Expire : ${expDate}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderProfilView(p) {
+  const fieldsEl = document.getElementById('profil-fields-view');
+  const idsEl    = document.getElementById('profil-ids-view');
+  if (!fieldsEl || !idsEl) return;
+
+  const champsBases = [
+    ['Nom',          p.nom],
+    ['Prénom',       p.prenom],
+    ['Téléphone',    p.telephone],
+    ['Email',        p.email || '—'],
+    ['Nationalité',  p.nationalite || 'Guinéenne'],
+    ['Adresse',      p.adresse || '—'],
+  ];
+  fieldsEl.innerHTML = champsBases.map(([k,v]) => `
+    <div class="meta-item">
+      <span class="meta-key">${k}</span>
+      <span class="meta-val">${v}</span>
+    </div>`).join('');
+
+  idsEl.innerHTML = `
+    <div class="meta-grid" style="grid-template-columns:1fr 1fr">
+      <div class="meta-item"><span class="meta-key">UIN MOSIP</span><span class="meta-val" style="font-family:monospace;font-size:0.8rem">${p.uin || '—'}</span></div>
+      <div class="meta-item"><span class="meta-key">N° Passeport</span><span class="meta-val">${p.num_passeport || '—'}</span></div>
+      <div class="meta-item"><span class="meta-key">N° Électeur</span><span class="meta-val">${p.num_electeur || '—'}</span></div>
+      <div class="meta-item"><span class="meta-key">DID</span><span class="meta-val" style="font-family:monospace;font-size:0.72rem;word-break:break-all">${p.did || '—'}</span></div>
+    </div>`;
+}
+
+function renderConsentements(consentements) {
+  const el = document.getElementById('consentements-list');
+  if (!consentements.length) {
+    el.innerHTML = '<p style="color:var(--muted)">Aucun consentement enregistré.</p>';
+    return;
+  }
+  el.innerHTML = consentements.map(c => `
+    <div class="consent-item">
+      <div class="consent-info">
+        <div class="consent-name">${c.service_nom || c.service_code}</div>
+        <div class="consent-scope">Données partagées : ${(c.donnees_autorisees || []).join(', ')}</div>
+      </div>
+      <label class="toggle" title="${c.actif ? 'Révoquer' : 'Autoriser'}">
+        <input type="checkbox" ${c.actif ? 'checked' : ''}
+          onchange="toggleConsentement('${c.service_code}', this)">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>`).join('');
+}
+
+function renderHistoriqueAcces(historique) {
+  const el = document.getElementById('historique-acces-list');
+  if (!historique.length) {
+    el.innerHTML = '<p style="color:var(--muted)">Aucun accès enregistré.</p>';
+    return;
+  }
+  const icons = { MOSIP:'🛡', GUICHET_UNIQUE:'🏛', default:'🔍' };
+  el.innerHTML = historique.map(h => {
+    const icon = icons[h.service_code] || icons.default;
+    const data = Array.isArray(h.donnees_accedees) ? h.donnees_accedees.join(', ') : '—';
+    return `
+    <div class="acces-item">
+      <div class="acces-icon">${icon}</div>
+      <div style="flex:1">
+        <div class="acces-service">${h.service_nom || h.service_code || 'Service inconnu'}</div>
+        <div class="acces-context">${h.contexte || ''}</div>
+        <span class="acces-data">📦 ${data}</span>
+      </div>
+      <div class="acces-date">${formatDate(h.created_at)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleConsentement(code, checkbox) {
+  const { ok, data } = await Wallet.toggleConsentement(code);
+  if (!ok) {
+    checkbox.checked = !checkbox.checked; // annuler
+    showAlert('citoyen-alert', 'error', data.message);
+  } else {
+    showAlert('citoyen-alert', ok && data.consentement?.actif ? 'success' : 'error', data.message);
+  }
+}
+
+function switchWalletTab(tab) {
+  ['vc','profil','consent','historique'].forEach(t => {
+    document.getElementById(`wallet-${t}`)?.style && (document.getElementById(`wallet-${t}`).style.display = t === tab ? 'block' : 'none');
+    const btn = document.getElementById(`wtab-${t}`);
+    if (btn) { btn.classList.toggle('active', t === tab); }
+  });
+}
+
+function ouvrirEditionProfil() {
+  const p = _walletData?.profil;
+  if (p) {
+    document.getElementById('ep-adresse').value  = p.adresse       || '';
+    document.getElementById('ep-passeport').value= p.num_passeport || '';
+    document.getElementById('ep-electeur').value = p.num_electeur  || '';
+    document.getElementById('ep-email').value    = p.email         || '';
+  }
+  document.getElementById('modal-profil-edit').style.display = 'flex';
+}
+
+function fermerEditionProfil() {
+  document.getElementById('modal-profil-edit').style.display = 'none';
+}
+
+async function sauvegarderProfil() {
+  const payload = {
+    adresse:       document.getElementById('ep-adresse').value.trim()   || undefined,
+    num_passeport: document.getElementById('ep-passeport').value.trim() || undefined,
+    num_electeur:  document.getElementById('ep-electeur').value.trim()  || undefined,
+    email:         document.getElementById('ep-email').value.trim()     || undefined,
+  };
+  const { ok, data } = await Wallet.updateProfil(payload);
+  if (ok) {
+    fermerEditionProfil();
+    showAlert('citoyen-alert', 'success', '✅ Profil mis à jour');
+    await chargerWallet();
+  } else {
+    showAlert('citoyen-alert', 'error', data.message);
+  }
 }
 
 function switchCitoyenTab(tab) {

@@ -376,5 +376,109 @@ exports.resetPassword = async (req, res) => {
   }
 };
 
+// ── WALLET NUMÉRIQUE — Données complètes ─────────────────────
+exports.getWallet = async (req, res) => {
+  const citoyen_id = req.user.id;
+  try {
+    // Profil enrichi
+    const { rows: profil } = await db.query(
+      `SELECT id, uin, nom, prenom, telephone, email, nationalite,
+              adresse, num_passeport, num_electeur, did,
+              wallet_actif, verified, created_at
+       FROM citoyens WHERE id = $1`,
+      [citoyen_id]
+    );
+    if (!profil.length) return res.status(404).json({ success: false, message: 'Profil introuvable' });
+
+    // Verifiable Credentials
+    const { rows: credentials } = await db.query(
+      `SELECT id, type_vc, emetteur, attributs,
+              date_emission, date_expiration, statut, signature
+       FROM verifiable_credentials
+       WHERE citoyen_id = $1 AND statut = 'ACTIF'
+       ORDER BY date_emission DESC`,
+      [citoyen_id]
+    );
+
+    // Consentements
+    const { rows: consentements } = await db.query(
+      `SELECT id, service_code, service_nom, donnees_autorisees, actif, updated_at
+       FROM consentements WHERE citoyen_id = $1
+       ORDER BY actif DESC, updated_at DESC`,
+      [citoyen_id]
+    );
+
+    // Historique des accès (10 derniers)
+    const { rows: historique } = await db.query(
+      `SELECT service_nom, donnees_accedees, contexte, created_at
+       FROM historique_acces WHERE citoyen_id = $1
+       ORDER BY created_at DESC LIMIT 10`,
+      [citoyen_id]
+    );
+
+    return res.json({ success: true, wallet: { profil: profil[0], credentials, consentements, historique } });
+  } catch (err) {
+    console.error('[getWallet]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── MISE À JOUR PROFIL CITOYEN ────────────────────────────────
+exports.updateProfil = async (req, res) => {
+  const citoyen_id = req.user.id;
+  const { adresse, num_passeport, num_electeur, email } = req.body;
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE citoyens
+       SET adresse = COALESCE($1, adresse),
+           num_passeport = COALESCE($2, num_passeport),
+           num_electeur  = COALESCE($3, num_electeur),
+           email         = COALESCE($4, email)
+       WHERE id = $5
+       RETURNING id, uin, nom, prenom, telephone, email,
+                 nationalite, adresse, num_passeport, num_electeur, did`,
+      [adresse || null, num_passeport || null, num_electeur || null, email || null, citoyen_id]
+    );
+
+    // Logger l'accès
+    await db.query(
+      `INSERT INTO historique_acces (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
+       VALUES ($1, 'GUICHET_UNIQUE', 'Guichet Unique', '["profil"]'::jsonb, 'Mise à jour du profil citoyen')`,
+      [citoyen_id]
+    );
+
+    return res.json({ success: true, citoyen: rows[0] });
+  } catch (err) {
+    console.error('[updateProfil]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── GESTION CONSENTEMENTS ─────────────────────────────────────
+exports.toggleConsentement = async (req, res) => {
+  const citoyen_id   = req.user.id;
+  const { service_code } = req.params;
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE consentements
+       SET actif = NOT actif, updated_at = NOW()
+       WHERE citoyen_id = $1 AND service_code = $2
+       RETURNING service_nom, actif`,
+      [citoyen_id, service_code]
+    );
+    if (!rows.length) return res.status(404).json({ success: false, message: 'Consentement introuvable' });
+
+    return res.json({
+      success: true,
+      message: rows[0].actif ? `Accès autorisé pour ${rows[0].service_nom}` : `Accès révoqué pour ${rows[0].service_nom}`,
+      consentement: rows[0],
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 // ── HEALTH CHECK ──────────────────────────────────────────────
 exports.health = (req, res) => res.json({ success: true, service: 'auth-service', status: 'ok' });
