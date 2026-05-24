@@ -162,18 +162,6 @@ async function loadCitoyenDashboard() {
     document.getElementById('idc-uin').textContent =
       uin.match(/.{1,4}/g)?.join(' · ') || '—';
 
-    // Attributs vérifiés
-    document.getElementById('attr-nom').textContent    = user.nom     || '—';
-    document.getElementById('attr-prenom').textContent = user.prenom  || '—';
-    document.getElementById('attr-tel').textContent    = user.telephone || '—';
-    document.getElementById('attr-email').textContent  = user.email   || '—';
-
-    // Badge email : vérifié si renseigné
-    const emailBadge = document.getElementById('attr-email-badge');
-    if (user.email) {
-      emailBadge.textContent = '✓ Certifié MOSIP · Registre national';
-      emailBadge.className   = 'attr-badge';
-    }
   }
 
   // Afficher l'onglet identité par défaut
@@ -203,14 +191,6 @@ async function chargerWallet() {
     document.getElementById('idc-email').textContent    = p.email   || '—';
     const uin = p.uin || '';
     document.getElementById('idc-uin').textContent      = uin.match(/.{1,4}/g)?.join(' · ') || '—';
-    document.getElementById('attr-nom').textContent    = p.nom     || '—';
-    document.getElementById('attr-prenom').textContent = p.prenom  || '—';
-    document.getElementById('attr-tel').textContent    = p.telephone || '—';
-    document.getElementById('attr-email').textContent  = p.email   || '—';
-    if (p.email) {
-      const b = document.getElementById('attr-email-badge');
-      if (b) { b.textContent = '✓ Certifié MOSIP · Registre national'; b.className = 'attr-badge'; }
-    }
     renderProfilView(p);
   }
 
@@ -1110,7 +1090,7 @@ async function loadAgents() {
 }
 
 function ouvrirFormulaireAgent() {
-  ['agent-prenom','agent-nom','agent-email','agent-password'].forEach(id => {
+  ['agent-prenom','agent-nom','new-agent-email','new-agent-password'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('agent-ministere').value = '';
@@ -1125,15 +1105,15 @@ function fermerFormulaireAgent() {
 function genererMotDePasse() {
   const chars  = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
   const mdp    = Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-  document.getElementById('agent-password').value = mdp;
+  document.getElementById('new-agent-password').value = mdp;
 }
 
 async function creerAgent() {
   const prenom    = document.getElementById('agent-prenom').value.trim();
   const nom       = document.getElementById('agent-nom').value.trim();
-  const email     = document.getElementById('agent-email').value.trim();
+  const email     = document.getElementById('new-agent-email').value.trim();
   const ministere = document.getElementById('agent-ministere').value;
-  const password  = document.getElementById('agent-password').value;
+  const password  = document.getElementById('new-agent-password').value;
   const btn       = document.getElementById('btn-creer-agent');
   const alertEl   = document.getElementById('agent-form-alert');
 
