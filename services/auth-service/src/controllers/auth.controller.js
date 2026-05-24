@@ -37,19 +37,67 @@ exports.validateOtp = async (req, res) => {
 
     const identity = await mosipService.validateOtpAndGetKyc(uin, otp, transactionId);
 
+    // Générer le DID MOSIP : did:mosip:GN + 12 hex du MD5(uin)
+    const crypto = require('crypto');
+    const did    = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
+
     const { rows } = await db.query(
-      `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified)
-       VALUES ($1, $2, $3, $4, $5, true)
+      `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
+       VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
        ON CONFLICT (uin) DO UPDATE
-         SET nom = $2, prenom = $3, telephone = $4, email = $5, verified = true, updated_at = NOW()
-       RETURNING id, uin, nom, prenom, telephone, email`,
-      [uin, identity.name, identity.firstName, identity.phone, identity.email]
+         SET nom = $2, prenom = $3, telephone = $4, email = $5,
+             verified = true, updated_at = NOW(),
+             did = COALESCE(citoyens.did, $6)
+       RETURNING id, uin, nom, prenom, telephone, email, did`,
+      [uin, identity.name, identity.firstName, identity.phone, identity.email, did]
     );
 
     await redis.del(`otp_tx:${uin}`);
 
     const citoyen = rows[0];
-    const token   = jwt.sign(
+
+    // ── Initialiser le wallet SSI si premier login ────────────
+    // Verifiable Credential d'identité nationale
+    await db.query(
+      `INSERT INTO verifiable_credentials
+         (citoyen_id, type_vc, emetteur, attributs, date_expiration, statut, signature)
+       VALUES ($1, 'IDENTITE_NATIONALE',
+               'République de Guinée — Ministère de l''Intérieur',
+               $2::jsonb,
+               NOW() + INTERVAL '10 years',
+               'ACTIF',
+               $3)
+       ON CONFLICT DO NOTHING`,
+      [
+        citoyen.id,
+        JSON.stringify({ uin, nom: citoyen.nom, prenom: citoyen.prenom, telephone: citoyen.telephone, email: citoyen.email, verified: true }),
+        `sha256:${crypto.createHash('md5').update(uin + citoyen.nom + citoyen.prenom).digest('hex')}`,
+      ]
+    );
+
+    // Consentement par défaut — Guichet Unique
+    await db.query(
+      `INSERT INTO consentements
+         (citoyen_id, service_code, service_nom, donnees_autorisees, actif)
+       VALUES ($1, 'GUICHET_UNIQUE',
+               'Guichet Unique Administratif — République de Guinée',
+               '["nom","prenom","telephone","email"]'::jsonb, true)
+       ON CONFLICT (citoyen_id, service_code) DO NOTHING`,
+      [citoyen.id]
+    );
+
+    // Historique — première connexion
+    await db.query(
+      `INSERT INTO historique_acces
+         (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
+       VALUES ($1, 'MOSIP', 'MOSIP Identity Service — IIIT Bangalore',
+               '["uin","nom","prenom","telephone","email"]'::jsonb,
+               'Authentification via OTP MOSIP')
+       `,
+      [citoyen.id]
+    );
+
+    const token = jwt.sign(
       { id: citoyen.id, uin: citoyen.uin, role: 'CITOYEN' },
       process.env.JWT_SECRET,
       { expiresIn: '2h' }
