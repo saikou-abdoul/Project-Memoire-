@@ -1,6 +1,7 @@
-const { v4: uuidv4 } = require('uuid');
-const axios          = require('axios');
-const db             = require('../config/database');
+const { v4: uuidv4 }              = require('uuid');
+const axios                        = require('axios');
+const db                           = require('../config/database');
+const { genererDocumentOfficiel }  = require('../services/pdf.service');
 
 function generateNumeroSuivi() {
   const now    = Date.now().toString(36).toUpperCase();
@@ -234,16 +235,68 @@ exports.traiter = async (req, res) => {
       }
     }
 
-    // Document final uploadé par l'agent lors de la validation
+    // ── Récupérer les infos complètes de la demande ───────────
+    const { rows: demandeRows } = await db.query(
+      `SELECT d.*, c.nom, c.prenom, c.uin, c.telephone, c.email,
+              ts.libelle AS service_libelle, ts.ministere, ts.mode_retrait, ts.validite,
+              u.nom AS agent_nom_db, u.prenom AS agent_prenom_db
+       FROM demandes d
+       JOIN citoyens c       ON d.citoyen_id = c.id
+       JOIN types_services ts ON d.type_service_id = ts.id
+       LEFT JOIN utilisateurs u ON u.id = $2
+       WHERE d.id = $1`,
+      [id, agent_id]
+    );
+    if (!demandeRows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
+    const info = demandeRows[0];
+
+    // ── Document final : fichier uploadé OU PDF généré ────────
     let documentFinal = null;
-    if (statut === 'VALIDE' && req.file) {
-      documentFinal = {
-        nom_original: req.file.originalname,
-        nom_stockage: req.file.filename,
-        taille:       req.file.size,
-        type_mime:    req.file.mimetype,
-        uploadé_le:   new Date().toISOString(),
-      };
+
+    if (statut === 'VALIDE') {
+      if (req.file) {
+        // L'agent a uploadé un document manuel
+        documentFinal = {
+          nom_original: req.file.originalname,
+          nom_stockage: req.file.filename,
+          taille:       req.file.size,
+          type_mime:    req.file.mimetype,
+          genere:       false,
+          uploadé_le:   new Date().toISOString(),
+        };
+      } else {
+        // Génération automatique du PDF officiel avec QR Code
+        try {
+          const pdf = await genererDocumentOfficiel({
+            numero_suivi:    info.numero_suivi,
+            service_libelle: info.service_libelle,
+            ministere:       info.ministere,
+            nom:             info.nom,
+            prenom:          info.prenom,
+            uin:             info.uin,
+            telephone:       info.telephone,
+            email:           info.email,
+            agent_nom:       info.agent_nom_db   || 'Agent',
+            agent_prenom:    info.agent_prenom_db || '',
+            date_validation: new Date().toISOString(),
+            metadata:        info.metadata || {},
+            validite:        info.validite,
+          });
+
+          documentFinal = {
+            nom_original: `${info.service_libelle.replace(/\s+/g,'-')}_${info.numero_suivi}.pdf`,
+            nom_stockage: pdf.filename,
+            taille:       pdf.size,
+            type_mime:    'application/pdf',
+            genere:       true,
+            uploadé_le:   new Date().toISOString(),
+          };
+          console.log(`[PDF] Généré : ${pdf.filename} (${(pdf.size/1024).toFixed(1)} Ko)`);
+        } catch (pdfErr) {
+          console.error('[PDF] Erreur génération :', pdfErr.message);
+          // On continue sans PDF plutôt que de bloquer la validation
+        }
+      }
     }
 
     const { rows } = await db.query(
