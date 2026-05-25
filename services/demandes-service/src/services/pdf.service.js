@@ -78,9 +78,11 @@ async function genererDocumentOfficiel(opts) {
     // Bande bleue supérieure
     doc.rect(0, 0, W, 90).fill(BLEU_GUINEE);
 
-    // Drapeau Guinée (🇬🇳 text)
-    doc.fontSize(28).fillColor('#FFFFFF')
-       .text('🇬🇳', M, 18, { lineBreak: false });
+    // Drapeau Guinée — trois bandes verticales (rouge, jaune, vert)
+    const flagX = M, flagY = 18, flagW = 36, flagH = 26;
+    doc.rect(flagX,            flagY, flagW/3, flagH).fill('#CE1126'); // rouge
+    doc.rect(flagX + flagW/3,  flagY, flagW/3, flagH).fill('#FCD116'); // jaune
+    doc.rect(flagX + flagW*2/3,flagY, flagW/3, flagH).fill('#009460'); // vert
 
     // Titre État
     doc.fontSize(9).fillColor('rgba(255,255,255,0.75)')
@@ -167,8 +169,13 @@ async function genererDocumentOfficiel(opts) {
     doc.roundedRect(M, y, W - M * 2, 52, 6)
        .fill('#F0FFF4').stroke('#27AE60');
 
+    // Coche vectorielle
+    doc.circle(M + 20, y + 16, 7).fill(VERT_GUINEE);
+    doc.moveTo(M + 16, y + 16).lineTo(M + 19, y + 19).lineTo(M + 25, y + 12)
+       .lineWidth(2).strokeColor('#FFFFFF').stroke();
+    doc.lineWidth(0.5);
     doc.fontSize(9).fillColor(VERT_GUINEE).font('Helvetica-Bold')
-       .text('✅  DOSSIER VALIDÉ ET APPROUVÉ', M + 12, y + 10);
+       .text('DOSSIER VALIDÉ ET APPROUVÉ', M + 32, y + 10);
     doc.fontSize(8).fillColor(GRIS_TEXTE).font('Helvetica')
        .text(`Traité par : ${agent_prenom} ${agent_nom} — ${ministere}`, M + 12, y + 26);
     doc.fontSize(8).fillColor(GRIS_MUTED).font('Helvetica')
@@ -195,13 +202,14 @@ async function genererDocumentOfficiel(opts) {
        );
     y += qrSize + 40;
 
-    // ══ PIED DE PAGE ═════════════════════════════════════════
-    doc.rect(0, doc.page.height - 38, W, 38).fill(BLEU_GUINEE);
+    // ══ PIED DE PAGE (collé sous le contenu) ═════════════════
+    y += 8;
+    doc.rect(0, y, W, 28).fill(BLEU_GUINEE);
     doc.fontSize(7).fillColor('rgba(255,255,255,0.7)').font('Helvetica')
        .text(
          `Guichet Unique Administratif — République de Guinée  |  Réf : ${numero_suivi}  |  ` +
          `Généré le ${new Date().toLocaleString('fr-FR')}  |  Powered by MOSIP`,
-         M, doc.page.height - 25, { align: 'center', width: W - M * 2 }
+         M, y + 10, { align: 'center', width: W - M * 2 }
        );
 
     doc.end();
