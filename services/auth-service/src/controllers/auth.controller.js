@@ -58,16 +58,20 @@ exports.validateOtp = async (req, res) => {
 
     // ── Initialiser le wallet SSI si premier login ────────────
     // Verifiable Credential d'identité nationale
+    // Note : ON CONFLICT nécessite une contrainte UNIQUE — on utilise WHERE NOT EXISTS
     await db.query(
       `INSERT INTO verifiable_credentials
          (citoyen_id, type_vc, emetteur, attributs, date_expiration, statut, signature)
-       VALUES ($1, 'IDENTITE_NATIONALE',
-               'République de Guinée — Ministère de l''Intérieur',
-               $2::jsonb,
-               NOW() + INTERVAL '10 years',
-               'ACTIF',
-               $3)
-       ON CONFLICT DO NOTHING`,
+       SELECT $1, 'IDENTITE_NATIONALE',
+              'République de Guinée — Ministère de l''Intérieur',
+              $2::jsonb,
+              NOW() + INTERVAL '10 years',
+              'ACTIF',
+              $3
+       WHERE NOT EXISTS (
+         SELECT 1 FROM verifiable_credentials
+         WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE'
+       )`,
       [
         citoyen.id,
         JSON.stringify({ uin, nom: citoyen.nom, prenom: citoyen.prenom, telephone: citoyen.telephone, email: citoyen.email, verified: true }),
@@ -269,12 +273,52 @@ exports.traiterPreInscription = async (req, res) => {
 
       // Créer automatiquement le citoyen dans la table citoyens
       const p = existing[0];
+      const crypto = require('crypto');
+      const did    = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
+
       await db.query(
-        `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified)
-         VALUES ($1, $2, $3, $4, $5, true)
-         ON CONFLICT (uin) DO NOTHING`,
-        [uin, p.nom, p.prenom, p.telephone, p.email]
+        `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
+         VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
+         ON CONFLICT (uin) DO UPDATE
+           SET did = COALESCE(citoyens.did, $6),
+               nationalite = 'Guinéenne',
+               wallet_actif = true`,
+        [uin, p.nom, p.prenom, p.telephone, p.email, did]
       );
+
+      // Récupérer l'id du citoyen nouvellement créé
+      const { rows: citoyenRows } = await db.query(
+        'SELECT id FROM citoyens WHERE uin = $1', [uin]
+      );
+      if (citoyenRows.length) {
+        const citoyen_id   = citoyenRows[0].id;
+        const attributsJson = JSON.stringify({ uin, nom: p.nom, prenom: p.prenom, telephone: p.telephone, email: p.email, verified: true });
+        const signature     = `sha256:${crypto.createHash('md5').update(uin + p.nom + p.prenom).digest('hex')}`;
+
+        // VC IDENTITE_NATIONALE (une seule insertion)
+        await db.query(
+          `INSERT INTO verifiable_credentials
+             (citoyen_id, type_vc, emetteur, attributs, date_expiration, statut, signature)
+           SELECT $1, 'IDENTITE_NATIONALE',
+                  'République de Guinée — Ministère de l''Intérieur',
+                  $2::jsonb, NOW() + INTERVAL '10 years', 'ACTIF', $3
+           WHERE NOT EXISTS (
+             SELECT 1 FROM verifiable_credentials
+             WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE'
+           )`,
+          [citoyen_id, attributsJson, signature]
+        );
+
+        // Consentement Guichet Unique par défaut
+        await db.query(
+          `INSERT INTO consentements (citoyen_id, service_code, service_nom, donnees_autorisees, actif)
+           VALUES ($1, 'GUICHET_UNIQUE',
+                   'Guichet Unique Administratif — République de Guinée',
+                   '["nom","prenom","telephone","email"]'::jsonb, true)
+           ON CONFLICT (citoyen_id, service_code) DO NOTHING`,
+          [citoyen_id]
+        );
+      }
 
       return res.json({
         success: true,
@@ -438,13 +482,14 @@ exports.getWallet = async (req, res) => {
     );
     if (!profil.length) return res.status(404).json({ success: false, message: 'Profil introuvable' });
 
-    // Verifiable Credentials
+    // Verifiable Credentials — DISTINCT ON type_vc pour éliminer les doublons éventuels
     const { rows: credentials } = await db.query(
-      `SELECT id, type_vc, emetteur, attributs,
+      `SELECT DISTINCT ON (type_vc)
+              id, type_vc, emetteur, attributs,
               date_emission, date_expiration, statut, signature
        FROM verifiable_credentials
        WHERE citoyen_id = $1 AND statut = 'ACTIF'
-       ORDER BY date_emission DESC`,
+       ORDER BY type_vc, date_emission ASC`,
       [citoyen_id]
     );
 
