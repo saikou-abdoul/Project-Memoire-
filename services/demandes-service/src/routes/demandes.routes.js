@@ -19,11 +19,12 @@ router.get('/catalogue', controller.getCatalogue);
 router.get('/catalogue/:code', controller.getServiceDetail);
 
 // Citoyen — soumission avec fichiers (multipart/form-data)
-// checkConsent vérifie le consentement AVANT d'accepter les fichiers
+// IMPORTANT : multer doit tourner AVANT checkConsent pour que req.body
+// soit parsé (FormData) et que type_service_id soit lisible.
 router.post('/',
   verifyToken(['CITOYEN']),
-  checkConsent,
   upload.array('fichiers', 10),
+  checkConsent,
   controller.soumettre
 );
 
