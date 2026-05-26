@@ -116,9 +116,13 @@ exports.validateOtp = async (req, res) => {
       `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
        VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
        ON CONFLICT (uin) DO UPDATE
-         SET nom = $2, prenom = $3, telephone = $4, email = $5,
-             verified = true, updated_at = NOW(),
-             did = COALESCE(citoyens.did, $6)
+         SET nom       = COALESCE(citoyens.nom,       $2),
+             prenom    = COALESCE(citoyens.prenom,    $3),
+             telephone = COALESCE(citoyens.telephone, $4),
+             email     = COALESCE(citoyens.email,     $5),
+             verified  = true,
+             updated_at = NOW(),
+             did       = COALESCE(citoyens.did, $6)
        RETURNING id, uin, nom, prenom, telephone, email, did`,
       [uin, identity.name, identity.firstName, identity.phone, identity.email, did]
     );

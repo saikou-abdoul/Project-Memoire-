@@ -101,14 +101,39 @@ class MosipService {
     };
   }
 
-  _mockValidateOtp(uin, otp) {
+  async _mockValidateOtp(uin, otp) {
     if (otp !== '123456') throw new Error('OTP incorrect (mock: utilisez 123456)');
+
+    // Chercher les vraies données du citoyen (pré-inscrit ou déjà enregistré)
+    const db = require('../config/database');
+    const { rows } = await db.query(
+      `SELECT nom, prenom, telephone, email FROM citoyens WHERE uin = $1
+       UNION ALL
+       SELECT nom, prenom, telephone, email FROM pre_inscriptions WHERE uin_assigne = $1
+       LIMIT 1`,
+      [uin]
+    );
+
+    if (rows.length && rows[0].nom) {
+      console.log(`[MOCK MOSIP] Identité réelle trouvée en DB pour UIN ${uin} : ${rows[0].prenom} ${rows[0].nom}`);
+      return {
+        name:      rows[0].nom,
+        firstName: rows[0].prenom,
+        phone:     rows[0].telephone || '+224620000000',
+        email:     rows[0].email     || `${uin}@guichet.gn`,
+        dob:       '1990-01-01',
+        gender:    'M',
+      };
+    }
+
+    // Citoyen inconnu de la DB (première inscription via OTP direct)
+    console.log(`[MOCK MOSIP] Aucun citoyen trouvé pour UIN ${uin} → identité générique`);
     return {
-      name:      'DIALLO',
-      firstName: 'Mamadou',
+      name:      'CITOYEN',
+      firstName: `UIN${uin.slice(-4)}`,
       phone:     '+224620000000',
-      email:     'mamadou.diallo@example.com',
-      dob:       '1995-01-01',
+      email:     `${uin}@guichet.gn`,
+      dob:       '1990-01-01',
       gender:    'M',
     };
   }
