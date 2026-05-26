@@ -10,6 +10,10 @@ const router = express.Router();
 
 router.get('/health', controller.health);
 
+// ── Routes PUBLIQUES (sans authentification) ─────────────────
+// Vérification d'un document via QR Code scanné
+router.get('/verifier/:numero_suivi', controller.verifierDocument);
+
 // Catalogue public
 router.get('/catalogue', controller.getCatalogue);
 router.get('/catalogue/:code', controller.getServiceDetail);

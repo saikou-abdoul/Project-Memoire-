@@ -564,3 +564,75 @@ exports.statistiquesDetaillees = async (req, res) => {
 };
 
 exports.health = (req, res) => res.json({ success: true, service: 'demandes-service', status: 'ok' });
+
+// ── VÉRIFICATION PUBLIQUE DU DOCUMENT (QR Code) ───────────────
+// Route publique — pas d'auth requise.
+// Vérifie la signature HMAC et retourne les métadonnées publiques du document.
+exports.verifierDocument = async (req, res) => {
+  try {
+    const crypto    = require('crypto');
+    const QR_SECRET = process.env.QR_SECRET || 'guichet-qr-hmac-secret-2024';
+
+    const { numero_suivi } = req.params;
+    const { sig }          = req.query;
+
+    if (!sig) {
+      return res.status(400).json({ success: false, message: 'Signature manquante' });
+    }
+
+    // Chercher la demande validée
+    const { rows } = await db.query(
+      `SELECT d.numero_suivi, d.statut, d.date_traitement, d.date_soumission,
+              ts.libelle AS service_libelle, ts.ministere, ts.validite,
+              c.nom, c.prenom, c.uin,
+              ag.prenom AS agent_prenom, ag.nom AS agent_nom
+       FROM demandes d
+       JOIN types_services ts ON ts.id = d.type_service_id
+       JOIN citoyens        c  ON c.id  = d.citoyen_id
+       LEFT JOIN utilisateurs ag ON ag.id = d.agent_id
+       WHERE d.numero_suivi = $1 AND d.statut = 'VALIDE'`,
+      [numero_suivi]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({
+        success:  false,
+        valide:   false,
+        message:  'Document introuvable ou non validé',
+      });
+    }
+
+    const doc = rows[0];
+
+    // Recalculer la signature attendue et comparer
+    const sigAttendue = crypto
+      .createHmac('sha256', QR_SECRET)
+      .update(`${numero_suivi}:${doc.uin}`)
+      .digest('hex')
+      .slice(0, 16);
+
+    const sigValide = sig === sigAttendue;
+
+    // Réponse publique — PAS d'UIN, nom partiellement masqué
+    const prenomPublic = doc.prenom;
+    const nomPublic    = doc.nom.charAt(0) + '*'.repeat(Math.max(doc.nom.length - 1, 2));
+
+    return res.json({
+      success:       true,
+      valide:        sigValide,
+      authentique:   sigValide,
+      reference:     doc.numero_suivi,
+      service:       doc.service_libelle,
+      ministere:     doc.ministere,
+      titulaire:     `${prenomPublic} ${nomPublic}`,
+      date_emission: doc.date_traitement,
+      validite:      doc.validite || 'Non précisée',
+      agent:         doc.agent_prenom ? `${doc.agent_prenom} ${doc.agent_nom}` : 'Agent administratif',
+      emetteur:      'Guichet Unique Administratif — République de Guinée',
+      alerte:        sigValide ? null : '⚠️ La signature de ce document ne correspond pas — document potentiellement altéré.',
+    });
+  } catch (err) {
+    console.error('[verifierDocument]', err);
+    return res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+};

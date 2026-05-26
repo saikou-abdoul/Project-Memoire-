@@ -6,6 +6,10 @@ const PDFDocument = require('pdfkit');
 const QRCode      = require('qrcode');
 const path        = require('path');
 const fs          = require('fs');
+const crypto      = require('crypto');
+
+// Clé secrète pour signer le QR Code (à externaliser dans .env en prod)
+const QR_SECRET = process.env.QR_SECRET || 'guichet-qr-hmac-secret-2024';
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR || '/app/uploads';
 
@@ -43,15 +47,18 @@ async function genererDocumentOfficiel(opts) {
   } = opts;
 
   // ── QR Code ─────────────────────────────────────────────────
-  // Encode les infos de vérification
-  const verif = JSON.stringify({
-    ref:      numero_suivi,
-    service:  service_libelle,
-    citoyen:  `${prenom} ${nom}`,
-    uin,
-    valide_le: date_validation,
-    emetteur: 'Guichet Unique — République de Guinée',
-  });
+  // Encode une URL de vérification publique avec signature HMAC.
+  // L'UIN n'est JAMAIS inclus dans le QR — la signature est dérivée
+  // de (ref + uin) mais ne permet pas de retrouver l'UIN.
+  const sig = crypto
+    .createHmac('sha256', QR_SECRET)
+    .update(`${numero_suivi}:${uin}`)
+    .digest('hex')
+    .slice(0, 16);
+
+  const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000';
+  const verif = `${BASE_URL}/api/demandes/verifier/${numero_suivi}?sig=${sig}`;
+
   const qrDataUrl = await QRCode.toDataURL(verif, {
     errorCorrectionLevel: 'M',
     margin: 2,
