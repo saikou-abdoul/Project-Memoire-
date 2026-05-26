@@ -229,6 +229,20 @@ async function chargerWallet() {
     const uin = p.uin || '';
     document.getElementById('idc-uin').textContent      = uin.match(/.{1,4}/g)?.join(' · ') || '—';
     renderProfilView(p);
+
+    // Resynchroniser le localStorage avec les données fraîches de l'API
+    // Évite que les formulaires lisent des données périmées du token initial
+    const { token, role } = getSession();
+    const currentUser = getSession().user || {};
+    saveSession(token, {
+      ...currentUser,
+      nom:       p.nom,
+      prenom:    p.prenom,
+      telephone: p.telephone,
+      email:     p.email,
+      uin:       p.uin,
+      did:       p.did,
+    }, role);
   }
 
   renderVCs(_walletData.credentials || []);
@@ -641,13 +655,14 @@ function faireUneDemande() {
 }
 
 function openDemandeForm(serviceId, serviceLibelle, docsRequis, serviceCode = '') {
-  // Données eKYC depuis la session
-  const { user } = getSession();
-  const kycData = user ? {
-    nom:       user.nom     || '',
-    prenom:    user.prenom  || '',
-    telephone: user.telephone || '',
-    email:     user.email   || '',
+  // Données eKYC depuis le wallet (API) — source de vérité, pas le localStorage
+  // _walletData.profil est chargé au démarrage via chargerWallet() → toujours à jour
+  const profil  = _walletData?.profil;
+  const kycData = profil ? {
+    nom:       profil.nom       || '',
+    prenom:    profil.prenom    || '',
+    telephone: profil.telephone || '',
+    email:     profil.email     || '',
   } : {};
 
   document.getElementById('demande-service-id').value      = serviceId;
