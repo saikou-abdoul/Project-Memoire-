@@ -1,9 +1,10 @@
-const express     = require('express');
-const { body }    = require('express-validator');
-const controller  = require('../controllers/demandes.controller');
-const validate    = require('../middlewares/validate');
-const verifyToken = require('../middlewares/auth');
-const upload      = require('../config/upload');
+const express      = require('express');
+const { body }     = require('express-validator');
+const controller   = require('../controllers/demandes.controller');
+const validate     = require('../middlewares/validate');
+const verifyToken  = require('../middlewares/auth');
+const checkConsent = require('../middlewares/consent');
+const upload       = require('../config/upload');
 
 const router = express.Router();
 
@@ -14,8 +15,10 @@ router.get('/catalogue', controller.getCatalogue);
 router.get('/catalogue/:code', controller.getServiceDetail);
 
 // Citoyen — soumission avec fichiers (multipart/form-data)
+// checkConsent vérifie le consentement AVANT d'accepter les fichiers
 router.post('/',
   verifyToken(['CITOYEN']),
+  checkConsent,
   upload.array('fichiers', 10),
   controller.soumettre
 );

@@ -448,7 +448,7 @@ exports.getDetail = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Demande hors de votre juridiction' });
     }
 
-    // Historique des actions
+    // Historique des actions sur la demande
     const { rows: historique } = await db.query(
       `SELECT h.action, h.commentaire, h.created_at,
               u.nom AS agent_nom, u.prenom AS agent_prenom
@@ -458,6 +458,23 @@ exports.getDetail = async (req, res) => {
        ORDER BY h.created_at ASC`,
       [id]
     );
+
+    // Journaliser l'accès de l'agent aux données personnelles du citoyen
+    if (req.user.role === 'AGENT' || req.user.role === 'ADMIN') {
+      const agentLabel = `${req.user.prenom || ''} ${req.user.email || 'Agent'}`.trim();
+      db.query(
+        `INSERT INTO historique_acces
+           (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
+         VALUES ($1, $2, $3, $4::jsonb, $5)`,
+        [
+          demande.citoyen_id,
+          demande.ministere ? demande.ministere.toUpperCase().replace(/[^A-Z]/g,'_').replace(/_+/g,'_') : 'AGENT',
+          demande.ministere || 'Service administratif',
+          JSON.stringify(['nom','prenom','uin','telephone','email']),
+          `Consultation du dossier ${demande.numero_suivi} par ${agentLabel}`,
+        ]
+      ).catch(err => console.error('[getDetail] historique_acces:', err.message));
+    }
 
     return res.json({ success: true, demande, historique });
   } catch (err) {
