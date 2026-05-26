@@ -1,19 +1,56 @@
-// ── Initialisation ────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════
+// ROUTAGE HASH — chaque rôle a son propre fragment d'URL
+// Citoyen → #/citoyen  |  Agent → #/agent  |  Admin → #/admin
+// ══════════════════════════════════════════════════════════════
+const ROLE_ROUTES = {
+  CITOYEN: '#/citoyen',
+  AGENT:   '#/agent',
+  ADMIN:   '#/admin',
+};
+
+const ROLE_TITLES = {
+  CITOYEN: 'Mon Espace Citoyen — Guichet Unique Guinée',
+  AGENT:   'Espace Agent — Guichet Unique Guinée',
+  ADMIN:   'Administration — Guichet Unique Guinée',
+};
+
+// ── Initialisation ─────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   const { token, role } = getSession();
   if (token) {
-    showApp(role); // passe le rôle réel stocké (CITOYEN, AGENT, ADMIN)
+    showApp(role);
   } else {
     showAuth();
   }
 });
 
-// ── Gestion des pages ─────────────────────────────────────────
-function showAuth()     { setActivePage('page-auth'); document.querySelector('.navbar').style.display = 'none'; }
-function showApp(role)  {
+// ── Garde de navigation hashchange ────────────────────────────
+// Empêche un rôle d'accéder à l'espace d'un autre
+window.addEventListener('hashchange', () => {
+  const { token, role } = getSession();
+  if (!token) { showAuth(); return; }
+  const expected = ROLE_ROUTES[role?.toUpperCase()];
+  if (expected && window.location.hash !== expected) {
+    history.replaceState(null, '', expected);
+  }
+});
+
+// ── Gestion des pages ──────────────────────────────────────────
+function showAuth() {
+  history.replaceState(null, '', '#/login');
+  document.title = 'Connexion — Guichet Unique Guinée';
+  setActivePage('page-auth');
+  document.querySelector('.navbar').style.display = 'none';
+}
+
+function showApp(role) {
+  const r     = role?.toUpperCase() || 'AGENT';
+  const route = ROLE_ROUTES[r] || '#/agent';
+  history.replaceState(null, '', route);
+  document.title = ROLE_TITLES[r] || 'Guichet Unique Guinée';
   document.querySelector('.navbar').style.display = 'flex';
   updateNavbar(role);
-  role.toUpperCase() === 'CITOYEN' ? loadCitoyenDashboard() : loadAgentDashboard();
+  r === 'CITOYEN' ? loadCitoyenDashboard() : loadAgentDashboard();
 }
 
 function setActivePage(id) {

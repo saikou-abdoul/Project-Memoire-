@@ -103,7 +103,9 @@ function getSession() {
 
 function logout() {
   localStorage.clear();
-  window.location.reload();
+  // showAuth() est défini dans app.js (même scope global)
+  if (typeof showAuth === 'function') showAuth();
+  else { window.location.hash = '#/login'; window.location.reload(); }
 }
 
 // ── Utils ─────────────────────────────────────────────────────
