@@ -894,6 +894,7 @@
     <!-- Formulaire dynamique -->
     <input type="hidden" id="demande-service-id">
     <input type="hidden" id="demande-service-code">
+    <input type="hidden" id="demande-ministere">
     <div id="formulaire-dynamique"></div>
 
     <!-- Boutons -->
@@ -901,6 +902,49 @@
       <button class="btn btn-outline" onclick="closeDemandeForm()">Annuler</button>
       <button id="btn-soumettre" class="btn btn-primary" onclick="handleSoumettreDemande()">
         Soumettre ma demande →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CONSENTEMENT SSI ══════════════════════════════════ -->
+<div id="modal-consentement" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1100;align-items:center;justify-content:center;padding:1rem">
+  <div class="card" style="width:100%;max-width:480px;margin:auto">
+
+    <!-- En-tête -->
+    <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:1.2rem">
+      <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#1F4E79,#2E74B5);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">🔐</div>
+      <div>
+        <div style="font-weight:800;font-size:1rem;color:var(--text)">Partage de données personnelles</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:0.1rem">Confirmez ce que vous autorisez à partager</div>
+      </div>
+    </div>
+
+    <!-- Ministère cible -->
+    <div id="consent-ministere-banner" style="background:linear-gradient(90deg,#EEF4FB,#F5F9FF);border:1px solid #BDDBF5;border-radius:8px;padding:0.7rem 1rem;margin-bottom:1rem;font-size:0.85rem;color:#1F4E79;font-weight:600"></div>
+
+    <!-- Données qui SERONT partagées -->
+    <div style="margin-bottom:0.8rem">
+      <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;color:var(--success);margin-bottom:0.5rem">✅ Données qui seront transmises</div>
+      <div id="consent-shared-list" style="display:flex;flex-direction:column;gap:0.35rem"></div>
+    </div>
+
+    <!-- Données qui NE seront PAS partagées -->
+    <div id="consent-notshared-wrap" style="margin-bottom:1.2rem">
+      <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;color:var(--muted);margin-bottom:0.5rem">⛔ Non transmises (principe de minimisation)</div>
+      <div id="consent-notshared-list" style="display:flex;flex-direction:column;gap:0.35rem"></div>
+    </div>
+
+    <!-- Note légale -->
+    <div style="background:#FFF8E1;border-left:3px solid var(--warning);border-radius:0 6px 6px 0;padding:0.5rem 0.8rem;margin-bottom:1.2rem;font-size:0.75rem;color:#7a5c00;line-height:1.5">
+      En confirmant, vous accordez un accès ponctuel à ces données conformément aux principes du <strong>Self-Sovereign Identity (SSI)</strong>. Vous pouvez révoquer ce consentement à tout moment depuis votre Wallet numérique.
+    </div>
+
+    <!-- Boutons -->
+    <div style="display:flex;gap:0.8rem;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="fermerModalConsentement()">✕ Annuler</button>
+      <button id="btn-confirmer-consentement" class="btn btn-primary" onclick="confirmerEtSoumettre()">
+        ✅ Confirmer et soumettre
       </button>
     </div>
   </div>

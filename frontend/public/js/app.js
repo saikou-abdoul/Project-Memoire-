@@ -1,4 +1,29 @@
 // ══════════════════════════════════════════════════════════════
+// CONSENTEMENT SSI — mapping ministère → service_code
+// (miroir côté frontend du MINISTERE_TO_CODE du backend)
+// ══════════════════════════════════════════════════════════════
+const MINISTERE_TO_CODE = {
+  "Ministère de l'Intérieur":          'MINISTERE_INTERIEUR',
+  "Ministère de la Justice":            'MINISTERE_JUSTICE',
+  "Ministère des Affaires Étrangères":  'MINISTERE_AFF_ETRANGERES',
+  "Ministère des Transports":           'MINISTERE_TRANSPORTS',
+  "Mairie":                             'MAIRIE',
+};
+
+// Libellés et icônes humains pour chaque champ de données
+const CHAMPS_META = {
+  nom:           { label: 'Nom de famille',               icone: '👤' },
+  prenom:        { label: 'Prénom',                       icone: '👤' },
+  uin:           { label: 'Identifiant biométrique (UIN)', icone: '🪪' },
+  telephone:     { label: 'Numéro de téléphone',          icone: '📞' },
+  email:         { label: 'Adresse e-mail',               icone: '📧' },
+  adresse:       { label: 'Adresse de résidence',         icone: '🏠' },
+  nationalite:   { label: 'Nationalité',                  icone: '🌍' },
+  num_passeport: { label: 'Numéro de passeport',          icone: '🛂' },
+};
+const TOUS_LES_CHAMPS = Object.keys(CHAMPS_META);
+
+// ══════════════════════════════════════════════════════════════
 // ROUTAGE HASH — chaque rôle a son propre fragment d'URL
 // Citoyen → #/citoyen  |  Agent → #/agent  |  Admin → #/admin
 // ══════════════════════════════════════════════════════════════
@@ -664,11 +689,12 @@ function faireUneDemande() {
     _serviceActuel.id,
     _serviceActuel.libelle,
     _serviceActuel.documents_requis || [],
-    _serviceActuel.code
+    _serviceActuel.code,
+    _serviceActuel.ministere || ''
   );
 }
 
-function openDemandeForm(serviceId, serviceLibelle, docsRequis, serviceCode = '') {
+function openDemandeForm(serviceId, serviceLibelle, docsRequis, serviceCode = '', ministere = '') {
   // Données eKYC depuis le wallet (API) — source de vérité, pas le localStorage
   // _walletData.profil est chargé au démarrage via chargerWallet() → toujours à jour
   const profil  = _walletData?.profil;
@@ -679,8 +705,9 @@ function openDemandeForm(serviceId, serviceLibelle, docsRequis, serviceCode = ''
     email:     profil.email     || '',
   } : {};
 
-  document.getElementById('demande-service-id').value      = serviceId;
-  document.getElementById('demande-service-code').value    = serviceCode;
+  document.getElementById('demande-service-id').value        = serviceId;
+  document.getElementById('demande-service-code').value      = serviceCode;
+  document.getElementById('demande-ministere').value         = ministere;
   document.getElementById('demande-service-nom').textContent = serviceLibelle;
 
   // Documents requis (liste + upload)
@@ -708,33 +735,108 @@ function closeDemandeForm() {
   document.getElementById('modal-demande').style.display = 'none';
 }
 
+// ── ÉTAPE 1 : clic "Soumettre" → valider le formulaire + afficher le modal SSI ──
 async function handleSoumettreDemande() {
   const serviceId   = document.getElementById('demande-service-id').value;
   const serviceCode = document.getElementById('demande-service-code').value;
-  const btn         = document.getElementById('btn-soumettre');
+  const ministere   = document.getElementById('demande-ministere').value;
 
-  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+  // Valider + collecter le FormData (lève une erreur si champ manquant)
+  try {
+    const docsRequis = window._docsRequisActuels || [];
+    window._formDataPret = collecterFormulaire(serviceCode, serviceId, docsRequis);
+  } catch (err) {
+    const alertEl = document.getElementById('form-alert');
+    alertEl.className = 'alert alert-error show';
+    alertEl.textContent = err.message;
+    alertEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+
+  // Afficher le modal de consentement SSI avant d'envoyer
+  afficherModalConsentement(ministere);
+}
+
+// ── Modal de consentement SSI ─────────────────────────────────
+function afficherModalConsentement(ministere) {
+  const serviceCode      = MINISTERE_TO_CODE[ministere];
+  const consent          = _walletData?.consentements?.find(c => c.service_code === serviceCode);
+  const donneesAutorisees = consent?.donnees_autorisees || [];
+
+  // Banner ministère
+  const banner = document.getElementById('consent-ministere-banner');
+  banner.innerHTML = ministere
+    ? `🏛 Pour traiter cette demande, <strong>${ministere}</strong> va accéder à vos données suivantes :`
+    : `🏛 Ce service va accéder à certaines de vos données personnelles :`;
+
+  // Liste des champs partagés
+  const sharedList = document.getElementById('consent-shared-list');
+  sharedList.innerHTML = donneesAutorisees.length
+    ? donneesAutorisees.map(champ => {
+        const meta = CHAMPS_META[champ] || { label: champ, icone: '📄' };
+        return `<div style="display:flex;align-items:center;gap:0.6rem;padding:0.4rem 0.7rem;background:#F0FFF4;border:1px solid #C8E6C9;border-radius:6px;font-size:0.85rem">
+          <span style="font-size:1rem">${meta.icone}</span>
+          <span style="font-weight:600;color:#2E7D32">${meta.label}</span>
+          <span style="margin-left:auto;font-size:0.72rem;color:var(--success);font-weight:700">PARTAGÉ</span>
+        </div>`;
+      }).join('')
+    : '<div style="font-size:0.82rem;color:var(--muted);padding:0.3rem 0">Aucune donnée identifiée pour ce service.</div>';
+
+  // Liste des champs NON partagés
+  const nonPartages = TOUS_LES_CHAMPS.filter(c => !donneesAutorisees.includes(c));
+  const notSharedWrap = document.getElementById('consent-notshared-wrap');
+  const notSharedList = document.getElementById('consent-notshared-list');
+
+  if (nonPartages.length) {
+    notSharedWrap.style.display = 'block';
+    notSharedList.innerHTML = nonPartages.map(champ => {
+      const meta = CHAMPS_META[champ] || { label: champ, icone: '📄' };
+      return `<div style="display:flex;align-items:center;gap:0.6rem;padding:0.4rem 0.7rem;background:#FAFAFA;border:1px solid var(--border);border-radius:6px;font-size:0.85rem;opacity:0.7">
+        <span style="font-size:1rem">${meta.icone}</span>
+        <span style="color:var(--muted)">${meta.label}</span>
+        <span style="margin-left:auto;font-size:0.72rem;color:var(--muted);font-weight:700">NON TRANSMIS</span>
+      </div>`;
+    }).join('');
+  } else {
+    notSharedWrap.style.display = 'none';
+  }
+
+  document.getElementById('modal-consentement').style.display = 'flex';
+}
+
+function fermerModalConsentement() {
+  document.getElementById('modal-consentement').style.display = 'none';
+  window._formDataPret = null;
+}
+
+// ── ÉTAPE 2 : clic "Confirmer" → envoi réel ──────────────────
+async function confirmerEtSoumettre() {
+  const formData = window._formDataPret;
+  if (!formData) return;
+
+  const btn = document.getElementById('btn-confirmer-consentement');
+  btn.disabled = true; btn.textContent = '⏳ Envoi en cours…';
 
   try {
-    // Collecte sous forme de FormData (avec fichiers)
-    const docsRequis = window._docsRequisActuels || [];
-    const formData   = collecterFormulaire(serviceCode, serviceId, docsRequis);
-
     const { ok, data } = await Demandes.soumettreFormData(formData);
     if (!ok) throw new Error(data.message);
 
+    // Fermer les deux modals
+    fermerModalConsentement();
     closeDemandeForm();
     setActivePage('page-citoyen');
     showAlert('citoyen-alert', 'success',
       `✅ Demande soumise avec succès ! N° de suivi : ${data.demande.numero_suivi}`);
     await loadMesDemandes();
   } catch (err) {
+    fermerModalConsentement();
     const alertEl = document.getElementById('form-alert');
     alertEl.className = 'alert alert-error show';
     alertEl.textContent = err.message;
     alertEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } finally {
-    btn.disabled = false; btn.textContent = 'Soumettre ma demande →';
+    btn.disabled = false; btn.innerHTML = '✅ Confirmer et soumettre';
+    window._formDataPret = null;
   }
 }
 
