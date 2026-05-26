@@ -461,7 +461,12 @@ async function loadMesDemandes() {
     if (d.statut === 'VALIDE') {
       if (d.document_final) {
         // Document numérique disponible
-        actionBtn = `<button class="btn btn-success btn-sm" onclick="telechargerMonDocument('${d.id}', '${d.document_final.nom_original}')">
+        // Utiliser data-* pour éviter les problèmes d'apostrophes dans les noms de fichiers
+        const nomFichier = (d.document_final.nom_original || 'document.pdf').replace(/"/g, '&quot;');
+        actionBtn = `<button class="btn btn-success btn-sm"
+          data-id="${d.id}"
+          data-nom="${nomFichier}"
+          onclick="telechargerMonDocument(this.dataset.id, this.dataset.nom)">
           📥 Télécharger
         </button>`;
       } else {
@@ -488,14 +493,18 @@ async function loadMesDemandes() {
 }
 
 async function telechargerMonDocument(demandeId, nomFichier) {
+  const btn = event?.currentTarget;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ …'; }
+
   try {
     const token = localStorage.getItem('token');
     const url   = Demandes.documentUrl(demandeId);
     const res   = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
 
     if (!res.ok) {
-      const err = await res.json();
-      showAlert('citoyen-alert', 'error', err.message);
+      let msg = 'Erreur lors du téléchargement';
+      try { const err = await res.json(); msg = err.message || msg; } catch {}
+      showAlert('citoyen-alert', 'error', msg);
       return;
     }
 
@@ -503,11 +512,16 @@ async function telechargerMonDocument(demandeId, nomFichier) {
     const a    = document.createElement('a');
     a.href     = URL.createObjectURL(blob);
     a.download = nomFichier || 'document.pdf';
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
     showAlert('citoyen-alert', 'success', '✅ Téléchargement démarré');
-  } catch {
-    showAlert('citoyen-alert', 'error', 'Erreur lors du téléchargement');
+  } catch (err) {
+    console.error('[téléchargement]', err);
+    showAlert('citoyen-alert', 'error', 'Erreur réseau — vérifiez votre connexion');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '📥 Télécharger'; }
   }
 }
 
