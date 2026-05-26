@@ -49,14 +49,16 @@ async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email }) {
     [did, citoyen_id]
   );
 
-  // VC IDENTITE_NATIONALE — une seule fois
+  // VC IDENTITE_NATIONALE — attestation d'enrôlement MOSIP, émise une seule fois
+  // Note : ce credential EST différent d'une CIN (Carte d'Identité Nationale)
+  // Il prouve que l'identité a été vérifiée par MOSIP, pas qu'une CIN a été délivrée
   const attributsJson = JSON.stringify({ uin, nom, prenom, telephone, email, verified: true });
   const signature     = `sha256:${crypto.createHash('md5').update(uin + nom + prenom).digest('hex')}`;
   await db.query(
     `INSERT INTO verifiable_credentials
        (citoyen_id, type_vc, emetteur, attributs, date_expiration, statut, signature)
      SELECT $1, 'IDENTITE_NATIONALE',
-            'République de Guinée — Ministère de l''Intérieur',
+            'Registre Biométrique National — MOSIP / République de Guinée',
             $2::jsonb, NOW() + INTERVAL '10 years', 'ACTIF', $3
      WHERE NOT EXISTS (
        SELECT 1 FROM verifiable_credentials

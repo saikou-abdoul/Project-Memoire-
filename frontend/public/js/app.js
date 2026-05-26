@@ -236,16 +236,38 @@ async function chargerWallet() {
   renderHistoriqueAcces(_walletData.historique || []);
 }
 
+// ── Métadonnées par type de credential ────────────────────────
+const VC_META = {
+  IDENTITE_NUMERIQUE_MOSIP: {
+    icon:  '🛡️',
+    label: 'Identité Numérique MOSIP',
+    note:  'Attestation automatique délivrée par le registre biométrique national lors de votre enrôlement MOSIP. Ce credential prouve la vérification de votre identité — il ne remplace pas la Carte d\'Identité Nationale physique.',
+  },
+  IDENTITE_NATIONALE: {
+    icon:  '🛡️',
+    label: 'Identité Numérique MOSIP',
+    note:  'Attestation automatique délivrée par le registre biométrique national lors de votre enrôlement MOSIP. Ce credential prouve la vérification de votre identité — il ne remplace pas la Carte d\'Identité Nationale physique.',
+  },
+  CARTE_IDENTITE: {
+    icon:  '🪪',
+    label: 'Carte d\'Identité Nationale',
+    note:  'Document officiel délivré par le Ministère de l\'Intérieur suite à l\'instruction de votre demande.',
+  },
+  NAISSANCE:   { icon: '📜', label: 'Acte de Naissance',        note: 'Extrait d\'acte de naissance certifié électroniquement.' },
+  RESIDENCE:   { icon: '🏠', label: 'Attestation de Résidence',  note: 'Attestation de résidence délivrée par votre commune.' },
+  PASSEPORT:   { icon: '🛂', label: 'Passeport Biométrique',     note: 'Passeport certifié électroniquement.' },
+  DIPLOME:     { icon: '🎓', label: 'Diplôme Certifié',          note: 'Diplôme certifié par l\'établissement émetteur.' },
+};
+
 function renderVCs(vcs) {
   const el = document.getElementById('vc-list');
   if (!vcs.length) {
     el.innerHTML = '<p style="color:var(--muted);font-size:0.85rem">Aucun credential disponible.</p>';
     return;
   }
-  const typeIcons = { IDENTITE_NATIONALE:'🪪', NAISSANCE:'📜', RESIDENCE:'🏠', PASSEPORT:'🛂', DIPLOME:'🎓' };
   el.innerHTML = vcs.map(vc => {
+    const meta    = VC_META[vc.type_vc] || { icon: '📋', label: vc.type_vc.replace(/_/g,' '), note: '' };
     const attrs   = vc.attributs || {};
-    const icon    = typeIcons[vc.type_vc] || '📋';
     const expDate = vc.date_expiration ? new Date(vc.date_expiration).toLocaleDateString('fr-GN',{year:'numeric',month:'long',day:'numeric'}) : 'Illimité';
     const affichables = ['nom','prenom','telephone','email','nationalite'];
     const attrHtml = Object.entries(attrs)
@@ -255,11 +277,12 @@ function renderVCs(vcs) {
     return `
     <div class="vc-card">
       <div class="vc-header">
-        <div class="vc-type">${icon} ${vc.type_vc.replace(/_/g,' ')}</div>
+        <div class="vc-type">${meta.icon} ${meta.label}</div>
         <div class="vc-badge">✅ ${vc.statut}</div>
       </div>
       <div class="vc-body">
         <div class="vc-emetteur">🏛 ${vc.emetteur}</div>
+        ${meta.note ? `<div class="vc-note">${meta.note}</div>` : ''}
         <div class="vc-attrs">${attrHtml}</div>
       </div>
       <div class="vc-footer">
