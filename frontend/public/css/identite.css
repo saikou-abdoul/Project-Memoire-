@@ -183,13 +183,64 @@
 .vc-exp   { font-size: 0.72rem; color: var(--success); font-weight: 600; }
 
 /* ── CONSENTEMENTS ───────────────────────────────────────────── */
+
+/* Carte par ministère */
+.consent-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 0.8rem;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.consent-card:hover { border-color: var(--primary-light); }
+
+/* En-tête : nom + toggle */
+.consent-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.85rem 1rem;
+}
+.consent-info  { flex: 1; }
+.consent-name  { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+.consent-scope-count { font-size: 0.73rem; color: var(--muted); margin-top: 0.1rem; }
+
+/* Zone des champs granulaires */
+.consent-champs {
+  border-top: 1px solid var(--border);
+  padding: 0.7rem 1rem 0.8rem;
+  background: #FAFBFC;
+}
+.consent-champs-hidden { display: none; }
+.consent-champs-title {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px;
+  font-weight: 700; color: var(--muted); margin-bottom: 0.5rem;
+}
+
+/* Ligne individuelle d'un champ */
+.champ-consent-row {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.3rem 0.4rem; border-radius: 6px; cursor: pointer;
+  font-size: 0.83rem; transition: background 0.15s;
+  user-select: none;
+}
+.champ-consent-row:hover:not(.champ-disabled) { background: #EEF4FB; }
+.champ-consent-row.champ-disabled { opacity: 0.45; cursor: default; }
+.champ-consent-row input[type="checkbox"] {
+  width: 15px; height: 15px; accent-color: var(--primary); flex-shrink: 0;
+}
+.champ-icone   { font-size: 0.95rem; flex-shrink: 0; }
+.champ-label   { flex: 1; color: var(--text); font-weight: 500; }
+.champ-obligatoire {
+  font-size: 0.62rem; color: var(--muted); background: var(--accent);
+  padding: 0.1rem 0.4rem; border-radius: 10px; font-weight: 600;
+}
+
+/* Ancien style conservé pour compat */
 .consent-item {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0.9rem 0; border-bottom: 1px solid var(--border);
 }
 .consent-item:last-child { border-bottom: none; }
-.consent-info  { flex: 1; }
-.consent-name  { font-weight: 600; font-size: 0.9rem; color: var(--text); }
 .consent-scope { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
 
 /* Toggle switch */

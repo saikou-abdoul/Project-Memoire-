@@ -23,6 +23,17 @@ const CHAMPS_META = {
 };
 const TOUS_LES_CHAMPS = Object.keys(CHAMPS_META);
 
+// Champs maximum que chaque ministère peut potentiellement demander
+// (miroir de CHAMPS_AUTORISES_MAX dans auth.controller.js)
+const CHAMPS_MAX_PAR_SERVICE = {
+  GUICHET_UNIQUE:           ['nom','prenom','telephone','email'],
+  MINISTERE_INTERIEUR:      ['nom','prenom','uin','telephone','email','nationalite','adresse'],
+  MINISTERE_JUSTICE:        ['nom','prenom','uin','adresse','telephone','email'],
+  MINISTERE_AFF_ETRANGERES: ['nom','prenom','uin','num_passeport','nationalite','telephone','email'],
+  MINISTERE_TRANSPORTS:     ['nom','prenom','uin','adresse','telephone','email'],
+  MAIRIE:                   ['nom','prenom','uin','adresse','telephone','email'],
+};
+
 // ══════════════════════════════════════════════════════════════
 // ROUTAGE HASH — chaque rôle a son propre fragment d'URL
 // Citoyen → #/citoyen  |  Agent → #/agent  |  Admin → #/admin
@@ -366,18 +377,126 @@ function renderConsentements(consentements) {
     el.innerHTML = '<p style="color:var(--muted)">Aucun consentement enregistré.</p>';
     return;
   }
-  el.innerHTML = consentements.map(c => `
-    <div class="consent-item">
-      <div class="consent-info">
-        <div class="consent-name">${c.service_nom || c.service_code}</div>
-        <div class="consent-scope">Données partagées : ${(c.donnees_autorisees || []).join(', ')}</div>
+
+  el.innerHTML = consentements.map(c => {
+    const champsMax       = CHAMPS_MAX_PAR_SERVICE[c.service_code] || [];
+    const champsAutorisees = c.donnees_autorisees || [];
+    const isActif          = c.actif;
+
+    // Champs à cocher : tous les champs max du ministère
+    const champsHtml = champsMax.map(champ => {
+      const meta    = CHAMPS_META[champ] || { label: champ, icone: '📄' };
+      const checked = champsAutorisees.includes(champ);
+      // nom et prénom toujours obligatoires (identité minimale)
+      const obligatoire = champ === 'nom' || champ === 'prenom';
+      return `
+        <label class="champ-consent-row ${!isActif ? 'champ-disabled' : ''}"
+               title="${obligatoire ? 'Champ obligatoire — non modifiable' : ''}">
+          <input type="checkbox"
+            data-service="${c.service_code}"
+            data-champ="${champ}"
+            ${checked    ? 'checked'   : ''}
+            ${!isActif || obligatoire ? 'disabled' : ''}
+            onchange="toggleChampConsentement('${c.service_code}', this)">
+          <span class="champ-icone">${meta.icone}</span>
+          <span class="champ-label">${meta.label}</span>
+          ${obligatoire ? '<span class="champ-obligatoire">obligatoire</span>' : ''}
+        </label>`;
+    }).join('');
+
+    return `
+    <div class="consent-card" id="consent-card-${c.service_code}">
+      <!-- En-tête : nom du service + toggle ON/OFF -->
+      <div class="consent-header">
+        <div class="consent-info">
+          <div class="consent-name">${c.service_nom || c.service_code}</div>
+          <div class="consent-scope-count">
+            ${champsAutorisees.length} champ${champsAutorisees.length > 1 ? 's' : ''} autorisé${champsAutorisees.length > 1 ? 's' : ''}
+            sur ${champsMax.length} disponible${champsMax.length > 1 ? 's' : ''}
+          </div>
+        </div>
+        <label class="toggle" title="${isActif ? 'Révoquer l\'accès' : 'Autoriser l\'accès'}">
+          <input type="checkbox" ${isActif ? 'checked' : ''}
+            onchange="toggleConsentement('${c.service_code}', this)">
+          <span class="toggle-slider"></span>
+        </label>
       </div>
-      <label class="toggle" title="${c.actif ? 'Révoquer' : 'Autoriser'}">
-        <input type="checkbox" ${c.actif ? 'checked' : ''}
-          onchange="toggleConsentement('${c.service_code}', this)">
-        <span class="toggle-slider"></span>
-      </label>
-    </div>`).join('');
+
+      <!-- Champs granulaires — visibles seulement si consentement actif -->
+      <div class="consent-champs ${!isActif ? 'consent-champs-hidden' : ''}">
+        <div class="consent-champs-title">🎛 Choisissez les données à partager :</div>
+        ${champsHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Toggle granulaire d'un champ ──────────────────────────────
+async function toggleChampConsentement(serviceCode, checkbox) {
+  // Récupérer tous les champs cochés pour ce service
+  const allChecks = document.querySelectorAll(
+    `input[type="checkbox"][data-service="${serviceCode}"]`
+  );
+  const champsCoches = Array.from(allChecks)
+    .filter(cb => cb.checked)
+    .map(cb => cb.dataset.champ);
+
+  checkbox.disabled = true; // éviter double-clic
+
+  const { ok, data } = await Wallet.updateChamps(serviceCode, champsCoches);
+
+  if (!ok) {
+    // Annuler le changement visuellement
+    checkbox.checked = !checkbox.checked;
+    showAlert('citoyen-alert', 'error', data.message || 'Erreur de mise à jour');
+  } else {
+    // Mettre à jour le compteur dans _walletData
+    const consent = _walletData?.consentements?.find(c => c.service_code === serviceCode);
+    if (consent) consent.donnees_autorisees = data.donnees_autorisees;
+
+    // Rafraîchir juste le compteur
+    const card = document.getElementById(`consent-card-${serviceCode}`);
+    const counter = card?.querySelector('.consent-scope-count');
+    if (counter) {
+      const n   = data.donnees_autorisees.length;
+      const max = (CHAMPS_MAX_PAR_SERVICE[serviceCode] || []).length;
+      counter.textContent = `${n} champ${n > 1 ? 's' : ''} autorisé${n > 1 ? 's' : ''} sur ${max} disponible${max > 1 ? 's' : ''}`;
+    }
+  }
+
+  checkbox.disabled = false;
+}
+
+async function toggleConsentement(code, checkbox) {
+  const { ok, data } = await Wallet.toggleConsentement(code);
+  if (!ok) {
+    checkbox.checked = !checkbox.checked;
+    showAlert('citoyen-alert', 'error', data.message);
+    return;
+  }
+
+  // Mettre à jour l'état dans _walletData
+  const consent = _walletData?.consentements?.find(c => c.service_code === code);
+  if (consent) consent.actif = data.consentement?.actif ?? checkbox.checked;
+
+  // Activer/désactiver les cases à cocher des champs
+  const card = document.getElementById(`consent-card-${code}`);
+  if (card) {
+    const champsZone = card.querySelector('.consent-champs');
+    const champs     = card.querySelectorAll('input[data-champ]');
+    const isActif    = data.consentement?.actif ?? checkbox.checked;
+
+    champsZone?.classList.toggle('consent-champs-hidden', !isActif);
+    champs.forEach(cb => {
+      const obligatoire = cb.dataset.champ === 'nom' || cb.dataset.champ === 'prenom';
+      cb.disabled = !isActif || obligatoire;
+    });
+  }
+
+  const msg = data.consentement?.actif
+    ? `✅ Accès autorisé pour ${data.consentement?.service_nom || code}`
+    : `🔒 Accès révoqué pour ${data.consentement?.service_nom || code}`;
+  showAlert('citoyen-alert', data.consentement?.actif ? 'success' : 'error', msg);
 }
 
 function renderHistoriqueAcces(historique) {

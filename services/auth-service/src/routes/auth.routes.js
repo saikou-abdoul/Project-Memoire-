@@ -36,8 +36,9 @@ router.get ('/profile',                         verifyToken(['CITOYEN']), contro
 // Wallet numérique SSI
 router.get ('/wallet',                          verifyToken(['CITOYEN']), controller.getWallet);
 router.patch('/profil',                         verifyToken(['CITOYEN']), controller.updateProfil);
-router.patch('/consentements/:service_code',         verifyToken(['CITOYEN']), controller.toggleConsentement);
-router.get  ('/consentements/:service_code/statut',  verifyToken(['CITOYEN']), controller.verifierConsentement);
+router.patch('/consentements/:service_code',             verifyToken(['CITOYEN']), controller.toggleConsentement);
+router.patch('/consentements/:service_code/champs',      verifyToken(['CITOYEN']), controller.updateChampsConsentement);
+router.get  ('/consentements/:service_code/statut',      verifyToken(['CITOYEN']), controller.verifierConsentement);
 
 // ── Pré-inscription citoyen (publique) ───────────────────────
 router.post('/pre-inscription', controller.preInscrire);

@@ -66,9 +66,10 @@ const Demandes = {
 
 // ── Wallet SSI ────────────────────────────────────────────────
 const Wallet = {
-  get:               ()            => apiCall('GET',   '/auth/wallet'),
-  updateProfil:      (data)        => apiCall('PATCH', '/auth/profil', data),
-  toggleConsentement:(code)        => apiCall('PATCH', `/auth/consentements/${code}`),
+  get:               ()             => apiCall('GET',   '/auth/wallet'),
+  updateProfil:      (data)         => apiCall('PATCH', '/auth/profil', data),
+  toggleConsentement:(code)         => apiCall('PATCH', `/auth/consentements/${code}`),
+  updateChamps:      (code, champs) => apiCall('PATCH', `/auth/consentements/${code}/champs`, { champs }),
 };
 
 // ── Pré-inscriptions ──────────────────────────────────────────

@@ -591,6 +591,59 @@ exports.toggleConsentement = async (req, res) => {
   }
 };
 
+// ── MODIFIER LES CHAMPS AUTORISÉS D'UN CONSENTEMENT ──────────
+// PATCH /consentements/:service_code/champs
+// Body : { champs: ['nom','prenom','telephone', ...] }
+const CHAMPS_AUTORISES_MAX = {
+  GUICHET_UNIQUE:           ['nom','prenom','telephone','email'],
+  MINISTERE_INTERIEUR:      ['nom','prenom','uin','telephone','email','nationalite','adresse'],
+  MINISTERE_JUSTICE:        ['nom','prenom','uin','adresse','telephone','email'],
+  MINISTERE_AFF_ETRANGERES: ['nom','prenom','uin','num_passeport','nationalite','telephone','email'],
+  MINISTERE_TRANSPORTS:     ['nom','prenom','uin','adresse','telephone','email'],
+  MAIRIE:                   ['nom','prenom','uin','adresse','telephone','email'],
+};
+
+exports.updateChampsConsentement = async (req, res) => {
+  const citoyen_id   = req.user.id;
+  const { service_code } = req.params;
+  const { champs }       = req.body;
+
+  if (!Array.isArray(champs)) {
+    return res.status(400).json({ success: false, message: 'champs doit être un tableau' });
+  }
+
+  // Filtrer pour n'autoriser que les champs dans la liste max de ce service
+  const champsMax    = CHAMPS_AUTORISES_MAX[service_code] || [];
+  const champsFiltres = champs.filter(c => champsMax.includes(c));
+
+  // Toujours garder au minimum nom + prénom (identité minimale)
+  if (!champsFiltres.includes('nom'))    champsFiltres.unshift('nom');
+  if (!champsFiltres.includes('prenom')) champsFiltres.unshift('prenom');
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE consentements
+       SET donnees_autorisees = $1::jsonb, updated_at = NOW()
+       WHERE citoyen_id = $2 AND service_code = $3
+       RETURNING service_nom, donnees_autorisees, actif`,
+      [JSON.stringify(champsFiltres), citoyen_id, service_code]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Consentement introuvable' });
+    }
+
+    return res.json({
+      success:            true,
+      message:            `Champs mis à jour pour ${rows[0].service_nom}`,
+      donnees_autorisees: rows[0].donnees_autorisees,
+    });
+  } catch (err) {
+    console.error('[updateChampsConsentement]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 // ── VÉRIFIER UN CONSENTEMENT (citoyen authentifié) ────────────
 // GET /consentements/:service_code/statut
 exports.verifierConsentement = async (req, res) => {
