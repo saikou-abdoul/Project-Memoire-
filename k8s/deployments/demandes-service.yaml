@@ -1,0 +1,37 @@
+# demandes-service — demandes administratives, génération PDF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demandes-service
+  namespace: guichet-unique
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: demandes-service }
+  template:
+    metadata:
+      labels: { app: demandes-service }
+    spec:
+      containers:
+        - name: demandes-service
+          image: guichet/demandes-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3002
+          env:
+            - name: PORT
+              value: "3002"
+          envFrom:
+            - configMapRef: { name: guichet-config }
+            - secretRef:    { name: guichet-secrets }
+          readinessProbe:
+            httpGet: { path: /api/demandes/health, port: 3002 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/demandes/health, port: 3002 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }

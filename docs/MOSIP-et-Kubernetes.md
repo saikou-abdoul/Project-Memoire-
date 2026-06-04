@@ -321,6 +321,61 @@ Le même schéma se répète pour `demandes-service`, `notification-service`,
 `api-gateway` (exposé via un `Ingress`), avec PostgreSQL et Redis en
 `StatefulSet` (services à état persistant).
 
+> 📁 **Les manifestes complets et déployables existent désormais dans `k8s/`**
+> (Namespace, ConfigMap, Secret, 4 Deployments, 2 StatefulSets, 6 Services,
+> Ingress). Voir `k8s/README.md` pour la procédure de déploiement sur minikube.
+
+---
+
+## 6 bis. Helm et le scénario « mock → vrai MOSIP »
+
+### Qu'est-ce que Helm ?
+
+**Helm** est le « gestionnaire de paquets » de Kubernetes (équivalent de `npm`
+pour Node.js ou `apt` pour Linux). Il installe des applications complètes,
+préconfigurées, appelées **charts**, en une seule commande. Un **Helm repo**
+est un catalogue de charts.
+
+Trois dépôts Helm sont configurés dans l'environnement de développement :
+
+| Helm repo | URL | Rôle |
+|-----------|-----|------|
+| **bitnami** | `charts.bitnami.com/bitnami` | PostgreSQL, Redis prêts pour la production |
+| **mosip** | `mosip.github.io/mosip-helm` | La **vraie plateforme MOSIP** packagée |
+| **kafka-ui** | `provectus.github.io/kafka-ui-charts` | Interface du bus d'événements Kafka (utilisé par MOSIP) |
+
+### Le scénario clé pour le mémoire
+
+Le dépôt `mosip` est la pièce maîtresse : il prouve que le mock peut être
+remplacé par le **vrai MOSIP** sans toucher au code applicatif.
+
+```
+   Développement (actuel)              Production (cible)
+   ──────────────────────              ──────────────────
+   NODE_ENV = development              NODE_ENV = production
+   → mock MOSIP (lit PostgreSQL)       → helm install mosip mosip/...
+   docker compose up                   → MOSIP_BASE_URL pointe le vrai MOSIP
+                                        kubectl apply -f k8s/
+
+   Le code de auth-service est STRICTEMENT identique dans les deux cas.
+   Seule la configuration (ConfigMap) change.
+```
+
+Commandes illustratives :
+
+```bash
+# Bases de données managées via Bitnami
+helm install postgres bitnami/postgresql -n guichet-unique
+helm install redis    bitnami/redis      -n guichet-unique
+
+# La vraie plateforme d'identité MOSIP
+helm install mosip mosip/mosip-... -n mosip
+```
+
+Cette architecture démontre une **conception industrialisable** : le prototype
+fonctionne avec un mock léger, mais l'infrastructure de production (Kubernetes
++ Helm + vrai MOSIP) est déjà pensée et préparée.
+
 ---
 
 ## 7. Schéma de déploiement Kubernetes cible

@@ -1,0 +1,34 @@
+# ConfigMap — variables NON sensibles, partagées par tous les services
+# (équivalent des blocs `environment:` du docker-compose.yml)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: guichet-config
+  namespace: guichet-unique
+data:
+  NODE_ENV: "development"          # "development" = mock MOSIP ; "production" = vrai MOSIP
+
+  # Ports internes
+  GATEWAY_PORT: "3000"
+  AUTH_PORT: "3001"
+  DEMANDES_PORT: "3002"
+  NOTIFICATION_PORT: "3003"
+
+  # Découverte de services par DNS interne du cluster
+  # (le nom du Service Kubernetes remplace le nom du conteneur Compose)
+  AUTH_SERVICE_URL: "http://auth-service:3001"
+  DEMANDES_SERVICE_URL: "http://demandes-service:3002"
+  NOTIFICATION_SERVICE_URL: "http://notification-service:3003"
+
+  # Base de données et cache (noms de Services Kubernetes)
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_NAME: "guichet_unique"
+  DB_USER: "guichet"
+  DATABASE_URL: "postgresql://guichet:guichet_password@postgres:5432/guichet_unique"
+  REDIS_URL: "redis://:redis_password@redis:6379"
+
+  # MOSIP — utilisé seulement si NODE_ENV=production (sinon le mock prend le relais)
+  MOSIP_ENV: "mock"
+  MOSIP_BASE_URL: "https://api.mosip.example.gn"
+  MOSIP_PARTNER_ID: "guichet-unique-gn"

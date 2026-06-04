@@ -1,0 +1,7 @@
+# Namespace dédié — isole toutes les ressources du Guichet Unique
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: guichet-unique
+  labels:
+    app.kubernetes.io/part-of: guichet-unique

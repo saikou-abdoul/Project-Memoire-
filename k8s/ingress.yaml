@@ -1,0 +1,21 @@
+# Ingress — expose l'API Gateway via un nom de domaine (optionnel)
+# Nécessite un contrôleur Ingress : `minikube addons enable ingress`
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: guichet-ingress
+  namespace: guichet-unique
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+    - host: guichet.local        # ajouter "127.0.0.1 guichet.local" dans /etc/hosts
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 3000

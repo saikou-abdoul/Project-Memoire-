@@ -1,0 +1,73 @@
+# PostgreSQL — StatefulSet (service à état : données persistantes)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: guichet-unique
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: guichet_unique
+            - name: POSTGRES_USER
+              value: guichet
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: guichet-secrets, key: POSTGRES_PASSWORD }
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            # Les migrations SQL sont exécutées automatiquement au 1er démarrage
+            # (même mécanisme que le montage docker-compose)
+            - name: migrations
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "guichet", "-d", "guichet_unique"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "guichet", "-d", "guichet_unique"]
+            initialDelaySeconds: 20
+            periodSeconds: 15
+      volumes:
+        # ConfigMap créé depuis database/migrations/ (voir k8s/README.md)
+        - name: migrations
+          configMap:
+            name: db-migrations
+            optional: true        # ne bloque pas si la ConfigMap n'existe pas encore
+  # Chaque StatefulSet gère son propre volume persistant
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: guichet-unique
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
+      targetPort: 5432
+  clusterIP: None        # Service "headless" requis par un StatefulSet
