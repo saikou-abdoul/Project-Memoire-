@@ -69,6 +69,34 @@ class MosipService {
     return data.response.identity;
   }
 
+  // ── Validation BIOMÉTRIQUE + eKYC ──────────────────────────
+  // Authentification par empreinte digitale (modalité MOSIP « bio »)
+  async validateBiometricAndGetKyc(uin, biometricData, transactionId) {
+    if (this.isMock) return this._mockValidateBiometric(uin, biometricData);
+
+    const payload = {
+      id:              'mosip.identity.kyc',
+      version:         '1.0',
+      requestTime:     new Date().toISOString(),
+      transactionID:   transactionId,
+      consentObtained: true,
+      request:         { biometrics: biometricData },
+      // Ici on active la modalité biométrique au lieu de l'OTP
+      requestedAuth:   { otp: false, demo: false, bio: true },
+    };
+
+    const { data } = await axios.post(
+      `${this.baseUrl}/idauthentication/v1/kyc/${this.partnerId}/${this.apiKey}/${uin}`,
+      payload,
+      { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+    );
+
+    if (!data.response?.kycStatus) {
+      throw new Error('MOSIP KYC : correspondance biométrique échouée');
+    }
+    return data.response.identity;
+  }
+
   // ── Vérification simple (agents) ───────────────────────────
   async verifyIdentity(uin, otp, transactionId) {
     if (this.isMock) return otp === '123456';
@@ -133,6 +161,35 @@ class MosipService {
       firstName: `UIN${uin.slice(-4)}`,
       phone:     '+224620000000',
       email:     `${uin}@guichet.gn`,
+      dob:       '1990-01-01',
+      gender:    'M',
+    };
+  }
+
+  // Mock biométrique : simule la correspondance d'empreinte contre le
+  // registre national. Contrairement à l'OTP, une empreinte ne peut PAS
+  // matcher si le citoyen n'est pas déjà enrôlé → on exige une identité connue.
+  async _mockValidateBiometric(uin /*, biometricData */) {
+    const db = require('../config/database');
+    const { rows } = await db.query(
+      `SELECT nom, prenom, telephone, email FROM citoyens WHERE uin = $1
+       UNION ALL
+       SELECT nom, prenom, telephone, email FROM pre_inscriptions WHERE uin_assigne = $1
+       LIMIT 1`,
+      [uin]
+    );
+
+    if (!rows.length || !rows[0].nom) {
+      console.log(`[MOCK MOSIP] Aucune empreinte enrôlée pour UIN ${uin} → échec biométrique`);
+      throw new Error('Aucune empreinte enrôlée pour cet UIN (mock biométrique)');
+    }
+
+    console.log(`[MOCK MOSIP] ✅ Correspondance biométrique pour UIN ${uin} : ${rows[0].prenom} ${rows[0].nom}`);
+    return {
+      name:      rows[0].nom,
+      firstName: rows[0].prenom,
+      phone:     rows[0].telephone || '+224620000000',
+      email:     rows[0].email     || `${uin}@guichet.gn`,
       dob:       '1990-01-01',
       gender:    'M',
     };

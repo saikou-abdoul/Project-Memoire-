@@ -32,10 +32,11 @@ async function apiCall(method, endpoint, body = null, auth = true) {
 
 // ── Auth ──────────────────────────────────────────────────────
 export const Auth = {
-  requestOtp:  (uin)             => apiCall('POST', '/auth/otp/request',  { uin }, false),
-  validateOtp: (uin, otp)        => apiCall('POST', '/auth/otp/validate', { uin, otp }, false),
-  loginAgent:  (email, password) => apiCall('POST', '/auth/login',        { email, password }, false),
-  getProfile:  ()                => apiCall('GET',  '/auth/profile'),
+  requestOtp:       (uin)             => apiCall('POST', '/auth/otp/request',       { uin }, false),
+  validateOtp:      (uin, otp)        => apiCall('POST', '/auth/otp/validate',      { uin, otp }, false),
+  validateBiometric:(uin)             => apiCall('POST', '/auth/biometric/validate', { uin, biometricData: 'MOCK_FINGERPRINT' }, false),
+  loginAgent:       (email, password) => apiCall('POST', '/auth/login',             { email, password }, false),
+  getProfile:       ()                => apiCall('GET',  '/auth/profile'),
 };
 
 // ── Demandes ──────────────────────────────────────────────────

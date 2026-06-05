@@ -23,6 +23,13 @@ router.post('/otp/validate',
   controller.validateOtp
 );
 
+// Citoyen — Authentification biométrique (empreinte digitale)
+router.post('/biometric/validate',
+  body('uin').isString().trim().matches(/^\d{10,20}$/).withMessage('UIN invalide (10-20 chiffres)'),
+  validate,
+  controller.validateBiometric
+);
+
 // Agent / Admin — Email + Password
 router.post('/login',
   body('email').isEmail().withMessage('Email invalide'),

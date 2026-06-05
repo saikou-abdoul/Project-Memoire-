@@ -99,6 +99,50 @@ exports.requestOtp = async (req, res) => {
   }
 };
 
+// ── Helper : crée/met à jour le citoyen + wallet + JWT ───────
+// Partagé par l'authentification OTP et l'authentification biométrique.
+async function _creerSessionCitoyen(uin, identity, contexte) {
+  // DID MOSIP : did:mosip:GN + 12 hex du MD5(uin)
+  const did = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
+
+  const { rows } = await db.query(
+    `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
+     VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
+     ON CONFLICT (uin) DO UPDATE
+       SET nom       = COALESCE(citoyens.nom,       $2),
+           prenom    = COALESCE(citoyens.prenom,    $3),
+           telephone = COALESCE(citoyens.telephone, $4),
+           email     = COALESCE(citoyens.email,     $5),
+           verified  = true,
+           updated_at = NOW(),
+           did       = COALESCE(citoyens.did, $6)
+     RETURNING id, uin, nom, prenom, telephone, email, did`,
+    [uin, identity.name, identity.firstName, identity.phone, identity.email, did]
+  );
+
+  const citoyen = rows[0];
+
+  // Initialiser le wallet SSI (idempotent)
+  await _initWallet(citoyen.id, citoyen);
+
+  // Journaliser l'accès (traçabilité SSI)
+  await db.query(
+    `INSERT INTO historique_acces
+       (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
+     VALUES ($1, 'MOSIP', 'MOSIP Identity Service — IIIT Bangalore',
+             '["uin","nom","prenom","telephone","email"]'::jsonb, $2)`,
+    [citoyen.id, contexte]
+  );
+
+  const token = jwt.sign(
+    { id: citoyen.id, uin: citoyen.uin, role: 'CITOYEN' },
+    process.env.JWT_SECRET,
+    { expiresIn: '2h' }
+  );
+
+  return { token, citoyen };
+}
+
 // ── ÉTAPE 2 : Validation OTP ─────────────────────────────────
 exports.validateOtp = async (req, res) => {
   const { uin, otp } = req.body;
@@ -110,52 +154,37 @@ exports.validateOtp = async (req, res) => {
     }
 
     const identity = await mosipService.validateOtpAndGetKyc(uin, otp, transactionId);
-
-    // Générer le DID MOSIP : did:mosip:GN + 12 hex du MD5(uin)
-    const did    = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
-
-    const { rows } = await db.query(
-      `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
-       VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
-       ON CONFLICT (uin) DO UPDATE
-         SET nom       = COALESCE(citoyens.nom,       $2),
-             prenom    = COALESCE(citoyens.prenom,    $3),
-             telephone = COALESCE(citoyens.telephone, $4),
-             email     = COALESCE(citoyens.email,     $5),
-             verified  = true,
-             updated_at = NOW(),
-             did       = COALESCE(citoyens.did, $6)
-       RETURNING id, uin, nom, prenom, telephone, email, did`,
-      [uin, identity.name, identity.firstName, identity.phone, identity.email, did]
-    );
-
     await redis.del(`otp_tx:${uin}`);
 
-    const citoyen = rows[0];
-
-    // ── Initialiser le wallet SSI (idempotent) ────────────────
-    await _initWallet(citoyen.id, citoyen);
-
-    // Historique de connexion
-    await db.query(
-      `INSERT INTO historique_acces
-         (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
-       VALUES ($1, 'MOSIP', 'MOSIP Identity Service — IIIT Bangalore',
-               '["uin","nom","prenom","telephone","email"]'::jsonb,
-               'Authentification via OTP MOSIP')`,
-      [citoyen.id]
-    );
-
-    const token = jwt.sign(
-      { id: citoyen.id, uin: citoyen.uin, role: 'CITOYEN' },
-      process.env.JWT_SECRET,
-      { expiresIn: '2h' }
-    );
-
+    const { token, citoyen } = await _creerSessionCitoyen(uin, identity, 'Authentification via OTP MOSIP');
     return res.json({ success: true, token, citoyen });
   } catch (err) {
     console.error('[validateOtp]', err.message);
     if (err.message.includes('OTP incorrect') || err.message.includes('vérification échouée')) {
+      return res.status(401).json({ success: false, message: err.message });
+    }
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── ÉTAPE 2 bis : Validation BIOMÉTRIQUE (empreinte) ─────────
+// Modalité d'authentification MOSIP « bio ». Le frontend capture l'empreinte
+// (simulée en mock) et l'envoie ; MOSIP la compare au registre national.
+exports.validateBiometric = async (req, res) => {
+  const { uin, biometricData } = req.body;
+
+  if (!uin) {
+    return res.status(400).json({ success: false, message: 'UIN requis' });
+  }
+
+  try {
+    const identity = await mosipService.validateBiometricAndGetKyc(uin, biometricData, null);
+
+    const { token, citoyen } = await _creerSessionCitoyen(uin, identity, 'Authentification biométrique (empreinte) MOSIP');
+    return res.json({ success: true, token, citoyen, methode: 'biometrie' });
+  } catch (err) {
+    console.error('[validateBiometric]', err.message);
+    if (err.message.includes('empreinte') || err.message.includes('échouée')) {
       return res.status(401).json({ success: false, message: err.message });
     }
     return res.status(500).json({ success: false, message: 'Erreur interne' });

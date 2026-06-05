@@ -39,10 +39,35 @@ export default function AuthPage() {
   );
 }
 
-// ── Connexion citoyen via OTP ─────────────────────────────────
+// ── Connexion citoyen (OTP ou Empreinte biométrique) ──────────
 function CitoyenLogin({ showAlert, onSuccess }) {
-  const [step, setStep] = useState('uin');
+  const [method, setMethod] = useState('otp'); // 'otp' | 'bio'
   const [uin, setUin] = useState('');
+
+  return (
+    <div id="form-citoyen">
+      {/* Sélecteur de méthode d'authentification */}
+      <div className="auth-method-tabs">
+        <button className={`auth-method-tab ${method === 'otp' ? 'active' : ''}`} onClick={() => setMethod('otp')}>
+          📲 Code OTP
+        </button>
+        <button className={`auth-method-tab ${method === 'bio' ? 'active' : ''}`} onClick={() => setMethod('bio')}>
+          👆 Empreinte
+        </button>
+      </div>
+
+      {method === 'otp'
+        ? <OtpLogin uin={uin} setUin={setUin} showAlert={showAlert} onSuccess={onSuccess} />
+        : <BiometricLogin uin={uin} setUin={setUin} showAlert={showAlert} onSuccess={onSuccess} />}
+
+      <div className="mosip-badge">🔒 Authentification sécurisée via MOSIP</div>
+    </div>
+  );
+}
+
+// ── Méthode 1 : OTP ───────────────────────────────────────────
+function OtpLogin({ uin, setUin, showAlert, onSuccess }) {
+  const [step, setStep] = useState('uin');
   const [otp, setOtp] = useState('');
   const [hint, setHint] = useState('');
   const [loading, setLoading] = useState(false);
@@ -74,42 +99,96 @@ function CitoyenLogin({ showAlert, onSuccess }) {
     } finally { setLoading(false); }
   };
 
+  if (step === 'otp') {
+    return (
+      <div className="otp-step active">
+        <p style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: '1rem', textAlign: 'center' }}>{hint}</p>
+        <div className="form-group">
+          <label>Code OTP (6 chiffres)</label>
+          <input type="text" placeholder="123456" maxLength={6}
+            style={{ textAlign: 'center', fontSize: '1.3rem', letterSpacing: '0.4rem' }}
+            value={otp} onChange={(e) => setOtp(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && validateOtp()} />
+        </div>
+        <button className="btn btn-primary" style={{ width: '100%' }} disabled={loading} onClick={validateOtp}>
+          {loading ? 'Vérification…' : 'Connexion'}
+        </button>
+        <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.7rem' }} onClick={() => setStep('uin')}>
+          ← Retour
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div id="form-citoyen">
-      {step === 'uin' && (
-        <div className="otp-step active">
-          <div className="form-group">
-            <label>Numéro d'Identité National (UIN)</label>
-            <input type="text" placeholder="Ex : 12345678901234" maxLength={20}
-              value={uin} onChange={(e) => setUin(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && requestOtp()} />
-          </div>
-          <button className="btn btn-primary" style={{ width: '100%' }} disabled={loading} onClick={requestOtp}>
-            {loading ? 'Envoi…' : 'Recevoir mon code OTP'}
-          </button>
-        </div>
-      )}
+    <div className="otp-step active">
+      <div className="form-group">
+        <label>Numéro d'Identité National (UIN)</label>
+        <input type="text" placeholder="Ex : 12345678901234" maxLength={20}
+          value={uin} onChange={(e) => setUin(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && requestOtp()} />
+      </div>
+      <button className="btn btn-primary" style={{ width: '100%' }} disabled={loading} onClick={requestOtp}>
+        {loading ? 'Envoi…' : 'Recevoir mon code OTP'}
+      </button>
+    </div>
+  );
+}
 
-      {step === 'otp' && (
-        <div className="otp-step active">
-          <p style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: '1rem', textAlign: 'center' }}>{hint}</p>
-          <div className="form-group">
-            <label>Code OTP (6 chiffres)</label>
-            <input type="text" placeholder="123456" maxLength={6}
-              style={{ textAlign: 'center', fontSize: '1.3rem', letterSpacing: '0.4rem' }}
-              value={otp} onChange={(e) => setOtp(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && validateOtp()} />
-          </div>
-          <button className="btn btn-primary" style={{ width: '100%' }} disabled={loading} onClick={validateOtp}>
-            {loading ? 'Vérification…' : 'Connexion'}
-          </button>
-          <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.7rem' }} onClick={() => setStep('uin')}>
-            ← Retour
-          </button>
-        </div>
-      )}
+// ── Méthode 2 : Empreinte biométrique ─────────────────────────
+function BiometricLogin({ uin, setUin, showAlert, onSuccess }) {
+  const [scan, setScan] = useState('idle'); // idle | scanning | success | error
 
-      <div className="mosip-badge">🔒 Authentification sécurisée via MOSIP</div>
+  const scanner = async () => {
+    if (scan === 'scanning') return;
+    if (!/^\d{10,20}$/.test(uin.trim())) {
+      showAlert('error', 'Saisissez d\'abord votre UIN (10 à 20 chiffres)'); return;
+    }
+
+    setScan('scanning');
+    // Simule la durée de capture/lecture de l'empreinte (~1,8 s)
+    await new Promise((r) => setTimeout(r, 1800));
+
+    try {
+      const { ok, data } = await Auth.validateBiometric(uin.trim());
+      if (!ok) throw new Error(data.message || 'Empreinte non reconnue');
+      setScan('success');
+      setTimeout(() => onSuccess(data.token, data.citoyen), 600);
+    } catch (err) {
+      setScan('error');
+      showAlert('error', err.message);
+      setTimeout(() => setScan('idle'), 1500);
+    }
+  };
+
+  const icon = scan === 'success' ? '✅' : scan === 'error' ? '✕' : '👆';
+  const hint = {
+    idle:     'Posez votre doigt sur le capteur pour vous authentifier',
+    scanning: 'Lecture de l\'empreinte en cours…',
+    success:  'Empreinte reconnue — connexion…',
+    error:    'Empreinte non reconnue',
+  }[scan];
+
+  return (
+    <div className="otp-step active">
+      <div className="form-group">
+        <label>Numéro d'Identité National (UIN)</label>
+        <input type="text" placeholder="Ex : 12345678901234" maxLength={20}
+          value={uin} onChange={(e) => setUin(e.target.value)} disabled={scan === 'scanning'} />
+      </div>
+
+      <div className={`fp-scanner ${scan === 'scanning' ? 'scanning' : ''} ${scan === 'success' ? 'success' : ''} ${scan === 'error' ? 'error' : ''}`}
+        onClick={scanner} title="Cliquez pour scanner">
+        <span className="fp-icon">{icon}</span>
+      </div>
+      <p className="fp-hint">{hint}</p>
+
+      <button className="btn btn-primary" style={{ width: '100%' }} disabled={scan === 'scanning' || scan === 'success'} onClick={scanner}>
+        {scan === 'scanning' ? 'Lecture…' : '👆 Scanner mon empreinte'}
+      </button>
+      <p style={{ fontSize: '0.72rem', color: 'var(--muted)', textAlign: 'center', marginTop: '0.6rem' }}>
+        🛡 Vos empreintes ne quittent jamais le registre MOSIP
+      </p>
     </div>
   );
 }
