@@ -176,6 +176,7 @@ production ne demande qu'un changement de configuration) :
 | Demande OTP | `requestOtp()` | `POST {baseUrl}/idauthentication/v1/otp/{partnerId}/{apiKey}` |
 | Validation + eKYC | `validateOtpAndGetKyc()` | `POST {baseUrl}/idauthentication/v1/kyc/{partnerId}/{apiKey}/{uin}` |
 | Vérification simple | `verifyIdentity()` | `POST {baseUrl}/idauthentication/v1/auth/{partnerId}/{apiKey}/{uin}` |
+| Validation biométrique + eKYC | `validateBiometricAndGetKyc()` | `POST {baseUrl}/idauthentication/v1/kyc/{partnerId}/{apiKey}/{uin}` |
 
 En production, le payload réel suit le format MOSIP officiel :
 
@@ -190,6 +191,97 @@ En production, le payload réel suit le format MOSIP officiel :
 
 Variables d'environnement utilisées (mode réel) :
 `MOSIP_BASE_URL`, `MOSIP_PARTNER_ID`, `MOSIP_API_KEY`.
+
+---
+
+## 4 bis. L'authentification biométrique (empreinte digitale)
+
+En plus de l'OTP, le système propose une **seconde modalité d'authentification :
+l'empreinte digitale**. C'est l'une des trois biométries supportées nativement
+par MOSIP (empreinte, iris, reconnaissance faciale).
+
+### Le principe : OTP vs Biométrie
+
+MOSIP modélise l'authentification de façon **modulaire**. Le paramètre
+`requestedAuth` indique quelle(s) modalité(s) utiliser :
+
+```js
+// Authentification par OTP
+requestedAuth: { otp: true,  demo: false, bio: false }
+
+// Authentification par empreinte (biométrie)
+requestedAuth: { otp: false, demo: false, bio: true }
+```
+
+Le code applicatif est le même ; seul ce paramètre change. C'est pourquoi
+ajouter la biométrie n'a demandé **aucune refonte** : une nouvelle méthode
+`validateBiometricAndGetKyc()` qui pose `bio: true`.
+
+### Deux moments d'usage de la biométrie
+
+```
+   1. ENRÔLEMENT (une fois, au centre MOSIP)
+   ┌──────────────────────────────────────────────┐
+   │ Capture empreintes + iris + photo            │
+   │           ↓                                    │
+   │ Stockage dans le registre biométrique national│
+   │ (chez MOSIP — JAMAIS dans le Guichet Unique)  │
+   │           ↓                                    │
+   │ Attribution de l'UIN au citoyen               │
+   └──────────────────────────────────────────────┘
+
+   2. AUTHENTIFICATION (à chaque connexion)
+   ┌──────────────────────────────────────────────┐
+   │ Citoyen pose son doigt sur le capteur         │
+   │           ↓                                    │
+   │ L'empreinte est comparée au registre MOSIP    │
+   │           ↓                                    │
+   │ Correspondance ✅ → identité confirmée        │
+   │ Aucune correspondance ❌ → accès refusé       │
+   └──────────────────────────────────────────────┘
+```
+
+### Le flux pas à pas (implémentation réelle)
+
+```
+┌──────────┐  1. UIN + empreinte   ┌─────────────┐   ┌──────────────┐
+│ Frontend │ ────────────────────► │    Auth     │ ─►│ MOSIP (mock) │
+│  React   │                       │   Service   │   │  registre    │
+│ scanner  │                       │             │   │  biométrique │
+│ animé    │ ◄──── 2. JWT + profil │             │ ◄─┤  national    │
+└──────────┘                       └─────────────┘   └──────────────┘
+```
+
+1. **Frontend** : le citoyen saisit son UIN, choisit l'onglet « 👆 Empreinte »,
+   pose son doigt sur le capteur (simulé par une animation de scan).
+   Appel : `POST /api/auth/biometric/validate` avec `{ uin, biometricData }`.
+2. **auth-service** (`validateBiometric`) → `mosipService.validateBiometricAndGetKyc(uin, ...)`.
+3. **MOSIP (mock)** (`_mockValidateBiometric`) compare l'empreinte au registre.
+   Différence essentielle avec l'OTP : **une empreinte ne peut PAS correspondre
+   si le citoyen n'est pas enrôlé** → en mock, on exige une identité connue en
+   base, sinon l'authentification échoue (réaliste).
+4. Si correspondance : même suite que l'OTP (DID, wallet SSI, JWT 2 h) via le
+   helper partagé `_creerSessionCitoyen()`.
+5. L'accès est journalisé dans `historique_acces` :
+   *« Authentification biométrique (empreinte) MOSIP »*.
+
+### Différence clé OTP / Biométrie (à souligner au jury)
+
+| Aspect | OTP | Empreinte |
+|--------|-----|-----------|
+| Facteur | « ce que je **possède** » (téléphone) | « ce que je **suis** » (corps) |
+| Citoyen inconnu | identité générique créée possible | **échec** (pas d'empreinte enrôlée) |
+| Donnée transmise | code à 6 chiffres | gabarit biométrique (jamais stocké chez nous) |
+| Paramètre MOSIP | `requestedAuth.otp = true` | `requestedAuth.bio = true` |
+
+### État du prototype (transparence)
+
+La capture d'empreinte est **simulée** côté frontend (animation de scan) : un
+prototype de mémoire ne peut pas piloter un vrai lecteur d'empreintes. En
+production, il suffirait de connecter un **SDK de capteur certifié MOSIP** qui
+fournit le `biometricData` réel — le reste du flux est déjà en place. Les
+empreintes restent **exclusivement chez MOSIP**, conformément au principe de
+souveraineté des données.
 
 ---
 
