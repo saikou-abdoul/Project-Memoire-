@@ -19,12 +19,12 @@ export default function AuthPage() {
         <div className="auth-card">
           <div className="auth-logo">
             <h1>🏛 Guichet Unique</h1>
-            <p>République de Guinée — Services administratifs en ligne</p>
+            <p>République de Guinée Services administratifs en ligne</p>
           </div>
 
           <div className="auth-tabs">
             <div className={`auth-tab ${tab === 'citoyen' ? 'active' : ''}`} onClick={() => setTab('citoyen')}>👤 Citoyen</div>
-            <div className={`auth-tab ${tab === 'nouveau' ? 'active' : ''}`} onClick={() => setTab('nouveau')}>✨ Nouveau</div>
+            <div className={`auth-tab ${tab === 'nouveau' ? 'active' : ''}`} onClick={() => setTab('nouveau')}>Nouveau</div>
             <div className={`auth-tab ${tab === 'agent' ? 'active' : ''}`} onClick={() => setTab('agent')}>🏢 Agent</div>
           </div>
 
@@ -49,10 +49,10 @@ function CitoyenLogin({ showAlert, onSuccess }) {
       {/* Sélecteur de méthode d'authentification */}
       <div className="auth-method-tabs">
         <button className={`auth-method-tab ${method === 'otp' ? 'active' : ''}`} onClick={() => setMethod('otp')}>
-          📲 Code OTP
+          Code OTP
         </button>
         <button className={`auth-method-tab ${method === 'bio' ? 'active' : ''}`} onClick={() => setMethod('bio')}>
-          👆 Empreinte
+          Empreinte
         </button>
       </div>
 
@@ -161,7 +161,6 @@ function BiometricLogin({ uin, setUin, showAlert, onSuccess }) {
     }
   };
 
-  const icon = scan === 'success' ? '✅' : scan === 'error' ? '✕' : '👆';
   const hint = {
     idle:     'Posez votre doigt sur le capteur pour vous authentifier',
     scanning: 'Lecture de l\'empreinte en cours…',
@@ -179,12 +178,26 @@ function BiometricLogin({ uin, setUin, showAlert, onSuccess }) {
 
       <div className={`fp-scanner ${scan === 'scanning' ? 'scanning' : ''} ${scan === 'success' ? 'success' : ''} ${scan === 'error' ? 'error' : ''}`}
         onClick={scanner} title="Cliquez pour scanner">
-        <span className="fp-icon">{icon}</span>
+        {scan === 'success' ? (
+          <span style={{ fontSize: '64px' }}>✅</span>
+        ) : scan === 'error' ? (
+          <span style={{ fontSize: '64px' }}>❌</span>
+        ) : (
+          <div className="fingerprint-wrapper">
+            <img
+              className={scan === 'scanning' ? 'fingerprint-scanning' : ''}
+              src="/images/authentification-par-empreinte-digitale.png"
+              alt="Empreinte digitale"
+              width="100"
+            />
+            {scan === 'scanning' && <span className="scan-line" />}
+          </div>
+        )}
       </div>
       <p className="fp-hint">{hint}</p>
 
       <button className="btn btn-primary" style={{ width: '100%' }} disabled={scan === 'scanning' || scan === 'success'} onClick={scanner}>
-        {scan === 'scanning' ? 'Lecture…' : '👆 Scanner mon empreinte'}
+        {scan === 'scanning' ? 'Lecture…' : 'Scanner mon empreinte'}
       </button>
       <p style={{ fontSize: '0.72rem', color: 'var(--muted)', textAlign: 'center', marginTop: '0.6rem' }}>
         🛡 Vos empreintes ne quittent jamais le registre MOSIP
@@ -220,7 +233,7 @@ function NouveauCitoyen({ showAlert, goLogin }) {
   return (
     <div id="form-nouveau">
       <div style={{ background: 'var(--accent)', borderRadius: 8, padding: '0.8rem 1rem', marginBottom: '1.2rem', borderLeft: '4px solid var(--primary-light)' }}>
-        <p style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '0.2rem' }}>✨ Pré-inscription MOSIP</p>
+        <p style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '0.2rem' }}> Pré-inscription MOSIP</p>
         <p style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Remplissez ce formulaire. Un agent validera votre dossier et vous enverra votre UIN par SMS.</p>
       </div>
 
@@ -317,11 +330,6 @@ function AgentLogin({ showAlert, onSuccess }) {
       <button className="btn btn-primary" style={{ width: '100%' }} disabled={loading} onClick={submit}>
         {loading ? 'Connexion…' : 'Se connecter'}
       </button>
-      <p style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: '1rem', textAlign: 'center' }}>
-        Comptes de test :<br />
-        admin@guichet.gov.gn / Admin@2026!<br />
-        agent1@guichet.gov.gn / Agent@2026!
-      </p>
     </div>
   );
 }
