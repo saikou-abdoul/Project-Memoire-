@@ -149,20 +149,22 @@ class MosipService {
         firstName: rows[0].prenom,
         phone:     rows[0].telephone || '+224620000000',
         email:     rows[0].email     || `${uin}@guichet.gn`,
-        dob:       '1990-01-01',
-        gender:    'M',
+        dob:         '1990-01-01',
+        gender:      'M',
+        nationality: 'Guinéenne',   // attribut certifié par le registre MOSIP
       };
     }
 
     // Citoyen inconnu de la DB (première inscription via OTP direct)
     console.log(`[MOCK MOSIP] Aucun citoyen trouvé pour UIN ${uin} → identité générique`);
     return {
-      name:      'CITOYEN',
-      firstName: `UIN${uin.slice(-4)}`,
-      phone:     '+224620000000',
-      email:     `${uin}@guichet.gn`,
-      dob:       '1990-01-01',
-      gender:    'M',
+      name:        'CITOYEN',
+      firstName:   `UIN${uin.slice(-4)}`,
+      phone:       '+224620000000',
+      email:       `${uin}@guichet.gn`,
+      dob:         '1990-01-01',
+      gender:      'M',
+      nationality: 'Guinéenne',
     };
   }
 
@@ -186,12 +188,13 @@ class MosipService {
 
     console.log(`[MOCK MOSIP] ✅ Correspondance biométrique pour UIN ${uin} : ${rows[0].prenom} ${rows[0].nom}`);
     return {
-      name:      rows[0].nom,
-      firstName: rows[0].prenom,
-      phone:     rows[0].telephone || '+224620000000',
-      email:     rows[0].email     || `${uin}@guichet.gn`,
-      dob:       '1990-01-01',
-      gender:    'M',
+      name:        rows[0].nom,
+      firstName:   rows[0].prenom,
+      phone:       rows[0].telephone || '+224620000000',
+      email:       rows[0].email     || `${uin}@guichet.gn`,
+      dob:         '1990-01-01',
+      gender:      'M',
+      nationality: 'Guinéenne',   // attribut certifié par le registre MOSIP
     };
   }
 }

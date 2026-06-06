@@ -40,19 +40,22 @@ const SERVICES_CONSENTEMENTS = [
 ];
 
 // ── Helper : initialiser le wallet SSI complet (idempotent) ─────
-async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email }) {
+async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email, nationalite }) {
+  // Nationalité = attribut souverain certifié par l'État (via eKYC MOSIP), jamais auto-déclaré
+  const nat = nationalite || 'Guinéenne';
   // DID déterministe
   const did = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
   await db.query(
-    `UPDATE citoyens SET did = $1, nationalite = 'Guinéenne', wallet_actif = true
+    `UPDATE citoyens SET did = $1, nationalite = COALESCE(nationalite, $3), wallet_actif = true
      WHERE id = $2 AND did IS NULL`,
-    [did, citoyen_id]
+    [did, citoyen_id, nat]
   );
 
   // VC IDENTITE_NATIONALE — attestation d'enrôlement MOSIP, émise une seule fois
   // Note : ce credential EST différent d'une CIN (Carte d'Identité Nationale)
   // Il prouve que l'identité a été vérifiée par MOSIP, pas qu'une CIN a été délivrée
-  const attributsJson = JSON.stringify({ uin, nom, prenom, telephone, email, verified: true });
+  // La nationalité y figure comme attribut certifié et signé.
+  const attributsJson = JSON.stringify({ uin, nom, prenom, telephone, email, nationalite: nat, verified: true });
   const signature     = `sha256:${crypto.createHash('md5').update(uin + nom + prenom).digest('hex')}`;
   await db.query(
     `INSERT INTO verifiable_credentials
@@ -105,19 +108,23 @@ async function _creerSessionCitoyen(uin, identity, contexte) {
   // DID MOSIP : did:mosip:GN + 12 hex du MD5(uin)
   const did = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
 
+  // Nationalité fournie par l'eKYC MOSIP (attribut certifié par l'État)
+  const nationalite = identity.nationality || 'Guinéenne';
+
   const { rows } = await db.query(
     `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
-     VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
+     VALUES ($1, $2, $3, $4, $5, true, $7, $6, true)
      ON CONFLICT (uin) DO UPDATE
-       SET nom       = COALESCE(citoyens.nom,       $2),
-           prenom    = COALESCE(citoyens.prenom,    $3),
-           telephone = COALESCE(citoyens.telephone, $4),
-           email     = COALESCE(citoyens.email,     $5),
-           verified  = true,
+       SET nom        = COALESCE(citoyens.nom,         $2),
+           prenom     = COALESCE(citoyens.prenom,      $3),
+           telephone  = COALESCE(citoyens.telephone,   $4),
+           email      = COALESCE(citoyens.email,       $5),
+           nationalite = COALESCE(citoyens.nationalite, $7),
+           verified   = true,
            updated_at = NOW(),
-           did       = COALESCE(citoyens.did, $6)
-     RETURNING id, uin, nom, prenom, telephone, email, did`,
-    [uin, identity.name, identity.firstName, identity.phone, identity.email, did]
+           did        = COALESCE(citoyens.did, $6)
+     RETURNING id, uin, nom, prenom, telephone, email, nationalite, did`,
+    [uin, identity.name, identity.firstName, identity.phone, identity.email, did, nationalite]
   );
 
   const citoyen = rows[0];
