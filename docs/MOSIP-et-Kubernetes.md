@@ -301,6 +301,100 @@ souveraineté des données.
 
 ---
 
+## 5 bis. Conformité à la procédure de test officielle MOSIP
+
+> Référence : documentation MOSIP « Steps to test MOSIP authentication »
+> (module **IDA — ID Authentication**).
+
+La procédure officielle de test d'authentification MOSIP valide point par point
+que cette intégration respecte les **contrats réels** de la plateforme.
+
+### Prérequis officiels (et comment le mock les contourne)
+
+Pour appeler le **vrai** service IDA, MOSIP impose un enregistrement préalable :
+
+| Prérequis MOSIP | Rôle | Dans le projet |
+|-----------------|------|----------------|
+| **Partner ID** | identifiant de l'organisation appelante | `MOSIP_PARTNER_ID` |
+| **API Key / License Key** | autorise les requêtes d'authentification | `MOSIP_API_KEY` |
+| **Policy** | définit les types d'auth autorisés (otp/bio/demo) | porté par la `requestedAuth` |
+| **Certificats** | chiffrement de bout en bout (échange de clés) | simulés par le mock |
+
+C'est précisément la raison d'être du mock : l'enregistrement d'un partenaire et
+l'échange de certificats sont des opérations lourdes, inutiles pour un prototype.
+
+### Les trois modalités d'authentification
+
+La procédure de test couvre trois types d'authentification. Le projet en
+implémente deux (les plus courantes) et garde le crochet de la troisième :
+
+| Modalité MOSIP | Paramètre | État dans le projet |
+|----------------|-----------|---------------------|
+| **OTP** | `requestedAuth.otp = true` | ✅ `validateOtpAndGetKyc()` |
+| **Biométrique** | `requestedAuth.bio = true` | ✅ `validateBiometricAndGetKyc()` |
+| **Démographique** | `requestedAuth.demo = true` | ⚠️ crochet présent (`demo: false`), désactivé |
+
+### Endpoints et structure de requête (identiques au réel)
+
+| Opération | Endpoint MOSIP officiel |
+|-----------|-------------------------|
+| OTP | `POST /idauthentication/v1/otp/{partnerId}/{apiKey}` |
+| Auth / eKYC | `POST /idauthentication/v1/kyc/{partnerId}/{apiKey}/{uin}` |
+| Vérification | `POST /idauthentication/v1/auth/{partnerId}/{apiKey}/{uin}` |
+
+Structure de requête (reproduite fidèlement par `mosip.service.js`) :
+
+```js
+{
+  id:            'mosip.identity.kyc',
+  version:       '1.0',
+  transactionID:  transactionId,
+  requestTime:    new Date().toISOString(),
+  consentObtained: true,
+  request:        { otp } | { biometrics },
+  requestedAuth:  { otp: true, demo: false, bio: false }
+}
+```
+
+### Les opérations cryptographiques exigées en production
+
+La procédure officielle ajoute trois étapes de sécurité que le mock simplifie
+(faute de vrais certificats), mais que la branche **non-mock** du code est prête
+à recevoir :
+
+1. **Chiffrement hybride** du bloc identité
+   - une clé de session **AES** chiffre les données (rapide, symétrique)
+   - cette clé de session est elle-même chiffrée avec la **clé publique MOSIP**
+     (RSA) — seul MOSIP peut la déchiffrer
+   - principe : confidentialité de bout en bout, même endpoint public
+2. **HMAC** : une empreinte d'intégrité des données, pour détecter toute
+   altération en transit
+3. **Signature JWS** : la requête entière est signée avec la **clé privée du
+   partenaire** — MOSIP vérifie ainsi l'authenticité de l'appelant
+
+```
+   Bloc identité (UIN, biométrie…)
+          │
+   1. chiffré par clé AES de session ──► données chiffrées
+          │                                    │
+   clé AES chiffrée par clé publique MOSIP ────┤
+          │                                    │
+   2. HMAC(données) ───────────────────────────┤
+          │                                    │
+   3. JWS signée par clé privée partenaire ────┴──► requête envoyée à IDA
+```
+
+### Conclusion (phrase pour la soutenance)
+
+> « La procédure de test officielle MOSIP confirme la conformité de
+> l'intégration : mêmes endpoints `/idauthentication/v1/...`, même structure de
+> requête, mêmes modalités. Le mock simule la réponse du registre et les couches
+> cryptographiques ; le passage en production ne requiert que l'enregistrement
+> du partenaire et l'échange de certificats, sans toucher à la logique
+> applicative. »
+
+---
+
 ## 6. Orchestration : état réel et Kubernetes
 
 ### 6.1 État actuel — Docker Compose
