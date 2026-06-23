@@ -13,7 +13,15 @@
 // fonction genererReponse() peut être remplacée par un appel LLM en passant
 // les `chunks` récupérés comme contexte (vrai RAG génératif).
 // ══════════════════════════════════════════════════════════════
-const db = require('../config/database');
+const db    = require('../config/database');
+const axios = require('axios');
+
+// ── Configuration LLM (Groq) ──────────────────────────────────
+// Si GROQ_API_KEY est défini → génération neuronale (Groq, compatible OpenAI).
+// Sinon → repli automatique sur la génération par gabarit (hors-ligne).
+const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const GROQ_MODEL   = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_URL     = 'https://api.groq.com/openai/v1/chat/completions';
 
 // ── Outils linguistiques (français) ───────────────────────────
 const STOPWORDS = new Set([
@@ -38,10 +46,10 @@ function normaliser(texte) {
 // (ex. « CNI » n'apparaît pas dans le libellé « Carte Nationale d'Identité »)
 const SYNONYMES = {
   CNI:             'cni carte identite piece identite carte nationale',
-  PASSEPORT:       'passeport voyage international titre voyage',
-  ACTE_NAISSANCE:  'acte naissance certificat naissance extrait naissance etat civil',
-  ATTESTATION_RES: 'attestation residence domicile justificatif domicile certificat residence',
-  PERMIS_CONDUIRE: 'permis conduire conduite voiture moto vehicule',
+  PASSEPORT:       'passeport voyage international titre voyage voyager etranger frontiere',
+  ACTE_NAISSANCE:  'acte naissance certificat naissance extrait naissance etat civil bebe enfant nouveau ne accouchement naitre declaration',
+  ATTESTATION_RES: 'attestation residence domicile justificatif domicile certificat residence habiter loger adresse demenager',
+  PERMIS_CONDUIRE: 'permis conduire conduite voiture moto vehicule route auto ecole chauffeur',
 };
 
 // ── 1. INDEXATION : construit les chunks depuis le catalogue ───
@@ -193,9 +201,62 @@ function genererReponse(question, resultats, corpus = []) {
 }
 
 // ── Point d'entrée ────────────────────────────────────────────
+// ── 3 bis. GÉNÉRATION NEURONALE (Groq) ────────────────────────
+// Même principe RAG : les passages RÉCUPÉRÉS deviennent le contexte du LLM.
+// La génération est "augmentée par la récupération" — le modèle ne répond
+// qu'à partir du référentiel officiel, pas de ses connaissances générales.
+async function genererReponseLLM(question, resultats) {
+  const contexte = resultats
+    .map((r, i) => `[${i + 1}] (${r.chunk.service_libelle} — ${r.chunk.ministere})\n${r.chunk.texte}`)
+    .join('\n\n');
+
+  const systeme =
+    "Tu es l'assistant virtuel du Guichet Unique de la République de Guinée. " +
+    "Réponds en français, de façon claire et concise, UNIQUEMENT à partir du " +
+    "CONTEXTE officiel fourni. Si l'information ne s'y trouve pas, dis-le " +
+    "honnêtement et invite à consulter un agent. N'invente jamais de procédure, " +
+    "de coût ou de délai. Mentionne le service concerné dans ta réponse.";
+
+  const { data } = await axios.post(
+    GROQ_URL,
+    {
+      model: GROQ_MODEL,
+      temperature: 0.2,
+      max_tokens: 400,
+      messages: [
+        { role: 'system', content: systeme },
+        { role: 'user', content: `CONTEXTE OFFICIEL :\n${contexte}\n\nQUESTION DU CITOYEN : ${question}` },
+      ],
+    },
+    {
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+      timeout: 15000,
+    }
+  );
+
+  const answer  = data.choices?.[0]?.message?.content?.trim();
+  if (!answer) throw new Error('Réponse LLM vide');
+
+  const sources = [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))];
+  return { answer, sources, confidence: 'LLM (Groq)', generateur: GROQ_MODEL };
+}
+
+// ── Point d'entrée ────────────────────────────────────────────
 async function repondre(question) {
   const corpus    = await construireCorpus();
   const resultats = recuperer(question, corpus, 4);
+
+  // Pas de passage pertinent → réponse de repli (jamais d'appel LLM à vide)
+  if (!resultats.length) return genererReponse(question, resultats, corpus);
+
+  // Génération neuronale si clé Groq présente, sinon gabarit. Repli en cas d'erreur.
+  if (GROQ_API_KEY) {
+    try {
+      return await genererReponseLLM(question, resultats);
+    } catch (err) {
+      console.error('[RAG] Groq indisponible, repli sur gabarit :', err.message);
+    }
+  }
   return genererReponse(question, resultats, corpus);
 }
 
