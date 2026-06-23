@@ -1,0 +1,15 @@
+{
+  "name": "guichet-unique-mcp",
+  "version": "1.0.0",
+  "description": "Serveur MCP du Guichet Unique — expose le RNPP et le catalogue de services à un assistant IA",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "pg": "^8.13.1",
+    "zod": "^3.23.8"
+  }
+}
