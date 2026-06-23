@@ -206,16 +206,22 @@ function genererReponse(question, resultats, corpus = []) {
 // La génération est "augmentée par la récupération" — le modèle ne répond
 // qu'à partir du référentiel officiel, pas de ses connaissances générales.
 async function genererReponseLLM(question, resultats) {
-  const contexte = resultats
-    .map((r, i) => `[${i + 1}] (${r.chunk.service_libelle} — ${r.chunk.ministere})\n${r.chunk.texte}`)
-    .join('\n\n');
+  const contexte = resultats.length
+    ? resultats
+        .map((r, i) => `[${i + 1}] (${r.chunk.service_libelle} — ${r.chunk.ministere})\n${r.chunk.texte}`)
+        .join('\n\n')
+    : '(aucun service du catalogue ne correspond à cette question)';
 
   const systeme =
     "Tu es l'assistant virtuel du Guichet Unique de la République de Guinée. " +
-    "Réponds en français, de façon claire et concise, UNIQUEMENT à partir du " +
-    "CONTEXTE officiel fourni. Si l'information ne s'y trouve pas, dis-le " +
-    "honnêtement et invite à consulter un agent. N'invente jamais de procédure, " +
-    "de coût ou de délai. Mentionne le service concerné dans ta réponse.";
+    "Réponds en français, de façon claire et concise. " +
+    "Si le message est une salutation ou une question générale (bonjour, qui es-tu, " +
+    "merci…), réponds brièvement et chaleureusement, puis invite à poser une question " +
+    "sur les services administratifs (CNI, passeport, acte de naissance, attestation " +
+    "de résidence, permis de conduire). " +
+    "Pour toute question portant sur un service, réponds UNIQUEMENT à partir du " +
+    "CONTEXTE officiel fourni ; si l'information ne s'y trouve pas, dis-le honnêtement " +
+    "et invite à consulter un agent. N'invente jamais de procédure, de coût ou de délai.";
 
   const { data } = await axios.post(
     GROQ_URL,
@@ -246,10 +252,8 @@ async function repondre(question) {
   const corpus    = await construireCorpus();
   const resultats = recuperer(question, corpus, 4);
 
-  // Pas de passage pertinent → réponse de repli (jamais d'appel LLM à vide)
-  if (!resultats.length) return genererReponse(question, resultats, corpus);
-
-  // Génération neuronale si clé Groq présente, sinon gabarit. Repli en cas d'erreur.
+  // Avec clé Groq : le LLM gère tout (salutations + questions de service,
+  // ancrées dans le contexte récupéré). Repli sur gabarit en cas d'erreur.
   if (GROQ_API_KEY) {
     try {
       return await genererReponseLLM(question, resultats);
