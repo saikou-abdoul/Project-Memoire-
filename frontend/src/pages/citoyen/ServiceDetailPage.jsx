@@ -48,7 +48,7 @@ export default function ServiceDetailPage() {
           <div className="detail-meta">
             <span className="detail-meta-item">🏛 {s.ministere}</span>
             <span className="detail-meta-item">📎 {s.documents_requis?.length || 0} documents requis</span>
-            <span className="detail-vues">👁 {s.vues} personnes ont consulté ce service récemment</span>
+            {/*<span className="detail-vues">👁 {s.vues} personnes ont consulté ce service récemment</span>*/}
           </div>
           <div className="detail-tabs">
             {detailTabs.map(([id, label]) => (

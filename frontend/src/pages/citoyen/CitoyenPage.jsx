@@ -191,7 +191,7 @@ function ServicesTab() {
               <div className="service-name">{s.libelle}</div>
               <div className="service-ministry">{s.ministere}</div>
               <div className="service-delay">⏱ Délai : {s.delai_traitement} j · {s.cout || 'Gratuit'}</div>
-              {s.vues ? <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.3rem' }}>👁 {s.vues} consultations</div> : null}
+            {/* {s.vues ? <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.3rem' }}>👁 {s.vues} consultations</div> : null} */}
             </div>
           ))}
         </div>
