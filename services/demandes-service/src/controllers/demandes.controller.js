@@ -567,12 +567,16 @@ exports.statistiquesDetaillees = async (req, res) => {
 // ── ASSISTANT RAG ─────────────────────────────────────────────
 // Répond à une question citoyen à partir du catalogue officiel (RAG).
 exports.assistant = async (req, res) => {
-  const { question } = req.body;
+  const { question, history } = req.body;
   if (!question || !question.trim()) {
     return res.status(400).json({ success: false, message: 'Question vide' });
   }
   try {
-    const resultat = await ragService.repondre(question.trim());
+    // history : [{ role: 'user'|'bot'|'assistant', text }] — mémoire conversationnelle
+    const hist = Array.isArray(history)
+      ? history.filter((m) => m && typeof m.text === 'string').slice(-10)
+      : [];
+    const resultat = await ragService.repondre(question.trim(), hist);
     return res.json({ success: true, ...resultat });
   } catch (err) {
     console.error('[assistant RAG]', err.message);

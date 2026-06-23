@@ -205,58 +205,67 @@ function genererReponse(question, resultats, corpus = []) {
 // Même principe RAG : les passages RÉCUPÉRÉS deviennent le contexte du LLM.
 // La génération est "augmentée par la récupération" — le modèle ne répond
 // qu'à partir du référentiel officiel, pas de ses connaissances générales.
-async function genererReponseLLM(question, resultats) {
+async function genererReponseLLM(question, resultats, history = []) {
   const contexte = resultats.length
     ? resultats
         .map((r, i) => `[${i + 1}] (${r.chunk.service_libelle} — ${r.chunk.ministere})\n${r.chunk.texte}`)
         .join('\n\n')
     : '(aucun service du catalogue ne correspond à cette question)';
 
+  const dejaEngagee = history.some((m) => (m.role === 'assistant' || m.role === 'bot'));
+
   const systeme =
     "Tu es l'assistant virtuel du Guichet Unique de la République de Guinée. " +
-    "Réponds en français, de façon claire et concise. " +
-    "Si le message est une salutation ou une question générale (bonjour, qui es-tu, " +
-    "merci…), réponds brièvement et chaleureusement, puis invite à poser une question " +
-    "sur les services administratifs (CNI, passeport, acte de naissance, attestation " +
-    "de résidence, permis de conduire). " +
+    "Réponds en français, de façon claire et concise. Tu es en pleine CONVERSATION " +
+    "avec le citoyen : tiens compte des messages précédents (ex. si l'utilisateur " +
+    "répond « oui » à ta proposition, poursuis sur le sujet en cours). " +
+    (dejaEngagee
+      ? "La conversation est déjà engagée : NE recommence PAS par « Bonjour », ne te " +
+        "présente pas de nouveau, va droit au but. "
+      : "C'est le premier message : tu peux saluer brièvement une seule fois. ") +
     "Pour toute question portant sur un service, réponds UNIQUEMENT à partir du " +
     "CONTEXTE officiel fourni ; si l'information ne s'y trouve pas, dis-le honnêtement " +
     "et invite à consulter un agent. N'invente jamais de procédure, de coût ou de délai.";
 
+  // Messages = system + historique récent + contexte récupéré + question courante
+  const messages = [{ role: 'system', content: systeme }];
+  for (const m of history.slice(-8)) {
+    messages.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text });
+  }
+  messages.push({ role: 'user', content: `CONTEXTE OFFICIEL (pour ma question) :\n${contexte}\n\nMA QUESTION : ${question}` });
+
   const { data } = await axios.post(
     GROQ_URL,
-    {
-      model: GROQ_MODEL,
-      temperature: 0.2,
-      max_tokens: 400,
-      messages: [
-        { role: 'system', content: systeme },
-        { role: 'user', content: `CONTEXTE OFFICIEL :\n${contexte}\n\nQUESTION DU CITOYEN : ${question}` },
-      ],
-    },
-    {
-      headers: { Authorization: `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-      timeout: 15000,
-    }
+    { model: GROQ_MODEL, temperature: 0.2, max_tokens: 400, messages },
+    { headers: { Authorization: `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' }, timeout: 15000 }
   );
 
-  const answer  = data.choices?.[0]?.message?.content?.trim();
+  const answer = data.choices?.[0]?.message?.content?.trim();
   if (!answer) throw new Error('Réponse LLM vide');
 
-  const sources = [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))];
+  // Sources : seulement si des passages ont réellement été récupérés
+  const sources = resultats.length
+    ? [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))]
+    : [];
   return { answer, sources, confidence: 'LLM (Groq)', generateur: GROQ_MODEL };
 }
 
 // ── Point d'entrée ────────────────────────────────────────────
-async function repondre(question) {
-  const corpus    = await construireCorpus();
-  const resultats = recuperer(question, corpus, 4);
+async function repondre(question, history = []) {
+  const corpus = await construireCorpus();
+
+  // Récupération CONTEXTUELLE : pour les réponses courtes (« oui », « la CNI »),
+  // on enrichit la requête avec les derniers messages utilisateur pour retrouver
+  // le bon service même si la question seule ne contient pas de mot-clé.
+  const recentUser = history.filter((m) => m.role === 'user').slice(-2).map((m) => m.text).join(' ');
+  const requete    = `${recentUser} ${question}`.trim();
+  const resultats  = recuperer(requete, corpus, 4);
 
   // Avec clé Groq : le LLM gère tout (salutations + questions de service,
   // ancrées dans le contexte récupéré). Repli sur gabarit en cas d'erreur.
   if (GROQ_API_KEY) {
     try {
-      return await genererReponseLLM(question, resultats);
+      return await genererReponseLLM(question, resultats, history);
     } catch (err) {
       console.error('[RAG] Groq indisponible, repli sur gabarit :', err.message);
     }

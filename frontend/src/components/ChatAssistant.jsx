@@ -23,10 +23,12 @@ export default function ChatAssistant() {
     const q = (question ?? input).trim();
     if (!q || loading) return;
     setInput('');
+    // Historique = messages précédents (avant la question courante)
+    const history = messages.map((m) => ({ role: m.role, text: m.text }));
     setMessages((m) => [...m, { role: 'user', text: q }]);
     setLoading(true);
     try {
-      const { ok, data } = await Demandes.assistant(q);
+      const { ok, data } = await Demandes.assistant(q, history);
       if (!ok) throw new Error(data.message || 'Erreur');
       setMessages((m) => [...m, { role: 'bot', text: data.answer, sources: data.sources, confidence: data.confidence }]);
     } catch {
