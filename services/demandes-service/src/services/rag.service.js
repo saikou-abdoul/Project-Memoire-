@@ -1,0 +1,202 @@
+// ══════════════════════════════════════════════════════════════
+// ASSISTANT RAG — Retrieval-Augmented Generation
+// Récupère les passages pertinents du catalogue de services (corpus
+// officiel) puis génère une réponse ancrée et sourcée.
+//
+// Pipeline RAG :
+//   1. INDEXATION  : le catalogue est découpé en "chunks" (passages)
+//   2. RÉCUPÉRATION : scoring lexical question ↔ chunks (TF + champs pondérés)
+//   3. GÉNÉRATION  : réponse composée à partir des passages récupérés,
+//                    avec citation de la source (service + ministère)
+//
+// Conçu pour fonctionner sans LLM externe (démontrable hors-ligne). La
+// fonction genererReponse() peut être remplacée par un appel LLM en passant
+// les `chunks` récupérés comme contexte (vrai RAG génératif).
+// ══════════════════════════════════════════════════════════════
+const db = require('../config/database');
+
+// ── Outils linguistiques (français) ───────────────────────────
+const STOPWORDS = new Set([
+  'le','la','les','un','une','des','de','du','d','l','et','ou','a','à','au','aux',
+  'en','dans','pour','par','sur','avec','sans','est','sont','ce','cet','cette','ces',
+  'je','tu','il','elle','on','nous','vous','ils','mon','ma','mes','votre','vos',
+  'que','qui','quoi','quel','quelle','quels','quelles','comment','combien','quand','où',
+  'faut','dois','doit','puis','peux','peut','avoir','être','faire','obtenir','besoin',
+  'mon','se','sa','son','ses','y','ne','pas','plus','moins','très','si','comme','aussi',
+]);
+
+function normaliser(texte) {
+  return (texte || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '') // retire les accents
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 1 && !STOPWORDS.has(t));
+}
+
+// Synonymes / acronymes par service — améliorent la récupération
+// (ex. « CNI » n'apparaît pas dans le libellé « Carte Nationale d'Identité »)
+const SYNONYMES = {
+  CNI:             'cni carte identite piece identite carte nationale',
+  PASSEPORT:       'passeport voyage international titre voyage',
+  ACTE_NAISSANCE:  'acte naissance certificat naissance extrait naissance etat civil',
+  ATTESTATION_RES: 'attestation residence domicile justificatif domicile certificat residence',
+  PERMIS_CONDUIRE: 'permis conduire conduite voiture moto vehicule',
+};
+
+// ── 1. INDEXATION : construit les chunks depuis le catalogue ───
+async function construireCorpus() {
+  const { rows } = await db.query(
+    `SELECT code, libelle, ministere, description, description_longue,
+            documents_requis, prerequis, etapes, faq, cout, validite, delai_traitement
+     FROM types_services WHERE actif = true`
+  );
+
+  const chunks = [];
+  for (const s of rows) {
+    // "sujet" = ce qui désigne le service lui-même (libellé + code + synonymes).
+    // Un terme qui matche ici est un signal fort que le service EST le sujet,
+    // bien plus fiable que le même terme apparaissant dans une liste de documents.
+    const sujet = new Set(normaliser(`${s.libelle} ${s.code} ${SYNONYMES[s.code] || ''}`));
+    const base = { service_code: s.code, service_libelle: s.libelle, ministere: s.ministere, sujet };
+
+    // Chunk description générale (enrichi du code + synonymes pour la récupération)
+    chunks.push({
+      ...base, type: 'description',
+      texte: `${s.libelle}. ${SYNONYMES[s.code] || ''} ${s.description_longue || s.description || ''} Ministère : ${s.ministere}.`,
+    });
+
+    // Chunk infos pratiques (coût, délai, validité)
+    chunks.push({
+      ...base, type: 'infos',
+      texte: `${s.libelle} coût ${s.cout || 'gratuit'} délai ${s.delai_traitement} jours validité ${s.validite || 'non précisée'}`,
+    });
+
+    // Chunk documents requis
+    const docs = [...(s.documents_requis || []), ...(s.prerequis || [])];
+    if (docs.length) {
+      chunks.push({ ...base, type: 'documents', liste: docs,
+        texte: `Documents requis pour ${s.libelle} : ${docs.join(', ')}` });
+    }
+
+    // Chunk étapes
+    if ((s.etapes || []).length) {
+      chunks.push({ ...base, type: 'etapes', liste: s.etapes,
+        texte: `Étapes pour ${s.libelle} : ${s.etapes.map((e) => `${e.titre} ${e.description}`).join('. ')}` });
+    }
+
+    // Un chunk par question/réponse de la FAQ (granularité fine)
+    for (const f of s.faq || []) {
+      chunks.push({ ...base, type: 'faq', question: f.question, reponse: f.reponse,
+        texte: `${f.question} ${f.reponse}` });
+    }
+  }
+  return chunks;
+}
+
+// ── 2. RÉCUPÉRATION : score lexical question ↔ chunk ──────────
+function scorer(tokensQuestion, chunk) {
+  const tokensChunk = normaliser(chunk.texte);
+  if (!tokensChunk.length) return 0;
+
+  const tf = {};
+  for (const t of tokensChunk) tf[t] = (tf[t] || 0) + 1;
+
+  let score = 0;
+  for (const q of tokensQuestion) {
+    if (tf[q]) score += 1 + Math.log(1 + tf[q]); // présence + fréquence atténuée
+  }
+  // Bonus FORT si le terme désigne le sujet du service (libellé/code/synonyme)
+  // → évite qu'un mot présent dans la liste de documents d'un AUTRE service gagne
+  if (chunk.sujet) {
+    for (const q of tokensQuestion) if (chunk.sujet.has(q)) score += 3;
+  }
+
+  // Légère préférence aux FAQ (réponses directes)
+  if (chunk.type === 'faq') score *= 1.1;
+
+  return score;
+}
+
+function recuperer(question, corpus, k = 4) {
+  const tokens = normaliser(question);
+  if (!tokens.length) return [];
+  return corpus
+    .map((c) => ({ chunk: c, score: scorer(tokens, c) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, k);
+}
+
+// ── 3. GÉNÉRATION : réponse ancrée à partir des passages ──────
+function detecterIntention(question) {
+  // Détection sur la question brute (accents retirés) — SANS retrait des mots
+  // vides, car « comment », « combien »… portent justement l'intention.
+  const q = (question || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/document|piece|fournir|joindre|apporter|dossier/.test(q))      return 'documents';
+  if (/cout|prix|gratuit|payer|tarif|montant|cher/.test(q))          return 'cout';
+  if (/delai|temps|duree|combien de temps|combien de jour|long/.test(q)) return 'delai';
+  if (/etape|procedure|demarche|comment|obtenir|deroule|faire|proceder/.test(q)) return 'etapes';
+  return 'general';
+}
+
+function genererReponse(question, resultats, corpus = []) {
+  if (!resultats.length) {
+    return {
+      answer: "Je n'ai pas trouvé d'information correspondant à votre question dans le catalogue officiel des services. Reformulez votre question ou consultez la liste des services (CNI, passeport, acte de naissance, attestation de résidence, permis de conduire).",
+      sources: [],
+      confidence: 'aucune',
+    };
+  }
+
+  // Service dominant = celui qui cumule le plus de score parmi les top chunks
+  const parService = {};
+  for (const { chunk, score } of resultats) {
+    parService[chunk.service_code] ??= { score: 0, chunks: [], meta: chunk };
+    parService[chunk.service_code].score += score;
+    parService[chunk.service_code].chunks.push(chunk);
+  }
+  const dominant = Object.values(parService).sort((a, b) => b.score - a.score)[0];
+  const { service_libelle, ministere } = dominant.meta;
+  const intention = detecterIntention(question);
+
+  // Génération : l'intention explicite prime ; sinon réponse FAQ directe ; sinon synthèse
+  const meilleur = resultats[0].chunk;
+  // Tous les passages du service dominant (pas seulement ceux récupérés)
+  const serviceChunks = corpus.filter((c) => c.service_code === dominant.meta.service_code);
+  const get = (type) => serviceChunks.find((c) => c.type === type);
+  let answer;
+
+  if (intention === 'documents' && get('documents')) {
+    answer = `Pour « ${service_libelle} », les documents requis sont :\n` +
+             get('documents').liste.map((d) => `• ${d}`).join('\n');
+  } else if (intention === 'etapes' && get('etapes')) {
+    answer = `Voici les étapes pour « ${service_libelle} » :\n` +
+             get('etapes').liste.map((e, i) => `${i + 1}. ${e.titre} — ${e.description}`).join('\n');
+  } else if ((intention === 'cout' || intention === 'delai') && get('infos')) {
+    answer = `Pour « ${service_libelle} » : ${get('infos').texte.replace(service_libelle, '').trim()}.`;
+  } else if (meilleur.type === 'faq' && meilleur.service_code === dominant.meta.service_code) {
+    // Pas d'intention structurée → la FAQ la plus pertinente répond directement
+    answer = `${meilleur.reponse}`;
+  } else {
+    const desc = get('description');
+    answer = desc ? desc.texte : meilleur.texte;
+    const docs = get('documents');
+    if (docs) answer += `\n\nDocuments requis : ${docs.liste.join(', ')}.`;
+  }
+
+  // Sources citées (services référencés dans les top chunks)
+  const sources = [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))];
+  const confidence = resultats[0].score >= 3 ? 'élevée' : resultats[0].score >= 1.5 ? 'moyenne' : 'faible';
+
+  return { answer, sources, confidence, service_code: dominant.meta.service_code };
+}
+
+// ── Point d'entrée ────────────────────────────────────────────
+async function repondre(question) {
+  const corpus    = await construireCorpus();
+  const resultats = recuperer(question, corpus, 4);
+  return genererReponse(question, resultats, corpus);
+}
+
+module.exports = { repondre, construireCorpus, recuperer, normaliser };

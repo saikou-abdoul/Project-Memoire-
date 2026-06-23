@@ -51,3 +51,60 @@
 
 /* Le style du scanner d'empreinte (.fp-scanner, .fp-hint, .scan-line,
    .fingerprint-wrapper) est défini dans style.css (section BIOMÉTRIE). */
+
+/* ── Assistant RAG flottant ─────────────────────────────────── */
+.chat-fab {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 4000;
+  width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+  background: linear-gradient(135deg, #1F4E79, #2E74B5); color: #fff;
+  font-size: 1.5rem; box-shadow: 0 6px 20px rgba(31, 78, 121, 0.4);
+  transition: transform 0.15s;
+}
+.chat-fab:hover { transform: scale(1.08); }
+
+.chat-window {
+  position: fixed; bottom: 5.5rem; right: 1.5rem; z-index: 4000;
+  width: 370px; max-width: calc(100vw - 2rem); height: 520px; max-height: calc(100vh - 8rem);
+  background: var(--card); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column;
+  border: 1px solid var(--border);
+}
+.chat-header {
+  background: linear-gradient(135deg, #0D2137, #1F4E79); color: #fff;
+  padding: 0.9rem 1rem; display: flex; justify-content: space-between; align-items: center;
+}
+.chat-title { font-weight: 700; font-size: 0.92rem; }
+.chat-sub   { font-size: 0.68rem; opacity: 0.7; margin-top: 0.1rem; }
+.chat-close { background: none; border: none; color: #fff; font-size: 1.1rem; cursor: pointer; opacity: 0.8; }
+
+.chat-body { flex: 1; overflow-y: auto; padding: 1rem; background: #F7F9FC; display: flex; flex-direction: column; gap: 0.6rem; }
+.chat-msg { display: flex; }
+.chat-msg.user { justify-content: flex-end; }
+.chat-bubble {
+  max-width: 85%; padding: 0.6rem 0.85rem; border-radius: 12px;
+  font-size: 0.85rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+}
+.chat-msg.bot  .chat-bubble { background: #fff; border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+.chat-msg.user .chat-bubble { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+.chat-sources { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed var(--border); font-size: 0.7rem; color: var(--muted); }
+.chat-typing { letter-spacing: 2px; animation: chat-blink 1.2s infinite; color: var(--muted); }
+@keyframes chat-blink { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+.chat-suggestions { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.3rem; }
+.chat-suggestion {
+  text-align: left; background: #EEF4FB; border: 1px solid #BDDBF5; color: var(--primary);
+  border-radius: 16px; padding: 0.45rem 0.8rem; font-size: 0.8rem; cursor: pointer; transition: background 0.15s;
+}
+.chat-suggestion:hover { background: #DCEBFA; }
+
+.chat-input-row { display: flex; gap: 0.5rem; padding: 0.7rem; border-top: 1px solid var(--border); background: var(--card); }
+.chat-input {
+  flex: 1; border: 1.5px solid var(--border); border-radius: 20px; padding: 0.55rem 0.9rem;
+  font-size: 0.85rem; outline: none;
+}
+.chat-input:focus { border-color: var(--primary-light); }
+.chat-send {
+  width: 40px; border: none; border-radius: 50%; background: var(--primary); color: #fff;
+  font-size: 1rem; cursor: pointer; flex-shrink: 0;
+}
+.chat-send:disabled { opacity: 0.5; cursor: default; }

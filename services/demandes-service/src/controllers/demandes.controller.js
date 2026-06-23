@@ -2,6 +2,7 @@ const { v4: uuidv4 }              = require('uuid');
 const axios                        = require('axios');
 const db                           = require('../config/database');
 const { genererDocumentOfficiel }  = require('../services/pdf.service');
+const ragService                   = require('../services/rag.service');
 
 function generateNumeroSuivi() {
   const now    = Date.now().toString(36).toUpperCase();
@@ -560,6 +561,22 @@ exports.statistiquesDetaillees = async (req, res) => {
   } catch (err) {
     console.error('[statistiquesDetaillees]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── ASSISTANT RAG ─────────────────────────────────────────────
+// Répond à une question citoyen à partir du catalogue officiel (RAG).
+exports.assistant = async (req, res) => {
+  const { question } = req.body;
+  if (!question || !question.trim()) {
+    return res.status(400).json({ success: false, message: 'Question vide' });
+  }
+  try {
+    const resultat = await ragService.repondre(question.trim());
+    return res.json({ success: true, ...resultat });
+  } catch (err) {
+    console.error('[assistant RAG]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur de l\'assistant' });
   }
 };
 

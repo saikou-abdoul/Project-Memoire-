@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useAuth } from './context/AuthContext';
 import { CitoyenProvider } from './context/CitoyenContext';
 import Navbar from './components/Navbar';
+import ChatAssistant from './components/ChatAssistant';
 
 import AuthPage from './pages/AuthPage';
 import CitoyenPage from './pages/citoyen/CitoyenPage';
@@ -64,6 +65,9 @@ export default function App() {
 
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>
+
+      {/* Assistant RAG flottant — visible pour les citoyens connectés */}
+      {token && role === 'CITOYEN' && <ChatAssistant />}
     </>
   );
 }

@@ -14,6 +14,9 @@ router.get('/health', controller.health);
 // Vérification d'un document via QR Code scanné
 router.get('/verifier/:numero_suivi', controller.verifierDocument);
 
+// Assistant RAG — répond aux questions à partir du catalogue officiel
+router.post('/assistant', controller.assistant);
+
 // Catalogue public
 router.get('/catalogue', controller.getCatalogue);
 router.get('/catalogue/:code', controller.getServiceDetail);
