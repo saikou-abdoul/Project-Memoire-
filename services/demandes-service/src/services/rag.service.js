@@ -206,16 +206,31 @@ function genererReponse(question, resultats, corpus = []) {
 // La génération est "augmentée par la récupération" — le modèle ne répond
 // qu'à partir du référentiel officiel, pas de ses connaissances générales.
 async function genererReponseLLM(question, resultats, history = []) {
-  const contexte = resultats.length
+  let contexte = resultats.length
     ? resultats
         .map((r, i) => `[${i + 1}] (${r.chunk.service_libelle} — ${r.chunk.ministere})\n${r.chunk.texte}`)
         .join('\n\n')
     : '(aucun service du catalogue ne correspond à cette question)';
 
+  // Parcours NUMÉRIQUE sur la plateforme pour le service principal trouvé.
+  // L'objectif du Guichet Unique est la dématérialisation : on guide d'abord
+  // l'usager à faire sa demande EN LIGNE, pas à se déplacer.
+  if (resultats.length) {
+    const svc = resultats[0].chunk.service_libelle;
+    contexte +=
+      `\n\nPARCOURS SUR LA PLATEFORME (Guichet Unique numérique) pour « ${svc} » :\n` +
+      `1. Ouvrir l'onglet « Services » de la plateforme.\n` +
+      `2. Sélectionner « ${svc} », puis cliquer sur « Faire une demande ».\n` +
+      `3. Remplir le formulaire en ligne et téléverser les pièces justificatives demandées.\n` +
+      `4. Confirmer le partage des données (consentement), puis soumettre.\n` +
+      `5. Suivre l'avancement dans « Mes demandes » et télécharger le document une fois validé.`;
+  }
+
   const dejaEngagee = history.some((m) => (m.role === 'assistant' || m.role === 'bot'));
 
   const systeme =
-    "Tu es l'assistant virtuel du Guichet Unique de la République de Guinée. " +
+    "Tu es l'assistant virtuel du Guichet Unique NUMÉRIQUE de la République de Guinée — " +
+    "une plateforme en ligne où les citoyens font leurs démarches à distance. " +
     "Réponds en français, de façon claire et concise. Tu es en pleine CONVERSATION " +
     "avec le citoyen : tiens compte des messages précédents (ex. si l'utilisateur " +
     "répond « oui » à ta proposition, poursuis sur le sujet en cours). " +
@@ -223,6 +238,12 @@ async function genererReponseLLM(question, resultats, history = []) {
       ? "La conversation est déjà engagée : NE recommence PAS par « Bonjour », ne te " +
         "présente pas de nouveau, va droit au but. "
       : "C'est le premier message : tu peux saluer brièvement une seule fois. ") +
+    "IMPORTANT : guide TOUJOURS l'usager à effectuer sa démarche EN LIGNE sur la " +
+    "plateforme en suivant le « PARCOURS SUR LA PLATEFORME » fourni dans le contexte " +
+    "(onglet Services → Faire une demande → soumettre les pièces en ligne → suivre dans " +
+    "Mes demandes). Ne mentionne un déplacement physique QUE s'il est réellement " +
+    "indispensable (ex. prise d'empreintes biométriques pour la CNI ou le passeport) ; " +
+    "dans ce cas, précise que la pré-demande se fait d'abord en ligne. " +
     "Pour toute question portant sur un service, réponds UNIQUEMENT à partir du " +
     "CONTEXTE officiel fourni ; si l'information ne s'y trouve pas, dis-le honnêtement " +
     "et invite à consulter un agent. N'invente jamais de procédure, de coût ou de délai.";
