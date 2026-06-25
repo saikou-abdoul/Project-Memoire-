@@ -66,8 +66,9 @@ export default function App() {
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>
 
-      {/* Assistant RAG flottant — visible pour les citoyens connectés */}
-      {token && role === 'CITOYEN' && <ChatAssistant />}
+      {/* Assistant RAG flottant — visible pour tout utilisateur connecté
+          (citoyens ET agents/admins, qui renseignent les usagers) */}
+      {token && <ChatAssistant />}
     </>
   );
 }
