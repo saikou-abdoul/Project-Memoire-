@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/helpers';
 import Badge from '../../components/Badge';
 import Modal from '../../components/Modal';
+import Icon from '../../components/Icon';
 import DemandeDetailModal from './DemandeDetailModal';
 
 export default function AgentPage() {
@@ -61,14 +62,14 @@ export default function AgentPage() {
                 Bonjour, {user ? `${user.prenom || ''} ${user.nom || user.email || ''}`.trim() : 'Agent'}
                 <span style={{ fontSize: '0.72rem', background: 'var(--primary-light)', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: 4, marginLeft: '0.5rem', verticalAlign: 'middle' }}>{role}</span>
               </h2>
-              {user?.ministere && <p style={{ color: 'var(--muted)', fontSize: '0.88rem' }}>🏛 {user.ministere}</p>}
+              {user?.ministere && <p style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--muted)', fontSize: '0.88rem' }}><Icon name="landmark" size={15} /> {user.ministere}</p>}
             </div>
-            <button className="btn btn-outline btn-sm" onClick={refresh}>🔄 Actualiser</button>
+            <button className="btn btn-outline btn-sm" onClick={refresh}><Icon name="refresh" size={15} /> Actualiser</button>
             {role === 'ADMIN' && (
               <>
-                <button className="btn btn-primary btn-sm" onClick={() => navigate('/admin/agents')}>👥 Gérer les agents</button>
+                <button className="btn btn-primary btn-sm" onClick={() => navigate('/admin/agents')}><Icon name="users" size={15} /> Gérer les agents</button>
                 <button className="btn btn-outline btn-sm" onClick={() => navigate('/admin/preinscriptions')}>
-                  ✨ Pré-inscriptions {badgePreinsc > 0 && <span style={{ background: 'var(--danger)', color: '#fff', borderRadius: 10, padding: '0.1rem 0.4rem', fontSize: '0.7rem', marginLeft: '0.3rem' }}>{badgePreinsc}</span>}
+                  <Icon name="sparkles" size={15} /> Pré-inscriptions {badgePreinsc > 0 && <span style={{ background: 'var(--danger)', color: '#fff', borderRadius: 10, padding: '0.1rem 0.4rem', fontSize: '0.7rem', marginLeft: '0.3rem' }}>{badgePreinsc}</span>}
                 </button>
               </>
             )}
@@ -80,19 +81,19 @@ export default function AgentPage() {
           <div className="kpi-card total">
             <div className="kpi-value">{g.total ?? '—'}</div>
             <div className="kpi-label">Total demandes</div>
-            {g.delai_moyen_heures && <div className="kpi-delai">⏱ Délai moyen : {g.delai_moyen_heures}h</div>}
-            <div className="kpi-icon">📋</div>
+            {g.delai_moyen_heures && <div className="kpi-delai">Délai moyen : {g.delai_moyen_heures}h</div>}
+            <div className="kpi-icon"><Icon name="clipboard" size={24} /></div>
           </div>
-          <div className="kpi-card attente"><div className="kpi-value">{g.en_attente ?? '—'}</div><div className="kpi-label">En attente</div><div className="kpi-icon">⏳</div></div>
-          <div className="kpi-card cours"><div className="kpi-value">{g.en_cours ?? '—'}</div><div className="kpi-label">En cours</div><div className="kpi-icon">🔄</div></div>
-          <div className="kpi-card valide"><div className="kpi-value">{g.valide ?? '—'}</div><div className="kpi-label">Validées</div><div className="kpi-icon">✅</div></div>
-          <div className="kpi-card rejete"><div className="kpi-value">{g.rejete ?? '—'}</div><div className="kpi-label">Rejetées</div><div className="kpi-icon">❌</div></div>
+          <div className="kpi-card attente"><div className="kpi-value">{g.en_attente ?? '—'}</div><div className="kpi-label">En attente</div><div className="kpi-icon"><Icon name="history" size={24} /></div></div>
+          <div className="kpi-card cours"><div className="kpi-value">{g.en_cours ?? '—'}</div><div className="kpi-label">En cours</div><div className="kpi-icon"><Icon name="refresh" size={24} /></div></div>
+          <div className="kpi-card valide"><div className="kpi-value">{g.valide ?? '—'}</div><div className="kpi-label">Validées</div><div className="kpi-icon"><Icon name="check" size={24} /></div></div>
+          <div className="kpi-card rejete"><div className="kpi-value">{g.rejete ?? '—'}</div><div className="kpi-label">Rejetées</div><div className="kpi-icon"><Icon name="x" size={24} /></div></div>
         </div>
 
         {/* Graphiques */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
           <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-title">📊 Par service</div>
+            <div className="card-title"><Icon name="barChart" size={18} /> Par service</div>
             <div className="service-bars">
               {stats?.parService?.length ? stats.parService.map((s, i) => {
                 const pct = Math.round((parseInt(s.total) / total) * 100);
@@ -108,7 +109,7 @@ export default function AgentPage() {
           </div>
 
           <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-title">📅 Soumissions — 7 derniers jours</div>
+            <div className="card-title"><Icon name="calendar" size={18} /> Soumissions — 7 derniers jours</div>
             <div className="chart-7j">
               {stats?.parJour?.length ? (() => {
                 const maxVal = Math.max(...stats.parJour.map((j) => parseInt(j.total)), 1);
@@ -131,7 +132,7 @@ export default function AgentPage() {
         {/* Tableau des demandes */}
         <div className="card">
           <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            📥 Demandes
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}><Icon name="inbox" size={18} /> Demandes</span>
             <select value={filtre} onChange={(e) => onFiltre(e.target.value)}
               style={{ padding: '0.4rem 0.7rem', border: '1.5px solid var(--border)', borderRadius: 6, fontSize: '0.82rem' }}>
               <option value="">Toutes</option>
@@ -147,7 +148,7 @@ export default function AgentPage() {
               <tbody>
                 {demandes.length === 0 ? (
                   <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--muted)', padding: '2.5rem' }}>
-                    <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>📭</div>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--border)' }}><Icon name="inbox" size={32} /></div>
                     Aucune demande{filtre ? ' avec ce statut' : ''}
                   </td></tr>
                 ) : demandes.map((d) => {
@@ -166,12 +167,12 @@ export default function AgentPage() {
                       <td onClick={(e) => e.stopPropagation()}>
                         {traitable ? (
                           <div style={{ display: 'flex', gap: '0.4rem' }}>
-                            <button className="btn btn-success btn-sm" onClick={() => setValidId(d.id)}>✅</button>
-                            <button className="btn btn-danger btn-sm" onClick={() => setRejetId(d.id)}>❌</button>
-                            <button className="btn btn-outline btn-sm" onClick={() => setDetailId(d.id)}>👁</button>
+                            <button className="btn btn-success btn-sm" title="Valider" onClick={() => setValidId(d.id)}><Icon name="check" size={15} /></button>
+                            <button className="btn btn-danger btn-sm" title="Rejeter" onClick={() => setRejetId(d.id)}><Icon name="x" size={15} /></button>
+                            <button className="btn btn-outline btn-sm" title="Voir" onClick={() => setDetailId(d.id)}><Icon name="eye" size={15} /></button>
                           </div>
                         ) : (
-                          <button className="btn btn-outline btn-sm" onClick={() => setDetailId(d.id)}>👁 Voir</button>
+                          <button className="btn btn-outline btn-sm" onClick={() => setDetailId(d.id)}><Icon name="eye" size={15} /> Voir</button>
                         )}
                       </td>
                     </tr>

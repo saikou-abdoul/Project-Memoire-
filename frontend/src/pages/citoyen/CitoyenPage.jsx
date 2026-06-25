@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useCitoyen } from '../../context/CitoyenContext';
 import { useToast } from '../../context/ToastContext';
 import { Demandes } from '../../api';
-import { formatDate, formatUin, serviceIcon } from '../../utils/helpers';
+import { formatDate, formatUin } from '../../utils/helpers';
 import Badge from '../../components/Badge';
+import Icon, { ServiceIcon } from '../../components/Icon';
 import WalletPanel from './WalletPanel';
 
 export default function CitoyenPage() {
@@ -13,9 +14,9 @@ export default function CitoyenPage() {
   const p = wallet?.profil || {};
 
   const topTabs = [
-    ['identite', '🪪 Mon Identité'],
-    ['demandes', '📋 Mes Demandes'],
-    ['services', '🗂 Services'],
+    ['identite', 'idCard',    'Mon Identité'],
+    ['demandes', 'clipboard', 'Mes Demandes'],
+    ['services', 'folder',    'Services'],
   ];
 
   return (
@@ -23,16 +24,17 @@ export default function CitoyenPage() {
       <div className="container">
         {/* Onglets principaux */}
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '2px solid var(--border)' }}>
-          {topTabs.map(([id, label]) => {
+          {topTabs.map(([id, icon, label]) => {
             const active = tab === id;
             return (
               <button key={id} onClick={() => setTab(id)} style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
                 padding: '0.6rem 1.2rem', border: 'none', background: 'none',
                 fontWeight: active ? 700 : 600, fontSize: '0.88rem', cursor: 'pointer',
                 color: active ? 'var(--primary)' : 'var(--muted)',
                 borderBottom: active ? '3px solid var(--primary)' : '3px solid transparent',
                 marginBottom: '-2px',
-              }}>{label}</button>
+              }}><Icon name={icon} size={17} /> {label}</button>
             );
           })}
         </div>
@@ -66,7 +68,7 @@ function IdCard({ p }) {
       </div>
 
       <div className="id-card-body">
-        <div className="id-avatar">👤</div>
+        <div className="id-avatar"><Icon name="user" size={30} /></div>
         <div className="id-info">
           <div className="id-nom">{p.nom || '—'}</div>
           <div className="id-prenom">{p.prenom || '—'}</div>
@@ -89,7 +91,7 @@ function IdCard({ p }) {
           <div className="id-uin-value">{formatUin(p.uin)}</div>
         </div>
         <div className="id-verified-seal">
-          <div className="id-seal-icon">🛡️</div>
+          <div className="id-seal-icon"><Icon name="shield" size={26} /></div>
           <div className="id-seal-text">Identité<br />certifiée</div>
         </div>
       </div>
@@ -131,14 +133,14 @@ function DemandesTab() {
   return (
     <div className="citoyen-tab">
       <div className="card" style={{ marginBottom: '1rem' }}>
-        <div className="card-title">📋 Mes demandes</div>
+        <div className="card-title"><Icon name="clipboard" size={18} /> Mes demandes</div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>N° Suivi</th><th>Service</th><th>Statut</th><th>Soumis le</th><th>Traité le</th><th>Document</th></tr></thead>
             <tbody>
               {demandes.length === 0 ? (
                 <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--muted)', padding: '2.5rem' }}>
-                  <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>📭</div>
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--border)' }}><Icon name="inbox" size={32} /></div>
                   Aucune demande pour le moment.<br />
                   <span style={{ fontSize: '0.82rem' }}>Consultez le catalogue de services pour commencer.</span>
                 </td></tr>
@@ -152,14 +154,14 @@ function DemandesTab() {
                   <td>
                     {d.statut === 'VALIDE' && d.document_final && (
                       <button className="btn btn-success btn-sm" disabled={dlId === d.id} onClick={() => telecharger(d)}>
-                        {dlId === d.id ? '⏳ …' : '📥 Télécharger'}
+                        {dlId === d.id ? '…' : <><Icon name="download" size={15} /> Télécharger</>}
                       </button>
                     )}
                     {d.statut === 'VALIDE' && !d.document_final && (
-                      <span style={{ fontSize: '0.78rem', color: 'var(--success)', fontWeight: 600 }}>🏢 Retrait au guichet</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', color: 'var(--success)', fontWeight: 600 }}><Icon name="building" size={15} /> Retrait au guichet</span>
                     )}
                     {d.statut === 'REJETE' && (
-                      <button className="btn btn-outline btn-sm" onClick={() => navigate(`/citoyen/service/${d.service_code || ''}`)}>🔄 Nouvelle demande</button>
+                      <button className="btn btn-outline btn-sm" onClick={() => navigate(`/citoyen/service/${d.service_code || ''}`)}><Icon name="refresh" size={15} /> Nouvelle demande</button>
                     )}
                     {d.statut !== 'VALIDE' && d.statut !== 'REJETE' && '—'}
                   </td>
@@ -181,16 +183,16 @@ function ServicesTab() {
   return (
     <div className="citoyen-tab">
       <div className="card">
-        <div className="card-title">🗂 Choisissez un service administratif</div>
+        <div className="card-title"><Icon name="folder" size={18} /> Choisissez un service administratif</div>
         <div className="services-grid">
           {catalogue.length === 0 ? (
             <p style={{ color: 'var(--muted)' }}>Chargement du catalogue…</p>
           ) : catalogue.map((s) => (
             <div className="service-card" key={s.code} onClick={() => navigate(`/citoyen/service/${s.code}`)}>
-              <div className="service-icon">{serviceIcon(s.code)}</div>
+              <div className="service-icon" style={{ color: 'var(--primary)' }}><ServiceIcon code={s.code} /></div>
               <div className="service-name">{s.libelle}</div>
               <div className="service-ministry">{s.ministere}</div>
-              <div className="service-delay">⏱ Délai : {s.delai_traitement} j · {s.cout || 'Gratuit'}</div>
+              <div className="service-delay">Délai : {s.delai_traitement} j · {s.cout || 'Gratuit'}</div>
             {/* {s.vues ? <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.3rem' }}>👁 {s.vues} consultations</div> : null} */}
             </div>
           ))}

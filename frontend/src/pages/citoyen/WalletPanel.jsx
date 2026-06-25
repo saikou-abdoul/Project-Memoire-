@@ -7,24 +7,26 @@ import {
   VC_META, CHAMPS_META, CHAMPS_MAX_PAR_SERVICE,
 } from '../../data/consent';
 import Modal from '../../components/Modal';
+import Icon from '../../components/Icon';
 
 export default function WalletPanel() {
   const { wallet } = useCitoyen();
   const [tab, setTab] = useState('vc');
 
   const tabs = [
-    ['vc', '🏅 Credentials'],
-    ['profil', '👤 Mon profil'],
-    ['consent', '🔐 Consentements'],
-    ['historique', '📋 Historique'],
+    ['vc', 'award', 'Credentials'],
+    ['profil', 'user', 'Mon profil'],
+    ['consent', 'lock', 'Consentements'],
+    ['historique', 'history', 'Historique'],
   ];
 
   return (
     <>
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
-        {tabs.map(([id, label]) => (
-          <button key={id} className={`wallet-tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
-            {label}
+        {tabs.map(([id, icon, label]) => (
+          <button key={id} className={`wallet-tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Icon name={icon} size={15} /> {label}
           </button>
         ))}
       </div>

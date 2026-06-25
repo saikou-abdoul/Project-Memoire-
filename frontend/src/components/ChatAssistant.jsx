@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Demandes } from '../api';
 import { useAuth } from '../context/AuthContext';
+import Icon from './Icon';
 
 // Suggestions et accueil selon le profil
 const SUGGESTIONS_CITOYEN = [
@@ -52,7 +53,7 @@ export default function ChatAssistant() {
     <>
       {/* Bouton flottant */}
       <button className="chat-fab" onClick={() => setOpen((o) => !o)} title="Assistant Guichet Unique">
-        {open ? '✕' : '💬'}
+        <Icon name={open ? 'x' : 'message'} size={24} />
       </button>
 
       {/* Fenêtre de chat */}
@@ -60,7 +61,7 @@ export default function ChatAssistant() {
         <div className="chat-window">
           <div className="chat-header">
             <div>
-              <div className="chat-title">🤖 Assistant Guichet Unique</div>
+              <div className="chat-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="bot" size={18} /> Assistant Guichet Unique</div>
               <div className="chat-sub">{estAgent ? 'Assistant agent · données en direct' : 'Réponses basées sur le catalogue officiel · RAG'}</div>
             </div>
             <button className="chat-close" onClick={() => setOpen(false)}>✕</button>
@@ -104,7 +105,7 @@ export default function ChatAssistant() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && envoyer()}
             />
-            <button className="chat-send" onClick={() => envoyer()} disabled={loading || !input.trim()}>➤</button>
+            <button className="chat-send" onClick={() => envoyer()} disabled={loading || !input.trim()}><Icon name="send" size={16} /></button>
           </div>
         </div>
       )}

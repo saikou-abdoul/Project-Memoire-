@@ -1,4 +1,5 @@
 import { useAuth } from '../context/AuthContext';
+import Icon from './Icon';
 
 export default function Navbar() {
   const { user, role, logout } = useAuth();
@@ -7,7 +8,7 @@ export default function Navbar() {
 
   return (
     <nav className="navbar">
-      <div className="navbar-brand">🏛 Guichet <span>Unique</span> Guinée</div>
+      <div className="navbar-brand"><Icon name="landmark" size={22} /> Guichet <span>Unique</span> Guinée</div>
       <div className="navbar-links">
         <span style={{ background: 'rgba(255,255,255,0.15)', padding: '0.2rem 0.7rem', borderRadius: 4, fontSize: '0.8rem' }}>
           {roleLabel}

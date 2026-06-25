@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Demandes } from '../../api';
 import { useCitoyen } from '../../context/CitoyenContext';
 import { useToast } from '../../context/ToastContext';
-import { serviceIcon } from '../../utils/helpers';
+import Icon, { ServiceIcon } from '../../components/Icon';
 import DemandeFormModal from './DemandeFormModal';
 
 export default function ServiceDetailPage() {
@@ -43,11 +43,11 @@ export default function ServiceDetailPage() {
     <div id="page-detail" className="page active">
       <div className="detail-header">
         <div className="container">
-          <button className="back-btn" onClick={() => navigate('/citoyen')}>← Retour aux services</button>
+          <button className="back-btn" onClick={() => navigate('/citoyen')} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><Icon name="arrowLeft" size={16} /> Retour aux services</button>
           <div className="detail-title">{s.libelle}</div>
           <div className="detail-meta">
-            <span className="detail-meta-item">🏛 {s.ministere}</span>
-            <span className="detail-meta-item">📎 {s.documents_requis?.length || 0} documents requis</span>
+            <span className="detail-meta-item" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Icon name="landmark" size={14} /> {s.ministere}</span>
+            <span className="detail-meta-item" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Icon name="paperclip" size={14} /> {s.documents_requis?.length || 0} documents requis</span>
             {/*<span className="detail-vues">👁 {s.vues} personnes ont consulté ce service récemment</span>*/}
           </div>
           <div className="detail-tabs">
@@ -72,14 +72,14 @@ export default function ServiceDetailPage() {
                     </div>
                   </div>
                   <div className="notice notice-warning">
-                    <div className="notice-icon">⚠️</div>
+                    <div className="notice-icon"><Icon name="alert" size={20} /></div>
                     <div>
                       <div className="notice-title">Information importante</div>
                       <div className="notice-body">Assurez-vous que tous vos documents sont au format demandé et clairement lisibles pour éviter tout retard.</div>
                     </div>
                   </div>
                   <div className="notice notice-info">
-                    <div className="notice-icon">💡</div>
+                    <div className="notice-icon"><Icon name="lightbulb" size={20} /></div>
                     <div>
                       <div className="notice-title">Conseil utile</div>
                       <div className="notice-body">Suivez l'avancement de votre demande en temps réel grâce aux notifications email et SMS.</div>
@@ -91,7 +91,7 @@ export default function ServiceDetailPage() {
               {tab === 'prerequis' && (
                 <div className="tab-content active">
                   <div className="card">
-                    <div className="card-title">📎 Documents requis</div>
+                    <div className="card-title"><Icon name="paperclip" size={18} /> Documents requis</div>
                     <ul className="prereq-list">
                       {prereq.map((p, i) => (
                         <li className="prereq-item" key={i}><span className="prereq-icon">📄</span><span>{p}</span></li>
@@ -104,7 +104,7 @@ export default function ServiceDetailPage() {
               {tab === 'processus' && (
                 <div className="tab-content active">
                   <div className="card">
-                    <div className="card-title">🔄 Étapes du processus</div>
+                    <div className="card-title"><Icon name="refresh" size={18} /> Étapes du processus</div>
                     <div className="steps">
                       {etapes.map((e, i) => (
                         <div className="step" key={i}>
@@ -120,7 +120,7 @@ export default function ServiceDetailPage() {
               {tab === 'faq' && (
                 <div className="tab-content active">
                   <div className="card">
-                    <div className="card-title">❓ Questions fréquentes</div>
+                    <div className="card-title"><Icon name="message" size={18} /> Questions fréquentes</div>
                     <div className="faq-list">
                       {faq.map((f, i) => (
                         <div className={`faq-item ${openFaq === i ? 'open' : ''}`} key={i}>
@@ -133,7 +133,7 @@ export default function ServiceDetailPage() {
                     </div>
                   </div>
                   <div className="notice notice-info">
-                    <div className="notice-icon">📞</div>
+                    <div className="notice-icon"><Icon name="phone" size={20} /></div>
                     <div>
                       <div className="notice-title">Besoin d'aide ?</div>
                       <div className="notice-body">Contactez notre centre de support au <strong>+224 622 000 000</strong> du lundi au vendredi de 8h à 17h.</div>
@@ -145,11 +145,11 @@ export default function ServiceDetailPage() {
               {tab === 'lies' && (
                 <div className="tab-content active">
                   <div className="card">
-                    <div className="card-title">🔗 Services administratifs connexes</div>
+                    <div className="card-title"><Icon name="link" size={18} /> Services administratifs connexes</div>
                     <div className="related-grid">
                       {lies.length ? lies.map((l) => (
                         <div className="related-card" key={l.code} onClick={() => navigate(`/citoyen/service/${l.code}`)}>
-                          <div className="related-icon">{serviceIcon(l.code)}</div>
+                          <div className="related-icon" style={{ color: 'var(--primary)' }}><ServiceIcon code={l.code} size={20} /></div>
                           <div className="related-name">{l.libelle}</div>
                           <div className="related-min">{l.ministere}</div>
                         </div>
