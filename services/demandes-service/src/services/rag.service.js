@@ -205,17 +205,57 @@ function genererReponse(question, resultats, corpus = []) {
 // Même principe RAG : les passages RÉCUPÉRÉS deviennent le contexte du LLM.
 // La génération est "augmentée par la récupération" — le modèle ne répond
 // qu'à partir du référentiel officiel, pas de ses connaissances générales.
-async function genererReponseLLM(question, resultats, history = []) {
+// Guide opérationnel destiné aux AGENTS (ancré dans l'application réelle)
+const GUIDE_AGENT =
+  "GUIDE AGENT — opérations sur la plateforme :\n" +
+  "• Traiter une demande : dans le tableau « Demandes », bouton ✅ pour valider, " +
+  "❌ pour rejeter (motif obligatoire), 👁 pour ouvrir le détail (pièces jointes, " +
+  "formulaire rempli, historique des actions).\n" +
+  "• Valider avec document : joindre le PDF officiel signé rend le document " +
+  "téléchargeable par le citoyen ; sans PDF, le citoyen est invité au retrait au guichet.\n" +
+  "• Filtrer les demandes par statut (En attente, En cours, Validées, Rejetées) " +
+  "via le menu déroulant.\n" +
+  "• Pré-inscriptions (ADMIN) : bouton « Pré-inscriptions » → valider assigne " +
+  "automatiquement un UIN au citoyen (à lui communiquer par SMS), ou rejeter avec motif.\n" +
+  "• Gestion des agents (ADMIN) : créer un compte (génère un mot de passe temporaire), " +
+  "activer/désactiver un agent, réinitialiser son mot de passe.\n" +
+  "• Tableau de bord : KPIs (total, en attente, en cours, validées, rejetées), " +
+  "répartition par service, soumissions des 7 derniers jours.";
+
+// Statistiques EN DIRECT du registre (pour les questions chiffrées des agents)
+async function statsEnDirect() {
+  const { rows: [r] } = await db.query(`
+    SELECT
+      (SELECT COUNT(*) FROM citoyens)                                  AS citoyens,
+      (SELECT COUNT(*) FROM demandes)                                  AS demandes,
+      (SELECT COUNT(*) FROM demandes WHERE statut = 'EN_ATTENTE')      AS en_attente,
+      (SELECT COUNT(*) FROM demandes WHERE statut = 'EN_COURS')        AS en_cours,
+      (SELECT COUNT(*) FROM demandes WHERE statut = 'VALIDE')          AS valides,
+      (SELECT COUNT(*) FROM demandes WHERE statut = 'REJETE')          AS rejetes,
+      (SELECT COUNT(*) FROM pre_inscriptions WHERE statut='EN_ATTENTE') AS preinsc_attente
+  `);
+  return `STATISTIQUES EN DIRECT du registre :\n` +
+    `Citoyens enregistrés : ${r.citoyens}\n` +
+    `Demandes : ${r.demandes} (en attente ${r.en_attente}, en cours ${r.en_cours}, ` +
+    `validées ${r.valides}, rejetées ${r.rejetes})\n` +
+    `Pré-inscriptions en attente : ${r.preinsc_attente}`;
+}
+
+async function genererReponseLLM(question, resultats, history = [], role = 'CITOYEN') {
+  const estAgent = role === 'AGENT' || role === 'ADMIN';
+
   let contexte = resultats.length
     ? resultats
         .map((r, i) => `[${i + 1}] (${r.chunk.service_libelle} — ${r.chunk.ministere})\n${r.chunk.texte}`)
         .join('\n\n')
     : '(aucun service du catalogue ne correspond à cette question)';
 
-  // Parcours NUMÉRIQUE sur la plateforme pour le service principal trouvé.
-  // L'objectif du Guichet Unique est la dématérialisation : on guide d'abord
-  // l'usager à faire sa demande EN LIGNE, pas à se déplacer.
-  if (resultats.length) {
+  if (estAgent) {
+    // Contexte AGENT : guide opérationnel + statistiques en direct
+    contexte += `\n\n${GUIDE_AGENT}`;
+    try { contexte += `\n\n${await statsEnDirect()}`; } catch { /* stats indispo */ }
+  } else if (resultats.length) {
+    // Contexte CITOYEN : parcours numérique sur la plateforme
     const svc = resultats[0].chunk.service_libelle;
     contexte +=
       `\n\nPARCOURS SUR LA PLATEFORME (Guichet Unique numérique) pour « ${svc} » :\n` +
@@ -227,26 +267,34 @@ async function genererReponseLLM(question, resultats, history = []) {
   }
 
   const dejaEngagee = history.some((m) => (m.role === 'assistant' || m.role === 'bot'));
+  const rappelConv = dejaEngagee
+    ? "La conversation est déjà engagée : NE recommence PAS par « Bonjour », ne te présente pas de nouveau, va droit au but. "
+    : "C'est le premier message : tu peux saluer brièvement une seule fois. ";
 
-  const systeme =
-    "Tu es l'assistant virtuel du Guichet Unique NUMÉRIQUE de la République de Guinée — " +
-    "une plateforme en ligne où les citoyens font leurs démarches à distance. " +
-    "Réponds en français, de façon claire et concise. Tu es en pleine CONVERSATION " +
-    "avec le citoyen : tiens compte des messages précédents (ex. si l'utilisateur " +
-    "répond « oui » à ta proposition, poursuis sur le sujet en cours). " +
-    (dejaEngagee
-      ? "La conversation est déjà engagée : NE recommence PAS par « Bonjour », ne te " +
-        "présente pas de nouveau, va droit au but. "
-      : "C'est le premier message : tu peux saluer brièvement une seule fois. ") +
-    "IMPORTANT : guide TOUJOURS l'usager à effectuer sa démarche EN LIGNE sur la " +
-    "plateforme en suivant le « PARCOURS SUR LA PLATEFORME » fourni dans le contexte " +
-    "(onglet Services → Faire une demande → soumettre les pièces en ligne → suivre dans " +
-    "Mes demandes). Ne mentionne un déplacement physique QUE s'il est réellement " +
-    "indispensable (ex. prise d'empreintes biométriques pour la CNI ou le passeport) ; " +
-    "dans ce cas, précise que la pré-demande se fait d'abord en ligne. " +
-    "Pour toute question portant sur un service, réponds UNIQUEMENT à partir du " +
-    "CONTEXTE officiel fourni ; si l'information ne s'y trouve pas, dis-le honnêtement " +
-    "et invite à consulter un agent. N'invente jamais de procédure, de coût ou de délai.";
+  const systeme = estAgent
+    ? // ── Assistant des AGENTS / ADMINS ──
+      "Tu es l'assistant des AGENTS administratifs du Guichet Unique de la République " +
+      "de Guinée. Tu aides l'agent dans son travail quotidien : traiter les demandes " +
+      "(valider/rejeter), gérer les pré-inscriptions et les comptes agents, et " +
+      "interpréter les statistiques du registre. Réponds en français, de façon " +
+      "professionnelle et concise. " + rappelConv +
+      "Pour les opérations, appuie-toi sur le « GUIDE AGENT » du contexte. " +
+      "Pour les questions chiffrées (combien de demandes, en attente…), utilise les " +
+      "« STATISTIQUES EN DIRECT » du contexte. Si l'agent pose une question sur un " +
+      "service (pour renseigner un citoyen), tu peux aussi répondre à partir du contexte " +
+      "service. N'invente jamais de chiffre ni de procédure."
+    : // ── Assistant des CITOYENS ──
+      "Tu es l'assistant virtuel du Guichet Unique NUMÉRIQUE de la République de Guinée — " +
+      "une plateforme en ligne où les citoyens font leurs démarches à distance. " +
+      "Réponds en français, de façon claire et concise. " + rappelConv +
+      "IMPORTANT : guide TOUJOURS l'usager à effectuer sa démarche EN LIGNE sur la " +
+      "plateforme en suivant le « PARCOURS SUR LA PLATEFORME » fourni dans le contexte " +
+      "(onglet Services → Faire une demande → soumettre les pièces en ligne → suivre dans " +
+      "Mes demandes). Ne mentionne un déplacement physique QUE s'il est réellement " +
+      "indispensable (ex. prise d'empreintes biométriques pour la CNI ou le passeport). " +
+      "Pour toute question portant sur un service, réponds UNIQUEMENT à partir du " +
+      "CONTEXTE officiel fourni ; si l'information ne s'y trouve pas, dis-le honnêtement. " +
+      "N'invente jamais de procédure, de coût ou de délai.";
 
   // Messages = system + historique récent + contexte récupéré + question courante
   const messages = [{ role: 'system', content: systeme }];
@@ -264,15 +312,17 @@ async function genererReponseLLM(question, resultats, history = []) {
   const answer = data.choices?.[0]?.message?.content?.trim();
   if (!answer) throw new Error('Réponse LLM vide');
 
-  // Sources : seulement si des passages ont réellement été récupérés
-  const sources = resultats.length
+  // Sources : citées seulement pour les citoyens et si des passages service
+  // ont réellement été récupérés (côté agent, la réponse est opérationnelle).
+  // `estAgent` est déjà défini en haut de la fonction.
+  const sources = (!estAgent && resultats.length)
     ? [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))]
     : [];
   return { answer, sources, confidence: 'LLM (Groq)', generateur: GROQ_MODEL };
 }
 
 // ── Point d'entrée ────────────────────────────────────────────
-async function repondre(question, history = []) {
+async function repondre(question, history = [], role = 'CITOYEN') {
   const corpus = await construireCorpus();
 
   // Récupération CONTEXTUELLE : pour les réponses courtes (« oui », « la CNI »),
@@ -282,11 +332,11 @@ async function repondre(question, history = []) {
   const requete    = `${recentUser} ${question}`.trim();
   const resultats  = recuperer(requete, corpus, 4);
 
-  // Avec clé Groq : le LLM gère tout (salutations + questions de service,
-  // ancrées dans le contexte récupéré). Repli sur gabarit en cas d'erreur.
+  // Avec clé Groq : le LLM gère tout (salutations + questions, ancrées dans le
+  // contexte récupéré, adapté au rôle). Repli sur gabarit en cas d'erreur.
   if (GROQ_API_KEY) {
     try {
-      return await genererReponseLLM(question, resultats, history);
+      return await genererReponseLLM(question, resultats, history, role);
     } catch (err) {
       console.error('[RAG] Groq indisponible, repli sur gabarit :', err.message);
     }

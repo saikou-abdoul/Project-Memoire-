@@ -567,7 +567,7 @@ exports.statistiquesDetaillees = async (req, res) => {
 // ── ASSISTANT RAG ─────────────────────────────────────────────
 // Répond à une question citoyen à partir du catalogue officiel (RAG).
 exports.assistant = async (req, res) => {
-  const { question, history } = req.body;
+  const { question, history, role } = req.body;
   if (!question || !question.trim()) {
     return res.status(400).json({ success: false, message: 'Question vide' });
   }
@@ -576,7 +576,8 @@ exports.assistant = async (req, res) => {
     const hist = Array.isArray(history)
       ? history.filter((m) => m && typeof m.text === 'string').slice(-10)
       : [];
-    const resultat = await ragService.repondre(question.trim(), hist);
+    const profil = ['AGENT', 'ADMIN', 'CITOYEN'].includes(role) ? role : 'CITOYEN';
+    const resultat = await ragService.repondre(question.trim(), hist, profil);
     return res.json({ success: true, ...resultat });
   } catch (err) {
     console.error('[assistant RAG]', err.message);

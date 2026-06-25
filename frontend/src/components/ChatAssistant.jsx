@@ -1,17 +1,29 @@
 import { useState, useRef, useEffect } from 'react';
 import { Demandes } from '../api';
+import { useAuth } from '../context/AuthContext';
 
-// Assistant RAG flottant — répond aux questions à partir du catalogue officiel
-const SUGGESTIONS = [
+// Suggestions et accueil selon le profil
+const SUGGESTIONS_CITOYEN = [
   'Quels documents pour la CNI ?',
   'Comment obtenir un passeport ?',
   'Combien coûte un acte de naissance ?',
 ];
+const SUGGESTIONS_AGENT = [
+  'Comment valider une demande ?',
+  'Combien de demandes en attente ?',
+  'Comment assigner un UIN à une pré-inscription ?',
+];
+const ACCUEIL_CITOYEN = "Bonjour 👋 Je suis l'assistant du Guichet Unique. Posez-moi une question sur les services administratifs (CNI, passeport, acte de naissance…).";
+const ACCUEIL_AGENT   = "Bonjour 👋 Assistant des agents du Guichet Unique. Je peux vous aider à traiter les demandes, gérer les pré-inscriptions, ou consulter les statistiques en direct.";
 
 export default function ChatAssistant() {
+  const { role } = useAuth();
+  const estAgent = role === 'AGENT' || role === 'ADMIN';
+  const SUGGESTIONS = estAgent ? SUGGESTIONS_AGENT : SUGGESTIONS_CITOYEN;
+
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'bot', text: "Bonjour 👋 Je suis l'assistant du Guichet Unique. Posez-moi une question sur les services administratifs (CNI, passeport, acte de naissance…)." },
+    { role: 'bot', text: estAgent ? ACCUEIL_AGENT : ACCUEIL_CITOYEN },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,7 +40,7 @@ export default function ChatAssistant() {
     setMessages((m) => [...m, { role: 'user', text: q }]);
     setLoading(true);
     try {
-      const { ok, data } = await Demandes.assistant(q, history);
+      const { ok, data } = await Demandes.assistant(q, history, role);
       if (!ok) throw new Error(data.message || 'Erreur');
       setMessages((m) => [...m, { role: 'bot', text: data.answer, sources: data.sources, confidence: data.confidence }]);
     } catch {
@@ -49,7 +61,7 @@ export default function ChatAssistant() {
           <div className="chat-header">
             <div>
               <div className="chat-title">🤖 Assistant Guichet Unique</div>
-              <div className="chat-sub">Réponses basées sur le catalogue officiel · RAG</div>
+              <div className="chat-sub">{estAgent ? 'Assistant agent · données en direct' : 'Réponses basées sur le catalogue officiel · RAG'}</div>
             </div>
             <button className="chat-close" onClick={() => setOpen(false)}>✕</button>
           </div>
