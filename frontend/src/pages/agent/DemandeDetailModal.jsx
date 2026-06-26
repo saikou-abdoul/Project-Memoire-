@@ -3,8 +3,9 @@ import { Demandes } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, labelAction } from '../../utils/helpers';
 import Badge from '../../components/Badge';
+import Icon from '../../components/Icon';
 
-const TL_ICONS = { SOUMISSION: '📨', VALIDE: '✅', REJETE: '❌', EN_COURS: '🔄', COMMENTAIRE: '💬' };
+const TL_ICONS = { SOUMISSION: 'mail', VALIDE: 'check', REJETE: 'x', EN_COURS: 'refresh', COMMENTAIRE: 'message' };
 
 export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }) {
   const { showToast } = useToast();
@@ -58,17 +59,17 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
               {d && <><Badge statut={d.statut} /> &nbsp;·&nbsp; Soumis le {formatDate(d.date_soumission)}</>}
             </div>
           </div>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <button className="modal-close" onClick={onClose} style={{ display: 'inline-flex' }}><Icon name="x" size={20} /></button>
         </div>
 
         <div className="modal-body">
-          {error && <p style={{ color: 'var(--danger)', textAlign: 'center', padding: '2rem' }}>❌ {error}</p>}
-          {!data && !error && <p style={{ color: 'var(--muted)', textAlign: 'center', padding: '2rem' }}>⏳ Chargement…</p>}
+          {error && <p style={{ color: 'var(--danger)', textAlign: 'center', padding: '2rem' }}>{error}</p>}
+          {!data && !error && <p style={{ color: 'var(--muted)', textAlign: 'center', padding: '2rem' }}>Chargement…</p>}
 
           {d && (
             <>
               <div className="detail-section">
-                <div className="detail-section-title">👤 Citoyen</div>
+                <div className="detail-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="user" size={16} /> Citoyen</div>
                 <div className="meta-grid">
                   <div className="meta-item"><span className="meta-key">Nom complet</span><span className="meta-val">{d.prenom} {d.nom}</span></div>
                   <div className="meta-item"><span className="meta-key">UIN MOSIP</span><span className="meta-val">{d.uin}</span></div>
@@ -79,7 +80,7 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
 
               {champsMeta.length > 0 && (
                 <div className="detail-section">
-                  <div className="detail-section-title">📋 Formulaire rempli par le citoyen</div>
+                  <div className="detail-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="clipboard" size={16} /> Formulaire rempli par le citoyen</div>
                   <div className="meta-grid">
                     {champsMeta.map(([k, v]) => v ? (
                       <div className="meta-item" key={k}>
@@ -93,18 +94,18 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
 
               {fichiers.length > 0 && (
                 <div className="detail-section">
-                  <div className="detail-section-title">📎 Documents joints ({fichiers.length})</div>
+                  <div className="detail-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="paperclip" size={16} /> Documents joints ({fichiers.length})</div>
                   <div className="fichiers-list">
                     {fichiers.map((f, i) => (
                       <div className="fichier-item" key={i}>
                         <div className="fichier-info">
-                          <span className="fichier-icon">{f.nom_original.endsWith('.pdf') ? '📋' : '🖼'}</span>
+                          <span className="fichier-icon" style={{ color: 'var(--primary)' }}><Icon name="scroll" size={18} /></span>
                           <div>
                             <div className="fichier-nom">{f.nom_original}</div>
                             <div className="fichier-taille">{(f.taille / 1024).toFixed(0)} Ko</div>
                           </div>
                         </div>
-                        <a className="btn-dl" href="#" onClick={(e) => telechargerFichier(e, f.nom_stockage, f.nom_original)}>⬇ Télécharger</a>
+                        <a className="btn-dl" href="#" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }} onClick={(e) => telechargerFichier(e, f.nom_stockage, f.nom_original)}><Icon name="download" size={14} /> Télécharger</a>
                       </div>
                     ))}
                   </div>
@@ -112,11 +113,11 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
               )}
 
               <div className="detail-section">
-                <div className="detail-section-title">🕐 Historique des actions</div>
+                <div className="detail-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="history" size={16} /> Historique des actions</div>
                 <div className="timeline">
                   {h.map((ev, i) => (
                     <div className="tl-item" key={i}>
-                      <div className={`tl-dot ${ev.action.toLowerCase()}`}>{TL_ICONS[ev.action] || '•'}</div>
+                      <div className={`tl-dot ${ev.action.toLowerCase()}`}><Icon name={TL_ICONS[ev.action] || 'history'} size={13} /></div>
                       <div className="tl-content">
                         <div className="tl-action">{labelAction(ev.action)}</div>
                         <div className="tl-agent">{ev.agent_nom ? `${ev.agent_prenom} ${ev.agent_nom}` : 'Système'}</div>
@@ -135,8 +136,8 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
           {traitable ? (
             <>
               <button className="btn btn-outline" onClick={onClose}>Fermer</button>
-              <button className="btn btn-danger" onClick={() => { onClose(); onRejeter(d.id); }}>❌ Rejeter</button>
-              <button className="btn btn-success" onClick={() => { onClose(); onValider(d.id); }}>✅ Valider</button>
+              <button className="btn btn-danger" onClick={() => { onClose(); onRejeter(d.id); }}><Icon name="x" size={15} /> Rejeter</button>
+              <button className="btn btn-success" onClick={() => { onClose(); onValider(d.id); }}><Icon name="check" size={15} /> Valider</button>
             </>
           ) : (
             <button className="btn btn-primary" onClick={onClose}>Fermer</button>

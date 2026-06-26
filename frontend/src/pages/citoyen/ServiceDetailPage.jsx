@@ -94,7 +94,7 @@ export default function ServiceDetailPage() {
                     <div className="card-title"><Icon name="paperclip" size={18} /> Documents requis</div>
                     <ul className="prereq-list">
                       {prereq.map((p, i) => (
-                        <li className="prereq-item" key={i}><span className="prereq-icon">📄</span><span>{p}</span></li>
+                        <li className="prereq-item" key={i}><span className="prereq-icon" style={{ color: 'var(--primary)' }}><Icon name="scroll" size={16} /></span><span>{p}</span></li>
                       ))}
                     </ul>
                   </div>
@@ -179,7 +179,7 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
               <button className="btn-cta" onClick={() => setShowForm(true)}>Faire une demande →</button>
-              <p style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.6rem' }}>🔒 Authentification sécurisée via MOSIP</p>
+              <p style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.6rem' }}><Icon name="lock" size={13} /> Authentification sécurisée via MOSIP</p>
             </div>
           </div>
         </div>

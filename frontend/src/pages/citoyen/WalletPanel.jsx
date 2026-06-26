@@ -48,7 +48,7 @@ function CredentialsTab({ vcs, did }) {
         {vcs.length === 0 ? (
           <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucun credential disponible.</p>
         ) : vcs.map((vc, i) => {
-          const meta = VC_META[vc.type_vc] || { icon: '📋', label: vc.type_vc.replace(/_/g, ' '), note: '' };
+          const meta = VC_META[vc.type_vc] || { icon: 'award', label: vc.type_vc.replace(/_/g, ' '), note: '' };
           const attrs = vc.attributs || {};
           const expDate = vc.date_expiration
             ? new Date(vc.date_expiration).toLocaleDateString('fr-GN', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -56,11 +56,11 @@ function CredentialsTab({ vcs, did }) {
           return (
             <div className="vc-card" key={i}>
               <div className="vc-header">
-                <div className="vc-type">{meta.icon} {meta.label}</div>
-                <div className="vc-badge">✅ {vc.statut}</div>
+                <div className="vc-type" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name={meta.icon} size={17} /> {meta.label}</div>
+                <div className="vc-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Icon name="check" size={12} /> {vc.statut}</div>
               </div>
               <div className="vc-body">
-                <div className="vc-emetteur">🏛 {vc.emetteur}</div>
+                <div className="vc-emetteur" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Icon name="landmark" size={14} /> {vc.emetteur}</div>
                 {meta.note && <div className="vc-note">{meta.note}</div>}
                 <div className="vc-attrs">
                   {Object.entries(attrs).filter(([k]) => affichables.includes(k) && attrs[k]).map(([k, v]) => (
@@ -81,19 +81,19 @@ function CredentialsTab({ vcs, did }) {
       </div>
 
       <div className="ssi-section" style={{ marginTop: '1rem' }}>
-        <div className="ssi-title">🔗 Identifiant Décentralisé (DID)</div>
+        <div className="ssi-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="link" size={15} /> Identifiant Décentralisé (DID)</div>
         <div className="ssi-row">
           <span className="ssi-key">DID MOSIP</span>
           <span className="ssi-val" style={{ fontFamily: 'monospace', fontSize: '0.78rem', wordBreak: 'break-all' }}>{did || '—'}</span>
         </div>
         <div className="ssi-row"><span className="ssi-key">Méthode DID</span><span className="ssi-val">did:mosip (W3C DID Core v1.0)</span></div>
-        <div className="ssi-row"><span className="ssi-key">Résolution</span><span className="ssi-status-ok">✅ Active</span></div>
-        <div className="ssi-row"><span className="ssi-key">Données biométriques</span><span className="ssi-status-ok">🛡 Stockées exclusivement chez MOSIP</span></div>
+        <div className="ssi-row"><span className="ssi-key">Résolution</span><span className="ssi-status-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Icon name="check" size={13} /> Active</span></div>
+        <div className="ssi-row"><span className="ssi-key">Données biométriques</span><span className="ssi-status-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Icon name="shield" size={13} /> Stockées exclusivement chez MOSIP</span></div>
         <div className="ssi-row"><span className="ssi-key">Conformité</span><span className="ssi-val">CEDEAO · W3C SSI · Verifiable Credentials</span></div>
       </div>
 
       <div className="notice notice-info">
-        <div className="notice-icon">🛡️</div>
+        <div className="notice-icon"><Icon name="shield" size={20} /></div>
         <div>
           <div className="notice-title">Vos données vous appartiennent</div>
           <div className="notice-body">Conformément aux principes SSI, vos données biométriques restent exclusivement chez MOSIP. Vous décidez ce que vous partagez et avec qui.</div>
@@ -117,7 +117,7 @@ function ProfilTab({ profil: p }) {
   return (
     <div className="wallet-panel">
       <div className="card">
-        <div className="card-title">👤 Mes informations personnelles</div>
+        <div className="card-title"><Icon name="user" size={18} /> Mes informations personnelles</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
           {champs.map(([k, v]) => (
             <div className="meta-item" key={k}>
@@ -127,12 +127,12 @@ function ProfilTab({ profil: p }) {
           ))}
         </div>
         <button className="btn btn-outline btn-sm" style={{ marginTop: '1rem' }} onClick={() => setEditing(true)}>
-          ✏️ Compléter mon profil
+          <Icon name="edit" size={15} /> Compléter mon profil
         </button>
       </div>
 
       <div className="card">
-        <div className="card-title">🆔 Informations d'identification</div>
+        <div className="card-title"><Icon name="idCard" size={18} /> Informations d'identification</div>
         <div className="meta-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <div className="meta-item"><span className="meta-key">UIN MOSIP</span><span className="meta-val" style={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>{p.uin || '—'}</span></div>
           <div className="meta-item"><span className="meta-key">N° Passeport</span><span className="meta-val">{p.num_passeport || '—'}</span></div>
@@ -170,11 +170,11 @@ function ProfilEditModal({ open, profil, onClose, onSaved }) {
   return (
     <Modal open={open} onClose={onClose} maxWidth={520} zIndex={2000}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
-        <div className="card-title" style={{ marginBottom: 0 }}>✏️ Compléter mon profil</div>
-        <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
+        <div className="card-title" style={{ marginBottom: 0 }}><Icon name="edit" size={18} /> Compléter mon profil</div>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex' }}><Icon name="x" size={20} /></button>
       </div>
       <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
-        <div className="notice-icon">💡</div>
+        <div className="notice-icon"><Icon name="lightbulb" size={20} /></div>
         <div><div className="notice-body">Ces informations complètent votre identité. Plus votre profil est complet, plus vos demandes sont traitées rapidement.</div></div>
       </div>
       <div className="form-group"><label>Adresse de résidence</label><input type="text" placeholder="Quartier, commune, ville…" value={form.adresse} onChange={set('adresse')} /></div>
@@ -183,7 +183,7 @@ function ProfilEditModal({ open, profil, onClose, onSaved }) {
       <div className="form-group"><label>Email</label><input type="email" placeholder="exemple@email.com" value={form.email} onChange={set('email')} /></div>
       <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
         <button className="btn btn-outline" onClick={onClose}>Annuler</button>
-        <button className="btn btn-primary" onClick={save}>💾 Sauvegarder</button>
+        <button className="btn btn-primary" onClick={save}><Icon name="check" size={15} /> Sauvegarder</button>
       </div>
     </Modal>
   );
@@ -194,7 +194,7 @@ function ConsentTab({ consentements }) {
   return (
     <div className="wallet-panel">
       <div className="card">
-        <div className="card-title">🔐 Gestion des consentements</div>
+        <div className="card-title"><Icon name="lock" size={18} /> Gestion des consentements</div>
         <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
           Vous contrôlez qui peut accéder à vos données. Révoquez un accès à tout moment.
         </p>
@@ -254,7 +254,7 @@ function ConsentCard({ consent }) {
       </div>
 
       <div className={`consent-champs ${!actif ? 'consent-champs-hidden' : ''}`}>
-        <div className="consent-champs-title">🎛 Choisissez les données à partager :</div>
+        <div className="consent-champs-title" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Icon name="lock" size={13} /> Choisissez les données à partager :</div>
         {champsMax.map((champ) => {
           const meta = CHAMPS_META[champ] || { label: champ, icone: '📄' };
           const obligatoire = champ === 'nom' || champ === 'prenom';
@@ -263,7 +263,7 @@ function ConsentCard({ consent }) {
               title={obligatoire ? 'Champ obligatoire — non modifiable' : ''}>
               <input type="checkbox" checked={champs.includes(champ)}
                 disabled={!actif || obligatoire} onChange={() => toggleChamp(champ)} />
-              <span className="champ-icone">{meta.icone}</span>
+              <span className="champ-icone" style={{ display: 'flex', color: 'var(--primary)' }}><Icon name={meta.icone} size={15} /></span>
               <span className="champ-label">{meta.label}</span>
               {obligatoire && <span className="champ-obligatoire">obligatoire</span>}
             </label>
@@ -276,11 +276,11 @@ function ConsentCard({ consent }) {
 
 // ── Historique des accès ──────────────────────────────────────
 function HistoriqueTab({ historique }) {
-  const icons = { MOSIP: '🛡', GUICHET_UNIQUE: '🏛', default: '🔍' };
+  const icons = { MOSIP: 'shield', GUICHET_UNIQUE: 'landmark', default: 'search' };
   return (
     <div className="wallet-panel">
       <div className="card">
-        <div className="card-title">📋 Historique des accès à mes données</div>
+        <div className="card-title"><Icon name="history" size={18} /> Historique des accès à mes données</div>
         <p style={{ color: 'var(--muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
           Chaque service qui accède à vos données est enregistré ici.
         </p>
@@ -292,11 +292,11 @@ function HistoriqueTab({ historique }) {
             const data = Array.isArray(h.donnees_accedees) ? h.donnees_accedees.join(', ') : '—';
             return (
               <div className="acces-item" key={i}>
-                <div className="acces-icon">{icon}</div>
+                <div className="acces-icon" style={{ color: 'var(--primary)' }}><Icon name={icon} size={16} /></div>
                 <div style={{ flex: 1 }}>
                   <div className="acces-service">{h.service_nom || h.service_code || 'Service inconnu'}</div>
                   <div className="acces-context">{h.contexte || ''}</div>
-                  <span className="acces-data">📦 {data}</span>
+                  <span className="acces-data">{data}</span>
                 </div>
                 <div className="acces-date">{formatDate(h.created_at)}</div>
               </div>

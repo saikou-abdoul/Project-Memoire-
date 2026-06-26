@@ -4,6 +4,7 @@ import { useCitoyen } from '../../context/CitoyenContext';
 import { useToast } from '../../context/ToastContext';
 import { FORMULAIRES } from '../../data/formulaires';
 import { MINISTERE_TO_CODE, CHAMPS_META, TOUS_LES_CHAMPS } from '../../data/consent';
+import Icon from '../../components/Icon';
 
 // Modal en 2 étapes : 1) formulaire dynamique  2) confirmation de consentement SSI
 export default function DemandeFormModal({ service, onClose, onSubmitted }) {
@@ -104,14 +105,14 @@ export default function DemandeFormModal({ service, onClose, onSubmitted }) {
       <div className="card" style={{ width: '100%', maxWidth: 620, margin: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.2rem' }}>
           <div>
-            <div className="card-title" style={{ marginBottom: '0.2rem' }}>📝 {service.libelle}</div>
+            <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.2rem' }}><Icon name="edit" size={18} /> {service.libelle}</div>
             <p style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Remplissez tous les champs marqués <span style={{ color: 'var(--danger)' }}>*</span></p>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex' }}><Icon name="x" size={22} /></button>
         </div>
 
         <div style={{ background: 'var(--accent)', borderRadius: 8, padding: '0.8rem 1rem', marginBottom: '1.2rem', borderLeft: '4px solid var(--primary-light)' }}>
-          <p style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '0.4rem' }}>📎 Documents à préparer :</p>
+          <p style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '0.4rem' }}><Icon name="paperclip" size={15} /> Documents à préparer :</p>
           <ul style={{ fontSize: '0.82rem', paddingLeft: '1.2rem', color: 'var(--text)', margin: 0, lineHeight: 1.8 }}>
             {docsRequis.length ? docsRequis.map((d, i) => <li key={i}>{d}</li>) : <li>Aucun document spécifique requis</li>}
           </ul>
@@ -132,7 +133,7 @@ export default function DemandeFormModal({ service, onClose, onSubmitted }) {
                     <div className="form-group" key={ch.id}>
                       <label>
                         {ch.label} {ch.required ? <span style={{ color: 'var(--danger)' }}>*</span> : '(optionnel)'}
-                        {fromMosip && <span style={{ fontSize: '0.7rem', background: '#E3F2FD', color: '#1565C0', padding: '0.1rem 0.4rem', borderRadius: 4, marginLeft: '0.4rem' }}>✓ MOSIP</span>}
+                        {fromMosip && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.7rem', background: '#E3F2FD', color: '#1565C0', padding: '0.1rem 0.4rem', borderRadius: 4, marginLeft: '0.4rem' }}><Icon name="check" size={11} /> MOSIP</span>}
                       </label>
                       {ch.type === 'select' ? (
                         <select value={values[ch.id] || ''} onChange={setVal(ch.id)} disabled={!!fromMosip}>
@@ -161,7 +162,7 @@ export default function DemandeFormModal({ service, onClose, onSubmitted }) {
         {docsRequis.length > 0 && (
           <div style={{ marginBottom: '1.5rem' }}>
             <p style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.8rem' }}>
-              📎 Pièces jointes (PDF, JPG, PNG — max 5 Mo chacune)
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><Icon name="paperclip" size={14} /> Pièces jointes (PDF, JPG, PNG — max 5 Mo chacune)</span>
             </p>
             {docsRequis.map((doc, i) => (
               <div className="form-group" key={i}>
@@ -171,7 +172,7 @@ export default function DemandeFormModal({ service, onClose, onSubmitted }) {
                   <input type="file" id={`fichier_${i}`} accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={setFile(i)} />
                   {files[i] ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.3rem' }}>
-                      <span style={{ fontSize: '1.3rem' }}>{files[i].name.endsWith('.pdf') ? '📋' : '🖼'}</span>
+                      <span style={{ color: 'var(--success)' }}><Icon name="scroll" size={20} /></span>
                       <div>
                         <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--success)' }}>{files[i].name}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{(files[i].size / 1024 / 1024).toFixed(2)} Mo · Cliquez pour changer</div>
@@ -179,7 +180,7 @@ export default function DemandeFormModal({ service, onClose, onSubmitted }) {
                     </div>
                   ) : (
                     <div className="upload-placeholder">
-                      <span style={{ fontSize: '1.5rem' }}>📄</span>
+                      <span style={{ color: 'var(--muted)' }}><Icon name="scroll" size={22} /></span>
                       <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Cliquez pour choisir un fichier</span>
                       <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{doc}</span>
                     </div>
@@ -210,7 +211,7 @@ function ConsentStep({ ministere, wallet, onCancel, onConfirm, submitting }) {
     <div style={overlay('center', 1100)} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="card" style={{ width: '100%', maxWidth: 480, margin: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
-          <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,#1F4E79,#2E74B5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}>🔐</div>
+          <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,#1F4E79,#2E74B5)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="lock" size={20} /></div>
           <div>
             <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text)' }}>Partage de données personnelles</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: '0.1rem' }}>Confirmez ce que vous autorisez à partager</div>
@@ -218,17 +219,17 @@ function ConsentStep({ ministere, wallet, onCancel, onConfirm, submitting }) {
         </div>
 
         <div style={{ background: 'linear-gradient(90deg,#EEF4FB,#F5F9FF)', border: '1px solid #BDDBF5', borderRadius: 8, padding: '0.7rem 1rem', marginBottom: '1rem', fontSize: '0.85rem', color: '#1F4E79', fontWeight: 600 }}>
-          🏛 Pour traiter cette demande, <strong>{ministere}</strong> va accéder à vos données suivantes :
+          <Icon name="landmark" size={15} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />Pour traiter cette demande, <strong>{ministere}</strong> va accéder à vos données suivantes :
         </div>
 
         <div style={{ marginBottom: '0.8rem' }}>
-          <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700, color: 'var(--success)', marginBottom: '0.5rem' }}>✅ Données qui seront transmises</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700, color: 'var(--success)', marginBottom: '0.5rem' }}><Icon name="check" size={13} /> Données qui seront transmises</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             {partages.length ? partages.map((champ) => {
               const meta = CHAMPS_META[champ] || { label: champ, icone: '📄' };
               return (
                 <div key={champ} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.4rem 0.7rem', background: '#F0FFF4', border: '1px solid #C8E6C9', borderRadius: 6, fontSize: '0.85rem' }}>
-                  <span style={{ fontSize: '1rem' }}>{meta.icone}</span>
+                  <span style={{ display: 'flex' }}><Icon name={meta.icone} size={16} /></span>
                   <span style={{ fontWeight: 600, color: '#2E7D32' }}>{meta.label}</span>
                   <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: 'var(--success)', fontWeight: 700 }}>PARTAGÉ</span>
                 </div>
@@ -239,13 +240,13 @@ function ConsentStep({ ministere, wallet, onCancel, onConfirm, submitting }) {
 
         {nonPartages.length > 0 && (
           <div style={{ marginBottom: '1.2rem' }}>
-            <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700, color: 'var(--muted)', marginBottom: '0.5rem' }}>⛔ Non transmises (principe de minimisation)</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700, color: 'var(--muted)', marginBottom: '0.5rem' }}><Icon name="x" size={13} /> Non transmises (principe de minimisation)</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
               {nonPartages.map((champ) => {
                 const meta = CHAMPS_META[champ] || { label: champ, icone: '📄' };
                 return (
                   <div key={champ} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.4rem 0.7rem', background: '#FAFAFA', border: '1px solid var(--border)', borderRadius: 6, fontSize: '0.85rem', opacity: 0.7 }}>
-                    <span style={{ fontSize: '1rem' }}>{meta.icone}</span>
+                    <span style={{ display: 'flex' }}><Icon name={meta.icone} size={16} /></span>
                     <span style={{ color: 'var(--muted)' }}>{meta.label}</span>
                     <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 700 }}>NON TRANSMIS</span>
                   </div>
@@ -260,9 +261,9 @@ function ConsentStep({ ministere, wallet, onCancel, onConfirm, submitting }) {
         </div>
 
         <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-          <button className="btn btn-outline" onClick={onCancel} disabled={submitting}>✕ Annuler</button>
+          <button className="btn btn-outline" onClick={onCancel} disabled={submitting}><Icon name="x" size={15} /> Annuler</button>
           <button className="btn btn-primary" onClick={onConfirm} disabled={submitting}>
-            {submitting ? '⏳ Envoi en cours…' : '✅ Confirmer et soumettre'}
+            {submitting ? 'Envoi en cours…' : <><Icon name="check" size={15} /> Confirmer et soumettre</>}
           </button>
         </div>
       </div>

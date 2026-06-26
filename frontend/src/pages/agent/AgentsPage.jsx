@@ -4,6 +4,7 @@ import { Agents } from '../../api';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/helpers';
 import Modal from '../../components/Modal';
+import Icon from '../../components/Icon';
 
 const MINISTERES = [
   'Ministère de la Justice', "Ministère de l'Intérieur",
@@ -47,13 +48,13 @@ export default function AgentsPage() {
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.8rem' }}>
           <div>
-            <h2 style={{ color: 'var(--primary)', fontSize: '1.2rem' }}>👥 Gestion des agents</h2>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontSize: '1.2rem' }}><Icon name="users" size={20} /> Gestion des agents</h2>
             <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Créer et gérer les comptes des agents administratifs</p>
           </div>
           <div style={{ display: 'flex', gap: '0.6rem' }}>
-            <button className="btn btn-outline btn-sm" onClick={load}>🔄 Actualiser</button>
+            <button className="btn btn-outline btn-sm" onClick={load}><Icon name="refresh" size={15} /> Actualiser</button>
             <button className="btn btn-primary" onClick={() => setCreating(true)}>+ Nouvel agent</button>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('/admin')}>← Tableau de bord</button>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('/admin')}><Icon name="arrowLeft" size={15} /> Tableau de bord</button>
           </div>
         </div>
 
@@ -80,19 +81,19 @@ export default function AgentsPage() {
               <tbody>
                 {agents.length === 0 ? (
                   <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--muted)', padding: '2rem' }}>
-                    <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>👥</div>Aucun agent trouvé
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--border)' }}><Icon name="users" size={32} /></div>Aucun agent trouvé
                   </td></tr>
                 ) : agents.map((a) => (
                   <tr key={a.id}>
                     <td><div style={{ fontWeight: 600 }}>{a.prenom} {a.nom}</div></td>
                     <td style={{ fontSize: '0.85rem' }}>{a.email}</td>
                     <td style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{a.ministere || '—'}</td>
-                    <td>{a.actif ? <span className="badge badge-valide">✅ Actif</span> : <span className="badge badge-rejete">🚫 Inactif</span>}</td>
+                    <td>{a.actif ? <span className="badge badge-valide"><Icon name="check" size={13} /> Actif</span> : <span className="badge badge-rejete"><Icon name="x" size={13} /> Inactif</span>}</td>
                     <td style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{formatDate(a.created_at).split(' ')[0]}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        <button className="btn btn-outline btn-sm" onClick={() => toggleStatut(a)}>{a.actif ? '🚫 Désactiver' : '✅ Activer'}</button>
-                        <button className="btn btn-outline btn-sm" onClick={() => resetPassword(a)}>🔑 Réinit. MDP</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => toggleStatut(a)}>{a.actif ? <><Icon name="x" size={14} /> Désactiver</> : <><Icon name="check" size={14} /> Activer</>}</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => resetPassword(a)}><Icon name="key" size={14} /> Réinit. MDP</button>
                       </div>
                     </td>
                   </tr>
@@ -112,7 +113,7 @@ export default function AgentsPage() {
       <Modal open={!!tempPassword} onClose={() => setTempPassword(null)} maxWidth={420} zIndex={2000}>
         {tempPassword && (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🔑</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--primary)' }}><Icon name="key" size={40} /></div>
             <div className="card-title">Mot de passe temporaire</div>
             <p style={{ color: 'var(--muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
               Communiquez ce mot de passe à l'agent. Il doit le changer à sa première connexion.
@@ -123,7 +124,7 @@ export default function AgentsPage() {
             </div>
             <button className="btn btn-primary" style={{ width: '100%' }} onClick={() => {
               navigator.clipboard.writeText(tempPassword.password).then(() => { showToast('success', '📋 Mot de passe copié'); setTempPassword(null); });
-            }}>📋 Copier</button>
+            }}><Icon name="copy" size={15} /> Copier</button>
             <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.5rem' }} onClick={() => setTempPassword(null)}>Fermer</button>
           </div>
         )}
@@ -161,8 +162,8 @@ function CreerAgentForm({ onClose, onCreated, showToast }) {
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
-        <div className="card-title" style={{ marginBottom: 0 }}>👤 Nouveau compte agent</div>
-        <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
+        <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: 0 }}><Icon name="user" size={18} /> Nouveau compte agent</div>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex' }}><Icon name="x" size={20} /></button>
       </div>
 
       {error && <div className="alert alert-error show">{error}</div>}
@@ -183,7 +184,7 @@ function CreerAgentForm({ onClose, onCreated, showToast }) {
         <label>Mot de passe temporaire <span style={{ color: 'var(--danger)' }}>*</span></label>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <input type="text" placeholder="Min. 8 caractères" style={{ flex: 1 }} value={form.password} onChange={set('password')} />
-          <button onClick={generer} className="btn btn-outline btn-sm" style={{ whiteSpace: 'nowrap' }}>🎲 Générer</button>
+          <button onClick={generer} className="btn btn-outline btn-sm" style={{ whiteSpace: 'nowrap' }}><Icon name="dice" size={14} /> Générer</button>
         </div>
         <p style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.3rem' }}>À communiquer à l'agent lors de sa première connexion</p>
       </div>

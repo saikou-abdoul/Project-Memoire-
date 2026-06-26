@@ -156,7 +156,7 @@ export default function AgentPage() {
                   const hasFichiers = d.metadata?.fichiers?.length > 0;
                   return (
                     <tr className="demande-row" key={d.id} onClick={() => setDetailId(d.id)}>
-                      <td><code style={{ fontSize: '0.78rem', color: 'var(--primary)' }}>{d.numero_suivi}</code> {hasFichiers && <span title="Contient des fichiers">📎</span>}</td>
+                      <td><code style={{ fontSize: '0.78rem', color: 'var(--primary)' }}>{d.numero_suivi}</code> {hasFichiers && <span title="Contient des fichiers" style={{ color: 'var(--muted)', verticalAlign: 'middle' }}><Icon name="paperclip" size={13} /></span>}</td>
                       <td>
                         <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{d.nom} {d.prenom}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{d.telephone || ''}</div>
@@ -228,9 +228,9 @@ function ValidationModal({ id, onClose, onDone }) {
 
   return (
     <Modal open onClose={onClose} maxWidth={460}>
-      <div className="card-title" style={{ color: 'var(--success)' }}>✅ Valider la demande</div>
+      <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--success)' }}><Icon name="check" size={18} /> Valider la demande</div>
       <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
-        <div className="notice-icon">💡</div>
+        <div className="notice-icon"><Icon name="lightbulb" size={20} /></div>
         <div>
           <div className="notice-title">Document officiel</div>
           <div className="notice-body">
@@ -245,13 +245,13 @@ function ValidationModal({ id, onClose, onDone }) {
         <div className="upload-placeholder">
           {file ? (
             <>
-              <span style={{ fontSize: '1.3rem' }}>📋</span>
+              <span style={{ color: 'var(--success)' }}><Icon name="scroll" size={22} /></span>
               <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--success)' }}>{file.name}</span>
               <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{(file.size / 1024).toFixed(0)} Ko — Cliquez pour changer</span>
             </>
           ) : (
             <>
-              <span style={{ fontSize: '1.5rem' }}>📄</span>
+              <span style={{ color: 'var(--muted)' }}><Icon name="scroll" size={24} /></span>
               <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Cliquez pour joindre le document officiel (PDF)</span>
               <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>Optionnel pour les documents physiques</span>
             </>
@@ -261,7 +261,7 @@ function ValidationModal({ id, onClose, onDone }) {
 
       <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end', marginTop: '1.2rem' }}>
         <button className="btn btn-outline" onClick={onClose} disabled={busy}>Annuler</button>
-        <button className="btn btn-success" onClick={confirmer} disabled={busy}>{busy ? 'Validation…' : '✅ Confirmer la validation'}</button>
+        <button className="btn btn-success" onClick={confirmer} disabled={busy}>{busy ? 'Validation…' : <><Icon name="check" size={15} /> Confirmer la validation</>}</button>
       </div>
     </Modal>
   );
@@ -281,7 +281,7 @@ function RejetModal({ id, onClose, onDone }) {
 
   return (
     <Modal open onClose={onClose} maxWidth={420}>
-      <div className="card-title">❌ Motif de rejet</div>
+      <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="x" size={18} /> Motif de rejet</div>
       <div className="form-group">
         <label>Expliquez le motif du rejet *</label>
         <textarea rows={4} placeholder="Ex : Document manquant, informations incorrectes…" style={{ resize: 'vertical' }}

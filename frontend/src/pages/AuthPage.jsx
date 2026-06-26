@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Auth, PreInscriptions } from '../api';
 import { useAuth } from '../context/AuthContext';
+import Icon from '../components/Icon';
 
 const ROLE_HOME = { CITOYEN: '/citoyen', AGENT: '/agent', ADMIN: '/admin' };
 
@@ -18,14 +19,14 @@ export default function AuthPage() {
       <div className="auth-wrap">
         <div className="auth-card">
           <div className="auth-logo">
-            <h1>🏛 Guichet Unique</h1>
-            <p>République de Guinée Services administratifs en ligne</p>
+            <h1 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="landmark" size={24} /> Guichet Unique</h1>
+            <p>République de Guinée — Services administratifs en ligne</p>
           </div>
 
           <div className="auth-tabs">
-            <div className={`auth-tab ${tab === 'citoyen' ? 'active' : ''}`} onClick={() => setTab('citoyen')}>👤 Citoyen</div>
-            <div className={`auth-tab ${tab === 'nouveau' ? 'active' : ''}`} onClick={() => setTab('nouveau')}>Nouveau</div>
-            <div className={`auth-tab ${tab === 'agent' ? 'active' : ''}`} onClick={() => setTab('agent')}>🏢 Agent</div>
+            <div className={`auth-tab ${tab === 'citoyen' ? 'active' : ''}`} onClick={() => setTab('citoyen')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}><Icon name="user" size={15} /> Citoyen</div>
+            <div className={`auth-tab ${tab === 'nouveau' ? 'active' : ''}`} onClick={() => setTab('nouveau')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}><Icon name="sparkles" size={15} /> Nouveau</div>
+            <div className={`auth-tab ${tab === 'agent' ? 'active' : ''}`} onClick={() => setTab('agent')} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}><Icon name="building" size={15} /> Agent</div>
           </div>
 
           {alert && <div className={`alert alert-${alert.type} show`}>{alert.msg}</div>}
@@ -60,7 +61,7 @@ function CitoyenLogin({ showAlert, onSuccess }) {
         ? <OtpLogin uin={uin} setUin={setUin} showAlert={showAlert} onSuccess={onSuccess} />
         : <BiometricLogin uin={uin} setUin={setUin} showAlert={showAlert} onSuccess={onSuccess} />}
 
-      <div className="mosip-badge">🔒 Authentification sécurisée via MOSIP</div>
+      <div className="mosip-badge" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}><Icon name="lock" size={13} /> Authentification sécurisée via MOSIP</div>
     </div>
   );
 }
@@ -179,9 +180,9 @@ function BiometricLogin({ uin, setUin, showAlert, onSuccess }) {
       <div className={`fp-scanner ${scan === 'scanning' ? 'scanning' : ''} ${scan === 'success' ? 'success' : ''} ${scan === 'error' ? 'error' : ''}`}
         onClick={scanner} title="Cliquez pour scanner">
         {scan === 'success' ? (
-          <span style={{ fontSize: '64px' }}>✅</span>
+          <span style={{ color: '#22c55e' }}><Icon name="check" size={60} strokeWidth={2.5} /></span>
         ) : scan === 'error' ? (
-          <span style={{ fontSize: '64px' }}>❌</span>
+          <span style={{ color: '#ef4444' }}><Icon name="x" size={60} strokeWidth={2.5} /></span>
         ) : (
           <div className="fingerprint-wrapper">
             <img
@@ -199,8 +200,8 @@ function BiometricLogin({ uin, setUin, showAlert, onSuccess }) {
       <button className="btn btn-primary" style={{ width: '100%' }} disabled={scan === 'scanning' || scan === 'success'} onClick={scanner}>
         {scan === 'scanning' ? 'Lecture…' : 'Scanner mon empreinte'}
       </button>
-      <p style={{ fontSize: '0.72rem', color: 'var(--muted)', textAlign: 'center', marginTop: '0.6rem' }}>
-        🛡 Vos empreintes ne quittent jamais le registre MOSIP
+      <p style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', fontSize: '0.72rem', color: 'var(--muted)', textAlign: 'center', marginTop: '0.6rem' }}>
+        <Icon name="shield" size={13} /> Vos empreintes ne quittent jamais le registre MOSIP
       </p>
     </div>
   );
@@ -239,7 +240,7 @@ function NouveauCitoyen({ showAlert, goLogin }) {
 
       {success ? (
         <div style={{ background: '#E8F5E9', borderRadius: 10, padding: '1.2rem', textAlign: 'center', marginBottom: '1rem' }}>
-          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✅</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--success)' }}><Icon name="check" size={32} strokeWidth={2.5} /></div>
           <div style={{ fontWeight: 700, color: 'var(--success)', marginBottom: '0.3rem' }}>Dossier soumis avec succès !</div>
           <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Vous recevrez votre UIN par SMS dans les 48h ouvrées.</div>
         </div>

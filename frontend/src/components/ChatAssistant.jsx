@@ -64,7 +64,7 @@ export default function ChatAssistant() {
               <div className="chat-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="bot" size={18} /> Assistant Guichet Unique</div>
               <div className="chat-sub">{estAgent ? 'Assistant agent · données en direct' : 'Réponses basées sur le catalogue officiel · RAG'}</div>
             </div>
-            <button className="chat-close" onClick={() => setOpen(false)}>✕</button>
+            <button className="chat-close" onClick={() => setOpen(false)} style={{ display: 'flex' }}><Icon name="x" size={18} /></button>
           </div>
 
           <div className="chat-body">
@@ -73,8 +73,8 @@ export default function ChatAssistant() {
                 <div className="chat-bubble">
                   {m.text.split('\n').map((line, j) => <div key={j}>{line}</div>)}
                   {m.sources?.length > 0 && (
-                    <div className="chat-sources">
-                      📎 Source{m.sources.length > 1 ? 's' : ''} : {m.sources.join(' · ')}
+                    <div className="chat-sources" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <Icon name="paperclip" size={12} /> Source{m.sources.length > 1 ? 's' : ''} : {m.sources.join(' · ')}
                     </div>
                   )}
                 </div>
