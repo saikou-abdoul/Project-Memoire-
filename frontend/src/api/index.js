@@ -71,6 +71,7 @@ export const Demandes = {
   statistiquesDetails: () => apiCall('GET', '/demandes/stats/details'),
   fichierUrl:          (filename) => `${API_BASE}/demandes/fichiers/${filename}`,
   assistant:           (question, history = [], role = 'CITOYEN') => apiCall('POST', '/demandes/assistant', { question, history, role }, false),
+  notifications:       () => apiCall('GET', '/demandes/notifications'),
 };
 
 // ── Wallet SSI ────────────────────────────────────────────────

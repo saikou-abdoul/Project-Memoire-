@@ -21,6 +21,66 @@
 /* En React la page active est rendue directement — pas besoin de .page.active */
 .page { display: block; }
 
+/* ── NAVBAR : zone utilisateur moderne ──────────────────────── */
+.navbar-actions { display: flex; align-items: center; gap: 0.85rem; }
+
+.nav-user { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.6rem 0.25rem 0.3rem; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+.nav-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #2E74B5, #6FB1E8); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.82rem; letter-spacing: 0.5px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+}
+.nav-user-meta { display: flex; flex-direction: column; line-height: 1.15; }
+.nav-user-name { color: #fff; font-weight: 700; font-size: 0.85rem; }
+.nav-user-role { color: rgba(255,255,255,0.6); font-size: 0.7rem; }
+
+.btn-logout {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff;
+  padding: 0.5rem 0.85rem; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+  transition: background 0.2s, transform 0.15s;
+}
+.btn-logout:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+
+/* ── Cloche de notifications ────────────────────────────────── */
+.notif { position: relative; }
+.notif-btn {
+  position: relative; width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, transform 0.15s;
+}
+.notif-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+.notif-dot {
+  position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px;
+  background: var(--danger); color: #fff; border-radius: 999px; font-size: 0.62rem; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; border: 2px solid #14304e;
+}
+
+.notif-panel {
+  position: absolute; top: calc(100% + 0.6rem); right: 0; width: 340px; max-width: 90vw;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow-lg); overflow: hidden; z-index: 1000; animation: fade-in 0.18s ease;
+}
+.notif-head { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); font-weight: 800; color: var(--text); font-size: 0.92rem; }
+.notif-count { background: var(--accent); color: var(--primary); font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; }
+.notif-list { max-height: 360px; overflow-y: auto; }
+.notif-item { display: flex; gap: 0.7rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { background: #F5F9FD; }
+.notif-ic { flex-shrink: 0; margin-top: 0.1rem; }
+.notif-body { flex: 1; }
+.notif-msg { font-size: 0.85rem; color: var(--text); line-height: 1.4; }
+.notif-date { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+.notif-empty { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 2rem; color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 640px) {
+  .nav-user-meta, .btn-logout-label { display: none; }
+  .nav-user { padding: 0.2rem; background: none; border: none; }
+}
+
 /* ── Sous-onglets méthode d'authentification (OTP / Empreinte) ── */
 .auth-method-tabs {
   display: flex;

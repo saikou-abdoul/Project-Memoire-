@@ -31,6 +31,10 @@ router.post('/',
   controller.soumettre
 );
 
+// Notifications adaptées au rôle (tous les utilisateurs connectés)
+// Doit être déclaré AVANT '/:numero_suivi' pour ne pas être capté comme param.
+router.get('/notifications', verifyToken(['CITOYEN', 'AGENT', 'ADMIN']), controller.notifications);
+
 // Citoyen — télécharger son document final validé
 router.get('/:id/document', verifyToken(['CITOYEN']), controller.telechargerDocument);
 router.get('/mes-demandes', verifyToken(['CITOYEN']), controller.mesDemandes);

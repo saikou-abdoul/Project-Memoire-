@@ -564,6 +564,59 @@ exports.statistiquesDetaillees = async (req, res) => {
   }
 };
 
+// ── NOTIFICATIONS (adaptées au rôle) ──────────────────────────
+exports.notifications = async (req, res) => {
+  try {
+    const { id, role } = req.user;
+    const items = [];
+
+    if (role === 'CITOYEN') {
+      // Demandes du citoyen récemment traitées
+      const { rows } = await db.query(
+        `SELECT d.numero_suivi, d.statut, d.date_traitement, d.date_soumission,
+                ts.libelle AS service
+         FROM demandes d
+         JOIN types_services ts ON ts.id = d.type_service_id
+         WHERE d.citoyen_id = $1
+         ORDER BY COALESCE(d.date_traitement, d.date_soumission) DESC
+         LIMIT 8`,
+        [id]
+      );
+      for (const d of rows) {
+        if (d.statut === 'VALIDE') {
+          items.push({ type: 'success', icon: 'check', date: d.date_traitement,
+            message: `Votre demande « ${d.service} » a été validée.`, ref: d.numero_suivi });
+        } else if (d.statut === 'REJETE') {
+          items.push({ type: 'error', icon: 'x', date: d.date_traitement,
+            message: `Votre demande « ${d.service} » a été rejetée.`, ref: d.numero_suivi });
+        } else {
+          items.push({ type: 'info', icon: 'history', date: d.date_soumission,
+            message: `Demande « ${d.service} » en cours de traitement.`, ref: d.numero_suivi });
+        }
+      }
+    } else {
+      // AGENT / ADMIN : alertes opérationnelles
+      const { rows: [c] } = await db.query(`
+        SELECT
+          (SELECT COUNT(*) FROM demandes WHERE statut = 'EN_ATTENTE') AS attente,
+          (SELECT COUNT(*) FROM demandes WHERE statut = 'EN_COURS')   AS cours,
+          (SELECT COUNT(*) FROM pre_inscriptions WHERE statut = 'EN_ATTENTE') AS preinsc
+      `);
+      if (+c.attente > 0) items.push({ type: 'warning', icon: 'history',
+        message: `${c.attente} demande(s) en attente de traitement.` });
+      if (+c.cours > 0) items.push({ type: 'info', icon: 'refresh',
+        message: `${c.cours} demande(s) en cours.` });
+      if (role === 'ADMIN' && +c.preinsc > 0) items.push({ type: 'warning', icon: 'sparkles',
+        message: `${c.preinsc} pré-inscription(s) à valider.` });
+    }
+
+    return res.json({ success: true, notifications: items, count: items.length });
+  } catch (err) {
+    console.error('[notifications]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 // ── ASSISTANT RAG ─────────────────────────────────────────────
 // Répond à une question citoyen à partir du catalogue officiel (RAG).
 exports.assistant = async (req, res) => {
