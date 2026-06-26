@@ -7,6 +7,7 @@ import './styles/style.css';
 import './styles/detail.css';
 import './styles/agent.css';
 import './styles/identite.css';
+import './styles/home.css';
 import './styles/app.css';
 
 import { AuthProvider } from './context/AuthContext';

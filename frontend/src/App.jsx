@@ -5,6 +5,7 @@ import { CitoyenProvider } from './context/CitoyenContext';
 import Navbar from './components/Navbar';
 import ChatAssistant from './components/ChatAssistant';
 
+import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import CitoyenPage from './pages/citoyen/CitoyenPage';
 import ServiceDetailPage from './pages/citoyen/ServiceDetailPage';
@@ -42,12 +43,17 @@ export default function App() {
     }
   }, [token, role, location]);
 
-  const home = token ? (ROLE_HOME[role] || '/login') : '/login';
+  const home = token ? (ROLE_HOME[role] || '/') : '/';
 
   return (
     <>
       {token && <Navbar />}
       <Routes>
+        {/* Accueil public (landing) — redirige vers l'espace si déjà connecté */}
+        <Route
+          path="/"
+          element={token ? <Navigate to={home} replace /> : <HomePage />}
+        />
         <Route
           path="/login"
           element={token ? <Navigate to={home} replace /> : <AuthPage />}
