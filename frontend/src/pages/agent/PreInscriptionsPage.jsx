@@ -94,7 +94,7 @@ export default function PreInscriptionsPage() {
       {/* Modal validation */}
       <Modal open={!!valider} onClose={() => setValider(null)} maxWidth={480} zIndex={2000}>
         {valider && <ValiderContenu data={valider} onClose={() => setValider(null)}
-          onValidated={(uin, nom) => { setValider(null); setUinAssigne({ uin, nom }); load(filtre); showToast('success', `✅ Dossier validé — UIN : ${uin}`); }}
+          onValidated={(uin, nom) => { setValider(null); setUinAssigne({ uin, nom }); load(filtre); showToast('success', `Dossier validé — UIN : ${uin}`); }}
           showToast={showToast} />}
       </Modal>
 
@@ -173,7 +173,7 @@ function RejeterContenu({ id, onClose, onRejected, showToast }) {
 function UinAssigneContenu({ data, onClose, showToast }) {
   const copier = () => {
     navigator.clipboard.writeText(data.uin).then(() => {
-      showToast('success', '📋 UIN copié dans le presse-papier');
+      showToast('success', 'UIN copié dans le presse-papier');
       onClose();
     });
   };

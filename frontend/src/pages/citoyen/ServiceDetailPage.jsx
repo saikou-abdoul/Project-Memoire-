@@ -192,7 +192,7 @@ export default function ServiceDetailPage() {
           onSubmitted={async (numero) => {
             setShowForm(false);
             await chargerDemandes();
-            showToast('success', `✅ Demande soumise avec succès ! N° de suivi : ${numero}`);
+            showToast('success', `Demande soumise avec succès ! N° de suivi : ${numero}`);
             navigate('/citoyen');
           }}
         />

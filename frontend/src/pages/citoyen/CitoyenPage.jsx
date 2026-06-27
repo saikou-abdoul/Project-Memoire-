@@ -124,7 +124,7 @@ function DemandesTab() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(a.href);
-      showToast('success', '✅ Téléchargement démarré');
+      showToast('success', 'Téléchargement démarré');
     } catch {
       showToast('error', 'Erreur réseau — vérifiez votre connexion');
     } finally { setDlId(null); }

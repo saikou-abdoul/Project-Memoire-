@@ -109,7 +109,7 @@ export default function AgentPage() {
           </div>
 
           <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-title"><Icon name="calendar" size={18} /> Soumissions — 7 derniers jours</div>
+            <div className="card-title"><Icon name="calendar" size={18} /> Soumissions 7 derniers jours</div>
             <div className="chart-7j">
               {stats?.parJour?.length ? (() => {
                 const maxVal = Math.max(...stats.parJour.map((j) => parseInt(j.total)), 1);
@@ -218,8 +218,8 @@ function ValidationModal({ id, onClose, onDone }) {
       if (result.ok) {
         const docDispo = !!result.data.demande?.document_final;
         onDone(docDispo
-          ? '✅ Demande validée — document disponible pour le citoyen'
-          : '✅ Demande validée — le citoyen sera invité à retirer son document au guichet');
+          ? 'Demande validée — document disponible pour le citoyen'
+          : 'Demande validée — le citoyen sera invité à retirer son document au guichet');
       } else {
         showToast('error', result.data.message);
       }

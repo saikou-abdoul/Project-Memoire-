@@ -142,7 +142,7 @@ function ProfilTab({ profil: p }) {
       </div>
 
       <ProfilEditModal open={editing} profil={p} onClose={() => setEditing(false)}
-        onSaved={async () => { setEditing(false); showToast('success', '✅ Profil mis à jour'); await chargerWallet(); }} />
+        onSaved={async () => { setEditing(false); showToast('success', 'Profil mis à jour'); await chargerWallet(); }} />
     </div>
   );
 }
@@ -223,8 +223,8 @@ function ConsentCard({ consent }) {
     const newActif = data.consentement?.actif ?? !actif;
     setActif(newActif);
     showToast(newActif ? 'success' : 'error',
-      newActif ? `✅ Accès autorisé pour ${data.consentement?.service_nom || consent.service_code}`
-               : `🔒 Accès révoqué pour ${data.consentement?.service_nom || consent.service_code}`);
+      newActif ? `Accès autorisé pour ${data.consentement?.service_nom || consent.service_code}`
+               : `Accès révoqué pour ${data.consentement?.service_nom || consent.service_code}`);
     setBusy(false);
     chargerWallet();
   };

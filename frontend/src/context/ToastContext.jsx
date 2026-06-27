@@ -1,6 +1,10 @@
 import { createContext, useContext, useState, useCallback } from 'react';
+import Icon from '../components/Icon';
 
 const ToastContext = createContext(null);
+
+// Icône SVG associée à chaque type de toast
+const TOAST_ICON = { success: 'check', error: 'x', info: 'bell', warning: 'alert' };
 
 let _id = 0;
 
@@ -21,7 +25,8 @@ export function ToastProvider({ children }) {
       <div className="toast-stack">
         {toasts.map((t) => (
           <div key={t.id} className={`alert alert-${t.type} show toast-item`}>
-            {t.message}
+            <Icon name={TOAST_ICON[t.type] || 'bell'} size={16} />
+            <span>{t.message}</span>
           </div>
         ))}
       </div>

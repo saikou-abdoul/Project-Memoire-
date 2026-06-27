@@ -106,7 +106,7 @@ export default function AgentsPage() {
 
       <Modal open={creating} onClose={() => setCreating(false)} maxWidth={500} zIndex={1500}>
         {creating && <CreerAgentForm onClose={() => setCreating(false)}
-          onCreated={(password, label) => { setCreating(false); setTempPassword({ password, label }); load(); showToast('success', '✅ Compte agent créé'); }}
+          onCreated={(password, label) => { setCreating(false); setTempPassword({ password, label }); load(); showToast('success', 'Compte agent créé'); }}
           showToast={showToast} />}
       </Modal>
 
@@ -123,7 +123,7 @@ export default function AgentsPage() {
               <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.3rem' }}>{tempPassword.label}</div>
             </div>
             <button className="btn btn-primary" style={{ width: '100%' }} onClick={() => {
-              navigator.clipboard.writeText(tempPassword.password).then(() => { showToast('success', '📋 Mot de passe copié'); setTempPassword(null); });
+              navigator.clipboard.writeText(tempPassword.password).then(() => { showToast('success', 'Mot de passe copié'); setTempPassword(null); });
             }}><Icon name="copy" size={15} /> Copier</button>
             <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.5rem' }} onClick={() => setTempPassword(null)}>Fermer</button>
           </div>
