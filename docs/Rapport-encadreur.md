@@ -1,266 +1,261 @@
 # Rapport technique — Guichet Unique de l'Identité Souveraine
 
+**Auteur :** (étudiant)
 **Projet :** Plateforme numérique d'accès aux services administratifs de la
 République de Guinée, fondée sur l'identité souveraine (SSI) et MOSIP.
-**Architecture :** microservices (Node.js/Express), PostgreSQL, Redis,
-frontend React/Vite, assistant IA (RAG + LLM Groq), serveur MCP.
 
-Ce rapport couvre les cinq axes demandés :
-
-1. Gestion des identités
-2. RAG — accès en lecture à des documents
-3. MCP — manipulation des données
-4. Conception d'interfaces d'accès aux services
-5. Découverte automatique des services
+Dans ce rapport, j'explique **la démarche que j'ai suivie** pour concevoir et
+mettre en place la plateforme, **l'architecture de son fonctionnement**, puis le
+détail des cinq axes demandés : (1) gestion des identités, (2) RAG en lecture,
+(3) MCP pour les données, (4) interfaces d'accès aux services, (5) découverte
+automatique des services.
 
 ---
 
-## 1. Gestion des identités
+## A. Ma démarche de conception
 
-### Objectif
-Garantir une identité **unique, vérifiée et souveraine** pour chaque citoyen,
-où l'usager reste **propriétaire et contrôleur** de ses données.
+J'ai abordé le projet en partant du besoin réel : permettre à un citoyen
+guinéen d'effectuer ses démarches administratives **à distance**, en gardant le
+**contrôle de ses données**. J'ai donc procédé par étapes :
 
-### Réalisation
-
-**Registre central (RNPP).** La base PostgreSQL centralise l'état civil : table
-`citoyens` (UIN/NIP, nom, prénom, nationalité, DID), `verifiable_credentials`,
-`consentements`, `historique_acces`, `pre_inscriptions`.
-
-**Authentification MOSIP (deux modalités).**
-- **OTP** : `requestOtp` → génération d'un `transactionId` stocké dans Redis
-  (TTL 5 min) → `validateOtpAndGetKyc` (eKYC).
-- **Biométrie (empreinte)** : `validateBiometricAndGetKyc`, modalité
-  `requestedAuth.bio = true` du protocole MOSIP.
-- Fichier : `services/auth-service/src/services/mosip.service.js`.
-- Mode *mock* en développement (sans MOSIP réel) ; bascule en production par
-  simple variable d'environnement (`NODE_ENV`, `MOSIP_BASE_URL`…).
-
-**Identité souveraine (SSI).** À la première connexion (`_initWallet`) :
-- génération d'un **DID** conforme W3C : `did:mosip:GN…` ;
-- émission d'un **Verifiable Credential** d'identité signé (HMAC-SHA256),
-  stocké dans `verifiable_credentials` ;
-- la **nationalité** est un attribut **certifié par l'État via l'eKYC**, non
-  auto-déclaré (principe SSI : attribut vérifié vs déclaré).
-
-**Consentement granulaire.** Le citoyen autorise, **champ par champ et par
-ministère**, l'accès à ses données (table `consentements`,
-`donnees_autorisees`). Un middleware bloque toute soumission sans consentement
-actif (`services/demandes-service/src/middlewares/consent.js`). Avant chaque
-demande, un **dialogue de consentement** affiche les données partagées vs non
-transmises (principe de minimisation).
-
-**Traçabilité.** Chaque accès aux données est journalisé dans
-`historique_acces`, consultable par le citoyen dans son wallet.
-
-**Sécurité de session.** JWT (2 h citoyen / 8 h agent-admin), bcrypt pour les
-mots de passe agents, rate limiting, validation des entrées, requêtes SQL
-paramétrées.
-
-### Concepts démontrés
-eKYC, DID (W3C DID Core), Verifiable Credentials, consentement révocable et
-granulaire, minimisation, traçabilité, biométrie (modalité MOSIP).
+1. **Modélisation des données** : j'ai d'abord conçu la base PostgreSQL (le
+   registre des citoyens, les services, les demandes, les consentements,
+   l'historique). C'est le socle du « RNPP ».
+2. **Découpage en microservices** : plutôt qu'une application monolithique, j'ai
+   séparé les responsabilités en services indépendants (authentification,
+   demandes, notifications) derrière une passerelle (API Gateway). Cela rend
+   chaque partie maintenable et déployable séparément.
+3. **Authentification souveraine** : j'ai intégré MOSIP (en mode simulé pour le
+   prototype) pour l'authentification forte et l'eKYC, puis j'ai ajouté la
+   couche SSI (DID, credentials vérifiables, consentement).
+4. **Interfaces** : j'ai construit le frontend en React, avec des espaces
+   distincts pour le citoyen, l'agent et l'administrateur.
+5. **Intelligence** : j'ai ajouté un assistant RAG (recherche + LLM) et un
+   serveur MCP pour connecter une IA aux données de façon contrôlée.
+6. **Industrialisation** : j'ai préparé la conteneurisation (Docker Compose) et
+   les manifestes Kubernetes pour le passage à l'échelle.
 
 ---
 
-## 2. RAG — accès en lecture à des documents
+## B. Architecture de fonctionnement de la plateforme
 
-### Objectif
-Permettre à un assistant intelligent de **rechercher dans les référentiels
-officiels** (procédures, services, FAQ) avant de répondre, en **lecture seule**,
-avec des réponses fiables et sourcées.
+### B.1 Vue d'ensemble
 
-### Réalisation
-Fichier : `services/demandes-service/src/services/rag.service.js`.
-Pipeline **Retrieval-Augmented Generation** en trois étapes :
+J'ai choisi une **architecture microservices** : chaque service a une
+responsabilité unique, possède son code et communique par API REST. Un **API
+Gateway** sert de point d'entrée unique et de routeur. Les données sont
+centralisées dans PostgreSQL ; Redis gère les sessions temporaires (OTP).
 
-1. **Indexation** — le catalogue officiel (`types_services` : descriptions,
-   prérequis, étapes, FAQ, coûts, délais) est découpé en *chunks* (passages),
-   enrichis d'un code et de synonymes.
-2. **Récupération** — scoring lexical français (suppression des accents et mots
-   vides, fréquence des termes, bonus « sujet ») ; récupération **contextuelle**
-   tenant compte des messages précédents (mémoire conversationnelle).
-3. **Génération** — un **LLM (Groq, Llama 3.3 70B)** reçoit les passages
-   récupérés comme **contexte** et génère une réponse en langage naturel,
-   strictement ancrée dans le référentiel (interdiction d'inventer) ; **repli**
-   automatique sur une génération par gabarit si le LLM est indisponible.
+```
+                       Navigateur (Citoyen / Agent / Admin)
+                                     │  HTTPS
+                          ┌──────────▼───────────┐
+                          │   Frontend React/Vite │  (SPA : accueil, espaces par rôle,
+                          │                       │   assistant RAG, notifications)
+                          └──────────┬───────────┘
+                                     │  REST (fetch)
+                          ┌──────────▼───────────┐
+                          │     API GATEWAY       │  routage, CORS, rate limiting, helmet
+                          │      (port 3000)      │
+                          └───┬─────────┬─────────┘
+              ┌───────────────┘         └───────────────┬─────────────────┐
+       ┌──────▼──────┐          ┌────────▼────────┐  ┌──▼───────────────┐
+       │ auth-service│          │ demandes-service│  │notification-svc  │
+       │  (3001)     │          │   (3002)        │  │   (3003)         │
+       │ MOSIP, SSI, │          │ demandes, PDF,  │  │ SMS/email (simulé)│
+       │ wallet      │          │ RAG, notif.     │  └──────────────────┘
+       └──────┬──────┘          └────────┬────────┘
+              └───────────┬──────────────┘
+                  ┌───────▼────────┐        ┌──────────────┐      ┌───────────┐
+                  │  PostgreSQL    │        │    Redis     │      │ LLM Groq  │
+                  │  (RNPP, etc.)  │        │ (sessions OTP)│     │ (RAG)     │
+                  └───────▲────────┘        └──────────────┘      └───────────┘
+                          │ (lecture sécurisée, stdio JSON-RPC)
+                  ┌───────┴────────┐
+                  │  Serveur MCP    │ ◄── Assistant IA (Claude…)
+                  └────────────────┘
+```
 
-**Caractéristiques.**
-- Réponses **sourcées** (service + ministère cités).
-- **Adaptation au rôle** : citoyen (information + parcours en ligne) vs agent
-  (procédures opérationnelles + statistiques en direct).
-- **Conversationnel** (suivi du contexte, pas de répétition).
-- Accès **strictement en lecture** : le RAG ne modifie aucune donnée.
+### B.2 Les composants et leur rôle
 
-### Interface
-Assistant flottant (composant React `ChatAssistant`) disponible pour tous les
-utilisateurs connectés.
+| Composant | Rôle | Technologie |
+|-----------|------|-------------|
+| **Frontend** | Interfaces utilisateur (accueil public, espaces par rôle, assistant) | React 18 + Vite |
+| **API Gateway** | Point d'entrée unique, routage, sécurité (CORS, rate limiting) | Express + http-proxy |
+| **auth-service** | Authentification MOSIP (OTP/biométrie), DID, credentials, consentements, wallet | Node.js/Express |
+| **demandes-service** | Cycle de vie des demandes, génération PDF (QR code), RAG, notifications | Node.js/Express |
+| **notification-service** | Envoi de notifications (SMS/email simulés) | Node.js/Express |
+| **PostgreSQL** | Registre central : citoyens, services, demandes, consentements, historique | PostgreSQL 16 |
+| **Redis** | Stockage temporaire des transactions OTP (TTL 5 min) | Redis 7 |
+| **Serveur MCP** | Expose les données à une IA via outils contrôlés | MCP SDK (stdio) |
+| **LLM (Groq)** | Génération de réponses pour l'assistant RAG | Llama 3.3 70B |
 
-### Concepts démontrés
-RAG, ancrage documentaire (*grounding*), citation des sources, séparation
-récupération/génération, intégration LLM avec repli, lecture seule.
+### B.3 Cycle de vie d'une demande (bout en bout)
+
+Pour illustrer le fonctionnement, voici ce qui se passe **quand un citoyen
+soumet une demande** :
+
+1. Le citoyen s'authentifie (OTP/biométrie) → le frontend reçoit un **JWT**.
+2. Il choisit un service ; le frontend charge la **fiche** depuis le catalogue.
+3. Il remplit le **formulaire dynamique** (pré-rempli avec ses données MOSIP).
+4. Avant l'envoi, j'affiche le **dialogue de consentement** : il voit quelles
+   données seront partagées avec le ministère concerné.
+5. À la confirmation, le frontend envoie la demande (multipart : champs +
+   fichiers) au **Gateway**, qui la route vers le **demandes-service**.
+6. Un **middleware de consentement** vérifie l'autorisation ; sinon il bloque
+   (403).
+7. La demande est enregistrée en base avec un **numéro de suivi**.
+8. L'agent la traite : à la validation, je génère un **PDF officiel** avec
+   **QR code de vérification signé** (HMAC).
+9. Le citoyen est notifié, suit l'état dans « Mes demandes » et **télécharge**
+   son document. Chaque accès est **journalisé**.
+
+### B.4 Communication et sécurité
+
+- Les services communiquent par leur **nom de service** (DNS interne Docker),
+  jamais par IP en dur.
+- Le **JWT** circule du frontend vers les services via le Gateway ; chaque
+  service vérifie le token (`verifyToken`) et le rôle.
+- Sécurité transverse : **bcrypt** (mots de passe agents), **rate limiting**
+  (surtout sur l'OTP), **helmet**, **validation** des entrées, requêtes SQL
+  **paramétrées** (anti-injection).
 
 ---
 
-## 3. MCP — manipulation des données
+## C. Détail des cinq axes
 
-### Objectif
-Exposer les systèmes du guichet à un assistant IA via un **protocole
-standardisé et sécurisé** (Model Context Protocol), pour consulter et manipuler
-les données **selon les droits autorisés**.
+### 1. Gestion des identités — comment je l'ai mise en place
 
-### Réalisation
-Dossier : `mcp-server/` (serveur autonome, transport stdio, JSON-RPC).
-Serveur `guichet-unique-identite-souveraine` exposant **6 outils** connectés au
-RNPP (PostgreSQL) :
+J'ai d'abord créé le **registre central (RNPP)** dans PostgreSQL : la table
+`citoyens` (UIN/NIP, nom, prénom, nationalité, DID) entourée de
+`verifiable_credentials`, `consentements`, `historique_acces` et
+`pre_inscriptions`.
 
-| Outil | Fonction |
-|-------|----------|
-| `rechercher_citoyen` | recherche dans le registre (nom, prénom, UIN) |
-| `verifier_identite` | vérifie la présence et le statut d'un UIN |
-| `statistiques_registre` | compteurs citoyens / demandes / pré-inscriptions |
-| `lister_services` | catalogue des services |
-| `consulter_service` | détail d'un service |
-| `suivre_demande` | statut d'une demande par numéro de suivi |
+Pour l'**authentification**, j'ai intégré MOSIP via un service dédié
+(`mosip.service.js`) avec **deux modalités** :
+- **OTP** : je génère un identifiant de transaction que je stocke dans Redis
+  (durée de vie 5 min), puis je valide le code et récupère l'identité (eKYC).
+- **Empreinte biométrique** : j'utilise la modalité `bio` du protocole MOSIP.
 
-**Sécurité / gouvernance.** Les outils sont volontairement en **lecture seule**
-(principe du *moindre privilège*) : un assistant ne doit pas modifier l'état
-civil. L'architecture permet d'ajouter des outils d'**écriture contrôlée**
-(ex. créer une demande, valider un dossier) selon les droits ; les opérations
-sensibles restent réservées aux agents via l'application.
+J'ai travaillé en **mode simulé (mock)** pour le prototype : le même code
+basculera vers le vrai MOSIP en changeant une variable d'environnement, car
+j'ai respecté les **mêmes contrats d'API**.
 
-**Connexion.** Le serveur s'intègre à un client MCP (Claude Desktop, Claude
-Code) qui découvre automatiquement les outils (`tools/list`) puis les appelle
-(`tools/call`). Voir `mcp-server/README.md`.
+Pour l'**identité souveraine**, à la première connexion je génère
+automatiquement (`_initWallet`) un **DID** conforme W3C, j'émets un
+**Verifiable Credential** d'identité **signé**, et j'initialise les
+**consentements**. La **nationalité** est un attribut **certifié par l'État
+via l'eKYC** : le citoyen ne peut pas la modifier (distinction attribut vérifié
+vs auto-déclaré).
 
-### Concepts démontrés
-Model Context Protocol, accès outillé et contrôlé aux données, moindre
-privilège, interopérabilité IA ↔ systèmes d'information.
+J'ai mis l'accent sur le **consentement granulaire** : le citoyen autorise,
+**champ par champ et par ministère**, l'accès à ses données. Un **middleware**
+bloque toute demande sans consentement actif, et j'affiche un **dialogue**
+montrant les données partagées vs non transmises (minimisation). Enfin, je
+**journalise chaque accès** dans `historique_acces`, consultable par le citoyen.
 
-> Remarque : un second serveur MCP plus complet existe en dehors du dépôt
-> principal (`Documents/guichet-unique-mcp`) avec des outils d'écriture
-> (enregistrement, validation, génération de documents, cyberdéfense OpenClaw) ;
-> le serveur du dépôt de mémoire privilégie la lecture sécurisée.
+### 2. RAG — comment j'ai mis en place l'accès en lecture aux documents
 
----
+J'ai développé un assistant qui répond aux questions **à partir des référentiels
+officiels uniquement**, en lecture seule (`rag.service.js`), selon le schéma
+**Retrieval-Augmented Generation** :
 
-## 4. Conception d'interfaces d'accès aux services
+1. **Indexation** : je découpe le catalogue (descriptions, prérequis, étapes,
+   FAQ, coûts, délais) en passages, enrichis d'un code et de synonymes.
+2. **Récupération** : j'ai écrit un moteur de score lexical adapté au français
+   (je retire accents et mots vides, je pondère la fréquence et le « sujet ») ;
+   j'ai ajouté une **mémoire conversationnelle** pour comprendre les réponses
+   courtes (« oui », « la CNI »).
+3. **Génération** : j'envoie les passages récupérés comme **contexte** à un LLM
+   (**Groq, Llama 3.3 70B**), avec une consigne stricte de ne pas inventer. J'ai
+   prévu un **repli** automatique sur une génération par gabarit si le LLM est
+   indisponible (la démo marche hors-ligne).
 
-### Objectif
-Offrir des interfaces modernes, ergonomiques et **dématérialisées** permettant
-aux citoyens et aux agents d'accéder aux services à distance.
+J'ai rendu l'assistant **sourcé** (il cite le service et le ministère),
+**conversationnel** et **adapté au rôle** (citoyen → information et parcours en
+ligne ; agent → procédures et statistiques en direct).
 
-### Réalisation
-Frontend **React 18 + Vite** (`frontend/`), application monopage (SPA) avec
-routage par rôle (`#/citoyen`, `#/agent`, `#/admin`) et gardes de navigation.
+### 3. MCP — comment j'ai mis en place l'accès aux données par une IA
 
-**Espace citoyen.**
-- **Wallet d'identité numérique** : carte d'identité, credentials (VC), profil,
-  consentements granulaires, historique des accès.
-- **Catalogue de services** et **fiches détaillées** (description, prérequis,
-  processus, FAQ, services liés).
-- **Formulaire dynamique par service** (généré selon le code du service) avec
-  préremplissage MOSIP et téléversement de pièces.
-- **Parcours de demande** entièrement en ligne : remplir → consentement →
-  soumettre → suivre dans « Mes demandes » → télécharger le document validé
-  (PDF officiel avec **QR code de vérification** signé).
+J'ai créé un **serveur MCP** autonome (`mcp-server/`, transport stdio,
+JSON-RPC) qui expose **6 outils** connectés au RNPP : `rechercher_citoyen`,
+`verifier_identite`, `statistiques_registre`, `lister_services`,
+`consulter_service`, `suivre_demande`.
 
-**Espace agent / admin.**
-- **Tableau de bord** : KPIs, répartition par service, soumissions sur 7 jours.
-- **Traitement des demandes** : validation (avec PDF officiel) / rejet motivé,
-  détail complet (pièces, formulaire, historique).
-- **Administration** : gestion des comptes agents, validation des
+J'ai délibérément gardé ces outils en **lecture seule** (principe du **moindre
+privilège**) : un assistant ne doit pas modifier l'état civil. L'architecture
+permet d'ajouter des outils d'**écriture contrôlée** selon les droits ; les
+opérations sensibles restent réservées aux agents via l'application. Un client
+MCP (Claude) **découvre** automatiquement les outils (`tools/list`) puis les
+appelle (`tools/call`).
+
+### 4. Interfaces d'accès aux services — comment je les ai conçues
+
+J'ai développé le frontend en **React 18 + Vite**, en une application monopage
+avec **routage par rôle** (`/citoyen`, `/agent`, `/admin`) et une **page
+d'accueil publique** moderne avant connexion.
+
+- **Espace citoyen** : wallet d'identité (carte, credentials, profil,
+  consentements, historique), catalogue de services, **formulaires dynamiques**
+  par service, parcours de demande 100 % en ligne (remplir → consentement →
+  soumettre → suivre → télécharger le PDF à QR code).
+- **Espace agent/admin** : tableau de bord (KPIs, graphiques), traitement des
+  demandes (validation avec PDF / rejet motivé), gestion des agents et des
   pré-inscriptions (assignation d'UIN).
+- **Transverse** : cloche de **notifications** adaptée au rôle, **assistant IA**
+  flottant, design moderne (palette nationale, police Inter, icônes SVG).
 
-**Transverse.**
-- **Cloche de notifications** adaptée au rôle.
-- **Assistant IA** (RAG) flottant.
-- **Design moderne** : palette nationale, typographie Inter, jeu d'icônes SVG
-  cohérent, composants accessibles.
+### 5. Découverte automatique des services — comment je l'ai réalisée
 
-### Concepts démontrés
-Dématérialisation, ergonomie centrée usager, séparation des espaces par rôle,
-formulaires adaptatifs, sécurité documentaire (QR code signé).
-
----
-
-## 5. Découverte automatique des services
-
-### Objectif
-Éviter tout codage en dur : les services et capacités doivent être **découverts
-dynamiquement** par les composants qui les consomment.
-
-### Réalisation
-
-**a) Découverte du catalogue par le frontend.**
-Le frontend ne code pas la liste des services : il l'**interroge dynamiquement**
-via `GET /api/demandes/catalogue`. Tout service ajouté en base (`types_services`)
-apparaît automatiquement dans l'interface, et le **formulaire** s'adapte au code
-du service. Le RAG indexe lui aussi automatiquement les nouveaux services.
-
-**b) Découverte des outils par l'IA (MCP).**
-Le client MCP découvre automatiquement les outils disponibles via l'appel
-standard `tools/list`, sans configuration manuelle : ajouter un outil au serveur
-le rend immédiatement utilisable par l'assistant.
-
-**c) Découverte des microservices (réseau).**
-- En développement, les services se découvrent par **DNS interne Docker**
-  (noms de services : `auth-service`, `demandes-service`…), et l'**API Gateway**
-  route les requêtes (`/api/auth`, `/api/demandes`, `/api/notifications`).
-- En production **Kubernetes**, la découverte se fait par les objets `Service`
-  (DNS du cluster) ; les manifestes existent dans `k8s/`.
-
-**d) Routage dynamique du RAG.**
-Pour une question donnée, l'assistant **découvre le service pertinent** par
-récupération sémantique/lexicale, sans règle figée.
-
-### Concepts démontrés
-Service discovery (DNS Docker/Kubernetes), API Gateway, catalogue dynamique,
-découverte de capacités via MCP, configuration over hard-coding.
+J'ai évité tout codage en dur. La découverte se fait à **plusieurs niveaux** :
+- **Catalogue dynamique** : le frontend interroge `GET /api/demandes/catalogue` ;
+  tout service ajouté en base apparaît automatiquement, et le formulaire s'adapte
+  à son code. Le RAG indexe aussi automatiquement les nouveaux services.
+- **Capacités IA** : le client MCP découvre les outils via `tools/list`.
+- **Réseau** : en développement, découverte par **DNS Docker** ; en production
+  **Kubernetes**, par les objets `Service`. La passerelle route les requêtes.
+- **Routage RAG** : pour une question, l'assistant **découvre le service
+  pertinent** par récupération, sans règle figée.
 
 ---
 
-## Synthèse — état d'avancement
+## D. Technologies que j'ai utilisées
 
-| Axe | État | Éléments clés |
-|-----|------|---------------|
-| 1. Gestion des identités | ✅ Réalisé | MOSIP (OTP+bio), DID, VC, consentement granulaire, traçabilité |
-| 2. RAG (lecture) | ✅ Réalisé | retrieval + LLM Groq, sourcé, conversationnel, lecture seule |
-| 3. MCP (données) | ✅ Réalisé | serveur 6 outils, lecture sécurisée, extensible en écriture |
-| 4. Interfaces d'accès | ✅ Réalisé | React, wallet, catalogue, formulaires, espaces par rôle |
-| 5. Découverte des services | ✅ Réalisé | catalogue dynamique, DNS Docker/K8s, MCP `tools/list` |
-
-**Architecture d'ensemble**
-
-```
-        Citoyen / Agent / Admin
-                 │  (HTTPS)
-          ┌──────▼───────┐
-          │ Frontend React│  catalogue dynamique + assistant RAG + notifications
-          └──────┬───────┘
-                 │  REST
-          ┌──────▼───────┐
-          │  API Gateway  │  routage, rate limiting, CORS
-          └──────┬───────┘
-     ┌───────────┼───────────────┬──────────────┐
-┌────▼────┐ ┌────▼─────┐ ┌───────▼──────┐ ┌─────▼──────┐
-│  auth   │ │ demandes │ │ notification │ │  RAG/Groq  │
-│ (MOSIP) │ │ (+RAG)   │ │              │ │  (LLM)     │
-└────┬────┘ └────┬─────┘ └──────────────┘ └────────────┘
-     └─────┬─────┘
-   ┌───────▼────────┐         ┌──────────────┐
-   │ PostgreSQL RNPP│◄────────┤ Serveur MCP  │ (IA ↔ données, lecture sécurisée)
-   └────────────────┘         └──────────────┘
-   Redis : sessions OTP
-```
+| Domaine | Choix |
+|---------|-------|
+| Frontend | React 18, Vite, react-router |
+| Backend | Node.js, Express |
+| Base de données | PostgreSQL 16 |
+| Cache / sessions | Redis 7 |
+| Identité | MOSIP (mock), DID W3C, Verifiable Credentials |
+| IA | RAG maison + LLM Groq (Llama 3.3 70B), serveur MCP |
+| Documents | PDFKit, QR code signé (HMAC) |
+| Conteneurisation | Docker, Docker Compose ; manifestes Kubernetes |
+| Sécurité | JWT, bcrypt, helmet, rate limiting, requêtes paramétrées |
 
 ---
 
-## Conclusion
-Les cinq axes demandés sont **implémentés et démontrables** dans le prototype :
-une gestion d'identité souveraine fondée sur MOSIP, un assistant RAG en lecture
-ancré sur les référentiels officiels, un serveur MCP donnant à l'IA un accès
-outillé et contrôlé aux données, des interfaces dématérialisées par rôle, et une
-découverte automatique des services à plusieurs niveaux (catalogue, réseau, IA).
-Le passage à l'échelle de production (vrai MOSIP, Kubernetes, TLS, gestion des
-secrets) constitue la phase d'industrialisation suivante.
+## E. Synthèse — état d'avancement
+
+| Axe | État | Ce que j'ai mis en place |
+|-----|------|--------------------------|
+| 1. Gestion des identités | ✅ | MOSIP (OTP+bio), DID, VC, consentement granulaire, traçabilité |
+| 2. RAG (lecture) | ✅ | Récupération + LLM Groq, sourcé, conversationnel, lecture seule |
+| 3. MCP (données) | ✅ | Serveur 6 outils, lecture sécurisée, extensible en écriture |
+| 4. Interfaces d'accès | ✅ | React, accueil public, wallet, catalogue, formulaires, rôles |
+| 5. Découverte des services | ✅ | Catalogue dynamique, DNS Docker/K8s, MCP `tools/list` |
+
+---
+
+## F. Conclusion et perspectives
+
+J'ai mis en place une plateforme complète et démontrable couvrant les cinq axes :
+une **identité souveraine** fondée sur MOSIP, un **assistant RAG** en lecture
+ancré sur les référentiels officiels, un **serveur MCP** donnant à l'IA un accès
+outillé et contrôlé aux données, des **interfaces dématérialisées** par rôle, et
+une **découverte automatique des services** à plusieurs niveaux.
+
+Pour la **production**, les prochaines étapes que j'ai identifiées sont :
+l'intégration du **vrai MOSIP** (enregistrement partenaire + certificats), le
+déploiement sur **Kubernetes**, l'activation de **TLS** et une **gestion des
+secrets** (Vault), ainsi que l'ajout de **tests automatisés**.
