@@ -39,7 +39,7 @@ export default function HomePage() {
           <div className="home-flag">🇬🇳 République de Guinée</div>
           <h1 className="home-title">Guichet Unique de<br /><span>l'Identité Souveraine</span></h1>
           <p className="home-sub">
-            La plateforme nationale qui réunit vos services administratifs en un seul endroit —
+            La plateforme nationale qui réunit vos services administratifs en un seul endroit 
             sécurisée par MOSIP, fondée sur l'identité numérique souveraine.
           </p>
           <div className="home-cta">
@@ -118,7 +118,7 @@ export default function HomePage() {
 
       {/* ── Pied de page ── */}
       <footer className="home-footer">
-        <div className="home-brand"><Icon name="landmark" size={18} /> Guichet Unique — République de Guinée</div>
+        <div className="home-brand"><Icon name="landmark" size={18} /> Guichet Unique - République de Guinée</div>
         <div className="home-footer-meta">Plateforme nationale des services en ligne · Propulsé par MOSIP</div>
       </footer>
     </div>
