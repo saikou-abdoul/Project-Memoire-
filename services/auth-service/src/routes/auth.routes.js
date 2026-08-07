@@ -47,6 +47,10 @@ router.patch('/consentements/:service_code',             verifyToken(['CITOYEN']
 router.patch('/consentements/:service_code/champs',      verifyToken(['CITOYEN']), controller.updateChampsConsentement);
 router.get  ('/consentements/:service_code/statut',      verifyToken(['CITOYEN']), controller.verifierConsentement);
 
+// ── Vérification d'un Verifiable Credential (publique) ───────
+// Principe SSI : la vérification est cryptographique, donc ouverte à tout tiers.
+router.post('/vc/verifier', controller.verifierVC);
+
 // ── Pré-inscription citoyen (publique) ───────────────────────
 router.post('/pre-inscription', controller.preInscrire);
 

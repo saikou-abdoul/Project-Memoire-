@@ -4,6 +4,7 @@ const crypto       = require('crypto');
 const db           = require('../config/database');
 const redis        = require('../config/redis');
 const mosipService = require('../services/mosip.service');
+const ssiService   = require('../services/ssi.service');
 
 // ── Consentements par défaut — un par ministère/service ─────────
 const SERVICES_CONSENTEMENTS = [
@@ -40,35 +41,84 @@ const SERVICES_CONSENTEMENTS = [
 ];
 
 // ── Helper : initialiser le wallet SSI complet (idempotent) ─────
+// SSI_PROVIDER=veramo → DID et Verifiable Credential RÉELS (cryptographie).
+// SSI_PROVIDER=legacy (ou Veramo indisponible) → repli sur l'ancien mode simulé.
 async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email, nationalite }) {
   // Nationalité = attribut souverain certifié par l'État (via eKYC MOSIP), jamais auto-déclaré
-  const nat = nationalite || 'Guinéenne';
-  // DID déterministe
-  const did = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
+  const nat       = nationalite || 'Guinéenne';
+  const useVeramo = (process.env.SSI_PROVIDER || 'legacy') === 'veramo';
+
+  // ── 1. DID du citoyen ───────────────────────────────────────
+  let did = null, emetteurDid = null;
+  if (useVeramo) {
+    try {
+      did         = await ssiService.creerDidCitoyen(uin);
+      emetteurDid = await ssiService.didEmetteur();
+    } catch (err) {
+      console.error('[SSI] Veramo indisponible, repli sur DID simulé :', err.message);
+    }
+  }
+  // Repli : DID déterministe simulé (mode legacy)
+  if (!did) {
+    did = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
+  }
+
+  // En mode Veramo, on met aussi à niveau les anciens DID simulés.
+  const condDid = useVeramo && did.startsWith('did:key:')
+    ? `(did IS NULL OR did NOT LIKE 'did:key:%')`
+    : `did IS NULL`;
   await db.query(
     `UPDATE citoyens SET did = $1, nationalite = COALESCE(nationalite, $3), wallet_actif = true
-     WHERE id = $2 AND did IS NULL`,
+     WHERE id = $2 AND ${condDid}`,
     [did, citoyen_id, nat]
   );
 
-  // VC IDENTITE_NATIONALE — attestation d'enrôlement MOSIP, émise une seule fois
+  // ── 2. VC IDENTITE_NATIONALE — attestation d'enrôlement MOSIP ──
   // Note : ce credential EST différent d'une CIN (Carte d'Identité Nationale)
-  // Il prouve que l'identité a été vérifiée par MOSIP, pas qu'une CIN a été délivrée
-  // La nationalité y figure comme attribut certifié et signé.
+  // Il prouve que l'identité a été vérifiée par MOSIP, pas qu'une CIN a été délivrée.
   const attributsJson = JSON.stringify({ uin, nom, prenom, telephone, email, nationalite: nat, verified: true });
-  const signature     = `sha256:${crypto.createHash('md5').update(uin + nom + prenom).digest('hex')}`;
+
+  let vcJwt = null, signature = null;
+  if (useVeramo && did.startsWith('did:key:')) {
+    try {
+      const vc = await ssiService.emettreCredential({
+        sujetDid:  did,
+        type:      'IdentiteNationale',
+        attributs: { nom, prenom, uin, nationalite: nat },
+      });
+      vcJwt     = vc.proof.jwt;
+      signature = `EdDSA:${vcJwt.slice(-40)}`;   // empreinte courte pour l'affichage
+    } catch (err) {
+      console.error('[SSI] Émission du credential Veramo échouée :', err.message);
+    }
+  }
+  // Repli : « signature » simulée (mode legacy)
+  if (!signature) {
+    signature = `sha256:${crypto.createHash('md5').update(uin + nom + prenom).digest('hex')}`;
+  }
+
   await db.query(
     `INSERT INTO verifiable_credentials
-       (citoyen_id, type_vc, emetteur, attributs, date_expiration, statut, signature)
+       (citoyen_id, type_vc, emetteur, attributs, date_expiration, statut, signature, vc_jwt, emetteur_did)
      SELECT $1, 'IDENTITE_NATIONALE',
             'Registre Biométrique National — MOSIP / République de Guinée',
-            $2::jsonb, NOW() + INTERVAL '10 years', 'ACTIF', $3
+            $2::jsonb, NOW() + INTERVAL '10 years', 'ACTIF', $3, $4, $5
      WHERE NOT EXISTS (
        SELECT 1 FROM verifiable_credentials
        WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE'
      )`,
-    [citoyen_id, attributsJson, signature]
+    [citoyen_id, attributsJson, signature, vcJwt, emetteurDid]
   );
+
+  // Mise à niveau d'un credential existant émis avant l'activation de Veramo
+  if (vcJwt) {
+    await db.query(
+      `UPDATE verifiable_credentials
+       SET vc_jwt = $2, emetteur_did = $3, signature = $4, attributs = $5::jsonb
+       WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE' AND vc_jwt IS NULL`,
+      [citoyen_id, vcJwt, emetteurDid, signature, attributsJson]
+    );
+  }
 
   // Consentements — un par service/ministère (idempotent)
   for (const svc of SERVICES_CONSENTEMENTS) {
@@ -540,7 +590,8 @@ exports.getWallet = async (req, res) => {
     const { rows: credentials } = await db.query(
       `SELECT DISTINCT ON (type_vc)
               id, type_vc, emetteur, attributs,
-              date_emission, date_expiration, statut, signature
+              date_emission, date_expiration, statut, signature,
+              vc_jwt, emetteur_did
        FROM verifiable_credentials
        WHERE citoyen_id = $1 AND statut = 'ACTIF'
        ORDER BY type_vc, date_emission ASC`,
@@ -708,6 +759,69 @@ exports.verifierConsentement = async (req, res) => {
   } catch (err) {
     console.error('[verifierConsentement]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── VÉRIFICATION D'UN VERIFIABLE CREDENTIAL (publique) ────────
+// Démontre le principe SSI : un tiers peut vérifier CRYPTOGRAPHIQUEMENT
+// un credential sans consulter la base de données ni contacter l'émetteur.
+// Body : { jwt } (le credential signé) OU { uin } (récupère celui du citoyen).
+exports.verifierVC = async (req, res) => {
+  const { jwt: vcJwt, uin } = req.body || {};
+
+  try {
+    let credential = vcJwt;
+
+    // Confort de démonstration : permettre de vérifier par UIN
+    if (!credential && uin) {
+      const { rows } = await db.query(
+        `SELECT vc.vc_jwt
+         FROM verifiable_credentials vc
+         JOIN citoyens c ON c.id = vc.citoyen_id
+         WHERE c.uin = $1 AND vc.type_vc = 'IDENTITE_NATIONALE'`,
+        [uin]
+      );
+      credential = rows[0]?.vc_jwt || null;
+      if (!credential) {
+        return res.status(404).json({
+          success: false,
+          message: "Aucun credential signé pour cet UIN (identité en mode simulé).",
+        });
+      }
+    }
+
+    if (!credential) {
+      return res.status(400).json({ success: false, message: 'Fournir « jwt » ou « uin »' });
+    }
+
+    const { verifie, erreur } = await ssiService.verifierCredential(credential);
+
+    // Décodage du contenu (sans confiance : l'authenticité vient de la vérification)
+    let contenu = null;
+    try {
+      const payload = JSON.parse(Buffer.from(credential.split('.')[1], 'base64').toString());
+      contenu = {
+        emetteur:   payload.iss,
+        sujet:      payload.sub,
+        type:       payload.vc?.type,
+        attributs:  payload.vc?.credentialSubject,
+        emis_le:    payload.nbf ? new Date(payload.nbf * 1000).toISOString() : null,
+        expire_le:  payload.exp ? new Date(payload.exp * 1000).toISOString() : null,
+      };
+    } catch { /* JWT illisible */ }
+
+    return res.json({
+      success:     true,
+      authentique: verifie,
+      message:     verifie
+        ? 'Credential authentique — signature cryptographique valide.'
+        : 'Credential NON authentique — signature invalide ou altérée.',
+      erreur,
+      contenu,
+    });
+  } catch (err) {
+    console.error('[verifierVC]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur de vérification' });
   }
 };
 
