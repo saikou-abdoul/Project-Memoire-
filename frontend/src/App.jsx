@@ -12,6 +12,7 @@ import ServiceDetailPage from './pages/citoyen/ServiceDetailPage';
 import AgentPage from './pages/agent/AgentPage';
 import PreInscriptionsPage from './pages/agent/PreInscriptionsPage';
 import AgentsPage from './pages/agent/AgentsPage';
+import VerificationPage from './pages/agent/VerificationPage';
 
 const ROLE_HOME = { CITOYEN: '/citoyen', AGENT: '/agent', ADMIN: '/admin' };
 const ROLE_TITLES = {
@@ -65,6 +66,7 @@ export default function App() {
 
         {/* Espace agent / admin (même tableau de bord) */}
         <Route path="/agent" element={<Protected roles={['AGENT', 'ADMIN']}><AgentPage /></Protected>} />
+        <Route path="/agent/verification" element={<Protected roles={['AGENT', 'ADMIN']}><VerificationPage /></Protected>} />
         <Route path="/admin" element={<Protected roles={['ADMIN']}><AgentPage /></Protected>} />
         <Route path="/admin/preinscriptions" element={<Protected roles={['ADMIN']}><PreInscriptionsPage /></Protected>} />
         <Route path="/admin/agents" element={<Protected roles={['ADMIN']}><AgentsPage /></Protected>} />

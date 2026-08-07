@@ -37,6 +37,8 @@ export const Auth = {
   validateBiometric:(uin)             => apiCall('POST', '/auth/biometric/validate', { uin, biometricData: 'MOCK_FINGERPRINT' }, false),
   loginAgent:       (email, password) => apiCall('POST', '/auth/login',             { email, password }, false),
   getProfile:       ()                => apiCall('GET',  '/auth/profile'),
+  // Vérification cryptographique d'un Verifiable Credential (par UIN ou par JWT)
+  verifierVC:       (payload)         => apiCall('POST', '/auth/vc/verifier',        payload, false),
 };
 
 // ── Demandes ──────────────────────────────────────────────────

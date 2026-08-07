@@ -65,6 +65,9 @@ export default function AgentPage() {
               {user?.ministere && <p style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--muted)', fontSize: '0.88rem' }}><Icon name="landmark" size={15} /> {user.ministere}</p>}
             </div>
             <button className="btn btn-outline btn-sm" onClick={refresh}><Icon name="refresh" size={15} /> Actualiser</button>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('/agent/verification')}>
+              <Icon name="shield" size={15} /> Vérifier une identité
+            </button>
             {role === 'ADMIN' && (
               <>
                 <button className="btn btn-primary btn-sm" onClick={() => navigate('/admin/agents')}><Icon name="users" size={15} /> Gérer les agents</button>

@@ -104,9 +104,43 @@
 .modal-actions { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.8rem; justify-content: flex-end; background: #FAFAFA; border-radius: 0 0 14px 14px; }
 .prise-en-charge { background: #E3F2FD; color: #1565C0; border: 1.5px solid #90CAF9; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 
+/* ── RÉSULTAT DE VÉRIFICATION D'UN CREDENTIAL ────────────────── */
+.vc-verif {
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 1.4rem;
+  border: 1.5px solid var(--border); background: var(--card); box-shadow: var(--shadow);
+  animation: fade-in 0.3s ease;
+}
+.vc-verif.ok { border-color: #A8DCBD; }
+.vc-verif.ko { border-color: #F1B0AA; }
+
+.vc-verif-head { display: flex; align-items: center; gap: 0.9rem; padding: 1.2rem 1.4rem; color: #fff; }
+.vc-verif.ok .vc-verif-head { background: linear-gradient(135deg, #1f9d57, #27AE60); }
+.vc-verif.ko .vc-verif-head { background: linear-gradient(135deg, #c0392b, #E74C3C); }
+.vc-verif-ic    { display: flex; flex-shrink: 0; }
+.vc-verif-title { font-size: 1.1rem; font-weight: 800; }
+.vc-verif-sub   { font-size: 0.85rem; opacity: 0.9; margin-top: 0.15rem; }
+
+.vc-verif-err {
+  background: #FDECEA; color: #7a1f17; font-size: 0.8rem;
+  padding: 0.6rem 1.4rem; border-bottom: 1px solid var(--border); font-family: monospace;
+}
+.vc-verif-body { padding: 1.2rem 1.4rem; }
+.vc-verif-section {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--muted); margin-bottom: 0.6rem;
+}
+.vc-verif-tech { display: flex; flex-direction: column; gap: 0.4rem; }
+.vc-verif-tech > div { display: flex; gap: 0.8rem; align-items: baseline; flex-wrap: wrap; }
+.vc-verif-tech span  { font-size: 0.78rem; color: var(--muted); min-width: 130px; }
+.vc-verif-tech code  {
+  font-size: 0.75rem; color: var(--primary); background: var(--accent);
+  padding: 0.15rem 0.45rem; border-radius: 5px; word-break: break-all;
+}
+
 /* ── RESPONSIVE ──────────────────────────────────────────────── */
 @media (max-width: 640px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .meta-grid { grid-template-columns: 1fr; }
   .modal-detail { margin: 0.5rem; }
+  .vc-verif-tech span { min-width: 100%; }
 }
