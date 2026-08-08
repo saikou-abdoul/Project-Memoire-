@@ -39,6 +39,34 @@ avec la plateforme du guichet et l'architecture Apple Silicon :
 | `database` | 5455 | PostgreSQL propre à e-Signet |
 | `redis` | 6380 | cache e-Signet |
 
+### Redémarrer la pile après un arrêt
+
+**Ne pas utiliser `docker start` ni `docker compose start`.** Les images MOSIP
+ne sont pas conçues pour être relancées : leurs scripts d'entrée dézippent des
+pré-requis et déplacent des dossiers, opérations qui échouent sur les fichiers
+laissés par le lancement précédent.
+
+```bash
+python3 esignet/redemarrer.py          # redémarrage complet
+python3 esignet/redemarrer.py --etat   # afficher l'état sans rien changer
+```
+
+Le script recrée les trois services applicatifs — couche d'écriture neuve — et
+**purge dans le même mouvement les références de clés en base**. Les deux
+opérations sont indissociables : recréer un conteneur efface le **keystore
+PKCS12** qui contient les clés maîtres, alors que la base garde leurs
+références ; l'application réclame alors une clé absente et s'arrête.
+
+| Symptôme au redémarrage | Cause |
+|---|---|
+| `mv: cannot overwrite 'hsm-client/client': Directory not empty` | script d'init rejoué sur des fichiers existants |
+| `can't cd to /usr/share/nginx/html/plugins/temp` | idem, côté interface |
+| `NoSuchSecurityProviderException: KER-KMA-004 --> No such alias: …` | keystore recréé mais références de clés conservées en base |
+
+La base n'est jamais recréée : le client OIDC `guichet-unique-gn` et les
+identités enrôlées sont préservés. Seules les tables `key_alias` et `key_store`
+sont vidées, et leur contenu est régénéré au démarrage.
+
 ### Vérifier que tout tourne
 
 ```bash
