@@ -61,6 +61,24 @@ curl -X POST http://localhost:8082/v1/mock-identity-system/identity \
 > Le champ `requestTime` doit être proche de l'heure courante (format
 > `AAAA-MM-JJTHH:MM:SS.mmmZ`), sinon l'API renvoie `invalid_request`.
 
+### Enrôler tous les citoyens du guichet
+
+**Les deux registres sont distincts.** Un citoyen présent dans la base du
+Guichet Unique n'existe pas pour autant dans le registre MOSIP : e-Signet refuse
+alors l'authentification avec **`invalid_individual_id`**.
+
+Le script `enroler-citoyens.py` lit les citoyens du guichet et les enregistre
+dans le `mock-identity-system`, en reproduisant ce que ferait un centre
+d'enrôlement. Il est **idempotent** — un citoyen déjà présent est ignoré.
+
+```bash
+python3 enroler-citoyens.py                    # tous les citoyens
+python3 enroler-citoyens.py 12345678901234     # un seul
+```
+
+Les UIN non numériques (comptes `ESIGNET-…`) sont écartés : ce sont des
+pseudonymes attribués par e-Signet, pas des identifiants nationaux.
+
 ---
 
 ## 3. Enregistrer le Guichet Unique comme client OIDC

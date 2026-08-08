@@ -793,6 +793,18 @@ exports.esignetCallback = async (req, res) => {
     const userinfo = await esignetService.recupererIdentite(jetons.access_token);
     const identity = esignetService.versIdentiteInterne(userinfo);
 
+    // Garde-fou : le citoyen peut refuser de partager ses données sur l'écran
+    // de consentement d'e-Signet. Sans nom, on ne peut pas instruire un dossier
+    // administratif — mieux vaut refuser proprement que créer un compte vide.
+    if (!identity.name && !identity.firstName) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous avez refusé de partager votre nom. Le guichet en a besoin '
+               + 'pour instruire vos démarches — veuillez autoriser au minimum '
+               + "le champ « Nom complet » sur l'écran de consentement e-Signet.",
+      });
+    }
+
     // e-Signet renvoie un identifiant pseudonymisé (« sub »), pas l'UIN.
     // On rattache donc la session à un citoyen existant via email ou téléphone,
     // sinon on crée un compte identifié par ce « sub ».

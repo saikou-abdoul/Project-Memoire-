@@ -50,6 +50,18 @@ function clePriveePem() {
 
 // ── URL d'autorisation (étape 1) ──────────────────────────────
 function urlAutorisation({ state, nonce }) {
+  // Le nom est déclaré « essentiel » : sans lui, impossible d'ouvrir un dossier
+  // administratif, donc e-Signet ne laisse pas le citoyen le refuser. Le
+  // téléphone et l'email restent facultatifs — ils servent seulement à
+  // rattacher la connexion à un compte existant du guichet.
+  const claims = {
+    userinfo: {
+      name:         { essential: true  },
+      phone_number: { essential: false },
+      email:        { essential: false },
+    },
+  };
+
   const params = new URLSearchParams({
     client_id:      CLIENT_ID,
     redirect_uri:   REDIRECT_URI,
@@ -57,6 +69,7 @@ function urlAutorisation({ state, nonce }) {
     scope:          'openid profile',
     acr_values:     'mosip:idp:acr:generated-code',
     state, nonce,
+    claims:         JSON.stringify(claims),
     claims_locales: 'en',
     ui_locales:     'en',
   });

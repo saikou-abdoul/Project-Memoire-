@@ -417,6 +417,61 @@ compte identifié par `ESIGNET-<sub>`.
 > fournisseur d'identité protège l'identifiant national là où mon mock le
 > divulguait sans réserve.
 
+## 14 bis. Deux registres, deux populations
+
+En testant avec d'autres citoyens, e-Signet a refusé la connexion :
+
+```
+invalid_individual_id — Failed to send otp
+```
+
+**La cause est structurelle, pas accidentelle.** Le Guichet Unique et e-Signet
+possèdent **chacun leur registre** : ma base comptait 15 citoyens, le registre
+MOSIP un seul — celui que j'avais créé à la main. Un citoyen inscrit au guichet
+n'existe tout simplement pas pour MOSIP.
+
+C'est le comportement correct : un guichet ne peut pas inscrire quelqu'un dans
+le registre national ; seul l'État le peut, après enrôlement biométrique. J'ai
+donc écrit `enroler-citoyens.py`, qui reproduit ce que ferait un centre
+d'enrôlement en enregistrant les citoyens du guichet dans le registre MOSIP.
+Le script est idempotent et a enrôlé 13 citoyens en une passe.
+
+> À retenir : ce n'était pas un bogue. C'est la conséquence directe du fait que
+> **l'autorité d'identité n'est plus ma plateforme**. Avec mon mock, cette
+> question ne se posait même pas puisque je lisais ma propre base.
+
+## 14 ter. Le consentement peut vider l'identité
+
+En rejouant le parcours, j'ai refusé tous les champs sur l'écran de consentement
+d'e-Signet. Résultat : la connexion a **réussi**, mais le `UserInfo` ne
+contenait que le `sub`. Ma plateforme a créé un compte **sans nom, sans
+téléphone, sans email** — un compte fantôme, et sans téléphone elle n'a même pas
+pu le rattacher au citoyen déjà connu.
+
+J'ai corrigé sur deux niveaux, selon le principe de la défense en profondeur :
+
+**En amont**, la requête d'autorisation déclare désormais le nom comme claim
+**essentiel** — e-Signet verrouille alors ce champ sur l'écran de consentement :
+
+```js
+const claims = {
+  userinfo: {
+    name:         { essential: true  },   // indispensable à toute démarche
+    phone_number: { essential: false },   // sert seulement au rattachement
+    email:        { essential: false },
+  },
+};
+```
+
+**En aval**, le point d'entrée de retour refuse la session si le nom est absent,
+avec un message qui explique quoi faire plutôt qu'une erreur technique.
+
+C'est un arbitrage intéressant à défendre : **le consentement n'est pas absolu**.
+Un citoyen peut refuser de partager sa photo ou sa date de naissance, mais un
+service qui doit délivrer un acte d'état civil ne peut pas travailler sans nom.
+Le rôle de l'`essential claim` est précisément de rendre cette frontière
+explicite et lisible pour le citoyen, au lieu de la laisser échouer plus tard.
+
 ---
 
 # PARTIE VI — Résultats
