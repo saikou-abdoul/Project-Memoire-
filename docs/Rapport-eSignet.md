@@ -216,9 +216,17 @@ l'URL d'autorisation et génère deux valeurs aléatoires :
 
 **Étape 3 — Redirection.** Le citoyen quitte ma plateforme pour la page de
 connexion officielle e-Signet. C'est le point capital : **il ne saisit jamais ses
-identifiants chez moi**. Cette page affiche le nom de mon service — « Guichet
-Unique — Republique de Guinee » — ce qui confirme que le client OIDC est bien
-reconnu.
+identifiants chez moi**. Cette page affiche le nom **et le logo** de mon service
+— « Guichet Unique — Republique de Guinee » — face au logo e-Signet, ce qui
+confirme que le client OIDC est bien reconnu.
+
+> Ce détail visuel n'est pas cosmétique : il **rassure le citoyen**. Il voit
+> explicitement quel service demande à l'authentifier, ce qui est la première
+> défense contre l'hameçonnage. J'ai donc créé un logo dédié
+> (`frontend/public/logo-guichet.svg` : édifice public et bandeau tricolore
+> guinéen) et je l'ai déclaré comme `logoUri` du client OIDC — auparavant, le
+> `logoUri` pointait vers un favicon inexistant et la page affichait une image
+> cassée.
 
 **Étape 4 — Authentification.** Le citoyen saisit son UIN. e-Signet interroge le
 registre, envoie un OTP au téléphone et à l'email associés (affichés masqués :

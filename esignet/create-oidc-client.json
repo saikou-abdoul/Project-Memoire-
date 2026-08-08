@@ -1,1 +1,39 @@
-{"requestTime": "2026-08-08T00:08:37.216Z", "request": {"clientId": "guichet-unique-gn", "clientName": "Guichet Unique \u2014 Republique de Guinee", "publicKey": {"kty": "RSA", "n": "uEBUzr7r7HzEnJ-4nhVj1sM-uAcI-UyYKdEaAg1nqnZF12jKZNLmOBSeww8TP-w8h5Z8sROIUs9uYrcwr2uHyHgb7hk8jgitoRPi3nRsaoQe7z-47PTPBuLsQcyhZssgrQ4E1wekF6fHDIUBpaQbRkwEixtr5i3lxEwAOtQCKbcbk9DsEa0DjCEHl4mX-Z0lTPyZVWg9ynPa_wUfSB9s54Xh-LwVPkgSYchfd56miE8lnRQyiuNPqpldeQVwBVwUlZa13p7uwUSn-kcvslSYyg2rVplBqxtqD6EnKAeD9d_QHerFPQM0IcjS0qtT6xebXpSMPfyXtf-ndlnN26V8Nw", "e": "AQAB", "use": "sig", "alg": "RS256", "kid": "guichet-unique-key-1"}, "relyingPartyId": "mock-relying-party-id", "userClaims": ["name", "email", "gender", "phone_number", "picture", "birthdate"], "authContextRefs": ["mosip:idp:acr:generated-code", "mosip:idp:acr:password"], "logoUri": "http://localhost:4000/favicon.ico", "redirectUris": ["http://localhost:4000/#/esignet/callback", "http://localhost:5173/#/esignet/callback"], "grantTypes": ["authorization_code"], "clientAuthMethods": ["private_key_jwt"]}}
+{
+  "requestTime": "2026-08-08T00:08:37.216Z",
+  "request": {
+    "clientId": "guichet-unique-gn",
+    "clientName": "Guichet Unique — Republique de Guinee",
+    "publicKey": {
+      "kty": "RSA",
+      "n": "uEBUzr7r7HzEnJ-4nhVj1sM-uAcI-UyYKdEaAg1nqnZF12jKZNLmOBSeww8TP-w8h5Z8sROIUs9uYrcwr2uHyHgb7hk8jgitoRPi3nRsaoQe7z-47PTPBuLsQcyhZssgrQ4E1wekF6fHDIUBpaQbRkwEixtr5i3lxEwAOtQCKbcbk9DsEa0DjCEHl4mX-Z0lTPyZVWg9ynPa_wUfSB9s54Xh-LwVPkgSYchfd56miE8lnRQyiuNPqpldeQVwBVwUlZa13p7uwUSn-kcvslSYyg2rVplBqxtqD6EnKAeD9d_QHerFPQM0IcjS0qtT6xebXpSMPfyXtf-ndlnN26V8Nw",
+      "e": "AQAB",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "guichet-unique-key-1"
+    },
+    "relyingPartyId": "mock-relying-party-id",
+    "userClaims": [
+      "name",
+      "email",
+      "gender",
+      "phone_number",
+      "picture",
+      "birthdate"
+    ],
+    "authContextRefs": [
+      "mosip:idp:acr:generated-code",
+      "mosip:idp:acr:password"
+    ],
+    "logoUri": "http://localhost:4000/logo-guichet.svg",
+    "redirectUris": [
+      "http://localhost:4000/#/esignet/callback",
+      "http://localhost:5173/#/esignet/callback"
+    ],
+    "grantTypes": [
+      "authorization_code"
+    ],
+    "clientAuthMethods": [
+      "private_key_jwt"
+    ]
+  }
+}

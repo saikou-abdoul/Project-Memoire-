@@ -90,6 +90,28 @@ curl -b cookies.txt -X POST http://localhost:8088/v1/esignet/client-mgmt/client 
 | `redirectUris` | `http://localhost:4000/#/esignet/callback`, `http://localhost:5173/#/esignet/callback` |
 | `clientAuthMethods` | `private_key_jwt` |
 | `authContextRefs` | `mosip:idp:acr:generated-code`, `mosip:idp:acr:password` |
+| `logoUri` | `http://localhost:4000/logo-guichet.svg` |
+
+### Logo affiché sur la page e-Signet
+
+e-Signet affiche le logo du service demandeur sur sa page de connexion, à côté
+du sien. Le `logoUri` pointait initialement vers `/favicon.ico`, qui n'existait
+pas : la page montrait une image cassée. J'ai donc créé
+`frontend/public/logo-guichet.svg` — pastille aux couleurs de la plateforme,
+édifice public et bandeau tricolore guinéen — servi par le frontend et déclaré
+comme `logoUri`. Il sert aussi d'icône d'onglet du navigateur.
+
+La mise à jour d'un client déjà enregistré se fait par `PUT` (et non `POST`) :
+
+```bash
+CSRF=$(curl -s -c cookies.txt http://localhost:8088/v1/esignet/csrf/token \
+       | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
+
+curl -b cookies.txt -X PUT \
+     http://localhost:8088/v1/esignet/client-mgmt/client/guichet-unique-gn \
+     -H "Content-Type: application/json" -H "X-XSRF-TOKEN: $CSRF" \
+     -d '{"requestTime":"…","request":{"clientName":"…","logoUri":"…","status":"ACTIVE", …}}'
+```
 
 ---
 
