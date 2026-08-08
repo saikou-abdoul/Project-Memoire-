@@ -7,6 +7,7 @@ import ChatAssistant from './components/ChatAssistant';
 
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
+import EsignetCallbackPage from './pages/EsignetCallbackPage';
 import CitoyenPage from './pages/citoyen/CitoyenPage';
 import ServiceDetailPage from './pages/citoyen/ServiceDetailPage';
 import AgentPage from './pages/agent/AgentPage';
@@ -59,6 +60,9 @@ export default function App() {
           path="/login"
           element={token ? <Navigate to={home} replace /> : <AuthPage />}
         />
+
+        {/* Retour d'authentification MOSIP e-Signet (OIDC) */}
+        <Route path="/esignet/callback" element={<EsignetCallbackPage />} />
 
         {/* Espace citoyen */}
         <Route path="/citoyen" element={<Protected roles={['CITOYEN']}><CitoyenProvider><CitoyenPage /></CitoyenProvider></Protected>} />

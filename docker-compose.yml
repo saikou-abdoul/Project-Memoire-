@@ -52,6 +52,12 @@ services:
       REDIS_URL: redis://:redis_password@redis:6379
     ports:
       - "3001:3001"
+    volumes:
+      # Clé privée du client OIDC e-Signet (lecture seule)
+      - ./esignet:/app/esignet:ro
+    extra_hosts:
+      # e-Signet tourne dans une autre pile Docker : on l'atteint via l'hôte
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy

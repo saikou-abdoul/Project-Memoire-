@@ -47,6 +47,10 @@ router.patch('/consentements/:service_code',             verifyToken(['CITOYEN']
 router.patch('/consentements/:service_code/champs',      verifyToken(['CITOYEN']), controller.updateChampsConsentement);
 router.get  ('/consentements/:service_code/statut',      verifyToken(['CITOYEN']), controller.verifierConsentement);
 
+// ── Authentification MOSIP e-Signet (OIDC réel, publique) ────
+router.get ('/esignet/url',      controller.esignetUrl);
+router.post('/esignet/callback', controller.esignetCallback);
+
 // ── Vérification d'un Verifiable Credential (publique) ───────
 // Principe SSI : la vérification est cryptographique, donc ouverte à tout tiers.
 router.post('/vc/verifier', controller.verifierVC);

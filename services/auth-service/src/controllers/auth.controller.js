@@ -5,6 +5,7 @@ const db           = require('../config/database');
 const redis        = require('../config/redis');
 const mosipService = require('../services/mosip.service');
 const ssiService   = require('../services/ssi.service');
+const esignetService = require('../services/esignet.service');
 
 // ── Consentements par défaut — un par ministère/service ─────────
 const SERVICES_CONSENTEMENTS = [
@@ -759,6 +760,66 @@ exports.verifierConsentement = async (req, res) => {
   } catch (err) {
     console.error('[verifierConsentement]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── AUTHENTIFICATION VIA MOSIP e-SIGNET (OIDC réel) ──────────
+// Étape 1 : le frontend demande l'URL de connexion e-Signet.
+exports.esignetUrl = (req, res) => {
+  if (!esignetService.estActif()) {
+    return res.status(503).json({ success: false, message: 'e-Signet non activé sur ce serveur' });
+  }
+  const state = crypto.randomBytes(12).toString('hex');
+  const nonce = crypto.randomBytes(12).toString('hex');
+  return res.json({
+    success: true,
+    url:     esignetService.urlAutorisation({ state, nonce }),
+    state, nonce,
+  });
+};
+
+// Étape 2 : e-Signet renvoie un « code » ; on l'échange contre un jeton,
+// puis on récupère l'identité vérifiée et on ouvre la session.
+exports.esignetCallback = async (req, res) => {
+  if (!esignetService.estActif()) {
+    return res.status(503).json({ success: false, message: 'e-Signet non activé sur ce serveur' });
+  }
+  const { code } = req.body || {};
+  if (!code) return res.status(400).json({ success: false, message: 'Code d’autorisation manquant' });
+
+  try {
+    // Échange du code contre un jeton (authentification par private_key_jwt)
+    const jetons   = await esignetService.echangerCode(code);
+    const userinfo = await esignetService.recupererIdentite(jetons.access_token);
+    const identity = esignetService.versIdentiteInterne(userinfo);
+
+    // e-Signet renvoie un identifiant pseudonymisé (« sub »), pas l'UIN.
+    // On rattache donc la session à un citoyen existant via email ou téléphone,
+    // sinon on crée un compte identifié par ce « sub ».
+    let uin = null;
+    if (identity.email || identity.phone) {
+      const { rows } = await db.query(
+        `SELECT uin FROM citoyens WHERE ($1::text IS NOT NULL AND email = $1)
+                                     OR ($2::text IS NOT NULL AND telephone = $2) LIMIT 1`,
+        [identity.email, identity.phone]
+      );
+      uin = rows[0]?.uin || null;
+    }
+    if (!uin) uin = `ESIGNET-${identity.sub}`.slice(0, 20);
+
+    const { token, citoyen } = await _creerSessionCitoyen(
+      uin, identity, 'Authentification via MOSIP e-Signet (OIDC)'
+    );
+
+    return res.json({ success: true, token, citoyen, methode: 'esignet' });
+  } catch (err) {
+    const detail = err.response?.data ? JSON.stringify(err.response.data).slice(0, 300) : err.message;
+    console.error('[esignetCallback]', detail);
+    return res.status(401).json({
+      success: false,
+      message: 'Authentification e-Signet échouée',
+      detail,
+    });
   }
 };
 

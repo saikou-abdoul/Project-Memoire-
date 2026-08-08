@@ -39,6 +39,9 @@ export const Auth = {
   getProfile:       ()                => apiCall('GET',  '/auth/profile'),
   // Vérification cryptographique d'un Verifiable Credential (par UIN ou par JWT)
   verifierVC:       (payload)         => apiCall('POST', '/auth/vc/verifier',        payload, false),
+  // MOSIP e-Signet — authentification OIDC réelle
+  esignetUrl:       ()                => apiCall('GET',  '/auth/esignet/url',        null,    false),
+  esignetCallback:  (code, state)     => apiCall('POST', '/auth/esignet/callback',   { code, state }, false),
 };
 
 // ── Demandes ──────────────────────────────────────────────────

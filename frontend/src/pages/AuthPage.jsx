@@ -20,7 +20,7 @@ export default function AuthPage() {
         <div className="auth-card">
           <div className="auth-logo">
             <h1 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="landmark" size={24} /> Guichet Unique</h1>
-            <p>République de Guinée — Services administratifs en ligne</p>
+            <p>République de Guinée - Services administratifs en ligne</p>
           </div>
 
           <div className="auth-tabs">
@@ -37,6 +37,37 @@ export default function AuthPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// ── Connexion fédérée MOSIP e-Signet (OIDC réel) ──────────────
+// Le citoyen quitte la plateforme, s'authentifie sur le service officiel
+// MOSIP e-Signet, puis revient avec un code d'autorisation (route /esignet/callback).
+function EsignetLogin({ showAlert }) {
+  const [loading, setLoading] = useState(false);
+
+  const demarrer = async () => {
+    setLoading(true);
+    try {
+      const { ok, data } = await Auth.esignetUrl();
+      if (!ok || !data.url) throw new Error(data.message || 'Service e-Signet indisponible');
+      // On mémorise le state pour vérifier le retour (protection CSRF)
+      sessionStorage.setItem('esignet_state', data.state);
+      window.location.href = data.url;
+    } catch (e) {
+      showAlert(e.message, 'error');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="auth-separateur"><span>ou</span></div>
+      <button className="btn btn-esignet" style={{ width: '100%' }} disabled={loading} onClick={demarrer}>
+        <Icon name="shield" size={16} />
+        {loading ? 'Redirection…' : 'Se connecter avec MOSIP e-Signet'}
+      </button>
+    </>
   );
 }
 
@@ -60,6 +91,8 @@ function CitoyenLogin({ showAlert, onSuccess }) {
       {method === 'otp'
         ? <OtpLogin uin={uin} setUin={setUin} showAlert={showAlert} onSuccess={onSuccess} />
         : <BiometricLogin uin={uin} setUin={setUin} showAlert={showAlert} onSuccess={onSuccess} />}
+
+      <EsignetLogin showAlert={showAlert} />
 
       <div className="mosip-badge" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}><Icon name="lock" size={13} /> Authentification sécurisée via MOSIP</div>
     </div>

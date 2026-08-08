@@ -121,7 +121,51 @@ Endpoints OIDC exposés par e-Signet :
 
 ---
 
-## 5. Sécurité
+## 5. Intégration côté plateforme
+
+Le service `auth-service` porte l'intégration OIDC
+(`src/services/esignet.service.js` + deux points d'entrée dans
+`auth.controller.js`) :
+
+| Route | Rôle |
+|-------|------|
+| `GET /api/auth/esignet/url` | construit l'URL d'autorisation, génère `state` et `nonce` |
+| `POST /api/auth/esignet/callback` | échange le code, récupère l'identité, ouvre la session |
+
+Côté frontend : bouton **« Se connecter avec MOSIP e-Signet »** sur la page de
+connexion, et route `#/esignet/callback` (`EsignetCallbackPage.jsx`) qui vérifie
+le `state` avant de transmettre le code.
+
+### Deux pièges rencontrés
+
+**1. L'audience de l'assertion client.** Le conteneur `auth-service` joint
+e-Signet par `host.docker.internal:8088`, mais e-Signet valide le champ `aud`
+de l'assertion contre son *issuer public* (`http://localhost:8088`). Utiliser
+l'URL réseau dans `aud` provoque un refus `invalid_client`. D'où deux variables
+distinctes : `ESIGNET_URL` (adresse appelée) et `ESIGNET_PUBLIC_URL` (audience).
+
+**2. L'identifiant retourné.** e-Signet ne renvoie **jamais l'UIN** au service
+client : le champ `sub` est un **pseudonyme propre à chaque client OIDC**
+(ex. `2v6yfkNHPgZF`). C'est le principe de *minimisation des données* : le
+guichet apprend que l'identité est certifiée par l'État sans obtenir
+l'identifiant national. La plateforme rattache donc le citoyen par email ou
+téléphone, et à défaut crée un compte `ESIGNET-<sub>`.
+
+### Variables d'environnement
+
+```
+ESIGNET_ENABLED=true
+ESIGNET_URL=http://host.docker.internal:8088     # adresse réseau appelée
+ESIGNET_PUBLIC_URL=http://localhost:8088         # issuer public (champ « aud »)
+ESIGNET_UI_URL=http://localhost:3010
+ESIGNET_CLIENT_ID=guichet-unique-gn
+ESIGNET_REDIRECT_URI=http://localhost:4000/#/esignet/callback
+ESIGNET_PRIVATE_KEY_PATH=/app/esignet/client-private.jwk.json
+```
+
+---
+
+## 6. Sécurité
 
 `client-private.jwk.json` est la **clé privée** du client OIDC : elle ne doit
 pas être publiée. Elle est exclue du dépôt (voir `.gitignore`). En production,
@@ -129,7 +173,7 @@ elle serait conservée dans un gestionnaire de secrets.
 
 ---
 
-## 6. État de l'intégration
+## 7. État de l'intégration
 
 | Étape | Statut |
 |-------|--------|
@@ -137,8 +181,14 @@ elle serait conservée dans un gestionnaire de secrets.
 | Création d'un citoyen dans le registre MOSIP | ✅ fait |
 | Enregistrement du client OIDC `guichet-unique-gn` | ✅ fait |
 | Page d'autorisation e-Signet reconnaissant le guichet | ✅ vérifié |
-| Bouton « Se connecter avec e-Signet » dans le frontend | ⏳ à faire |
-| Échange du code contre un jeton + UserInfo côté auth-service | ⏳ à faire |
+| Bouton « Se connecter avec e-Signet » dans le frontend | ✅ fait |
+| Échange du code contre un jeton + UserInfo côté auth-service | ✅ fait |
+| Parcours complet testé de bout en bout | ✅ vérifié |
+
+**Parcours vérifié** : bouton → page officielle e-Signet → saisie de l'UIN
+`96944662741625` → OTP → écran de consentement MOSIP → retour sur le guichet →
+session ouverte pour *Amadou Oury BAH*, avec DID Veramo (`did:key:z6Mk…`),
+Verifiable Credential émis et accès journalisé dans `historique_acces`.
 
 > Le parcours d'authentification actuel (OTP / biométrie / mot de passe) reste
 > **inchangé et fonctionnel** : l'intégration e-Signet est **additive**.
