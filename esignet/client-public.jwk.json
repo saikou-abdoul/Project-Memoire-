@@ -1,0 +1,8 @@
+{
+  "kty": "RSA",
+  "n": "uEBUzr7r7HzEnJ-4nhVj1sM-uAcI-UyYKdEaAg1nqnZF12jKZNLmOBSeww8TP-w8h5Z8sROIUs9uYrcwr2uHyHgb7hk8jgitoRPi3nRsaoQe7z-47PTPBuLsQcyhZssgrQ4E1wekF6fHDIUBpaQbRkwEixtr5i3lxEwAOtQCKbcbk9DsEa0DjCEHl4mX-Z0lTPyZVWg9ynPa_wUfSB9s54Xh-LwVPkgSYchfd56miE8lnRQyiuNPqpldeQVwBVwUlZa13p7uwUSn-kcvslSYyg2rVplBqxtqD6EnKAeD9d_QHerFPQM0IcjS0qtT6xebXpSMPfyXtf-ndlnN26V8Nw",
+  "e": "AQAB",
+  "use": "sig",
+  "alg": "RS256",
+  "kid": "guichet-unique-key-1"
+}

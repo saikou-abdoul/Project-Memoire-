@@ -1,0 +1,26 @@
+# Surcharge locale — évite les conflits avec la plateforme Guichet Unique
+#   • port 3000  est utilisé par l'API Gateway du guichet  → e-Signet UI sur 3010
+#   • port 6379  est utilisé par le Redis du guichet       → Redis e-Signet non exposé
+#   • images MOSIP en amd64 : émulation explicite sur Apple Silicon
+services:
+  database:
+    platform: linux/amd64
+
+  redis:
+    platform: linux/amd64
+    container_name: esignet-redis
+    ports: !override
+      - 6380:6379      # 6379 est déjà pris par le Redis du guichet
+
+  mock-identity-system:
+    platform: linux/amd64
+
+  esignet:
+    platform: linux/amd64
+    environment:
+      - SPRING_DATA_REDIS_HOST=esignet-redis
+
+  esignet-ui:
+    platform: linux/amd64
+    ports: !override
+      - 3010:3000
