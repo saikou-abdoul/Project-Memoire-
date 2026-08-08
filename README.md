@@ -14,28 +14,53 @@ cp .env.example .env
 # Éditez .env si nécessaire (les valeurs par défaut fonctionnent en dev)
 ```
 
-### 3. Lancer tous les services
+### 3. Première installation
 ```bash
 docker compose up --build -d
+cd frontend && npm install && npm run build && cd ..
 ```
 
-### 4. Vérifier que tout tourne
+### 4. Démarrage quotidien — une seule commande
 ```bash
-docker compose ps
+python3 demarrer-tout.py
 ```
+
+La démonstration repose sur **trois briques lancées séparément** : la pile du
+guichet, la pile MOSIP e-Signet et le serveur du frontend. Si l'une d'elles est
+arrêtée, le parcours casse à un endroit qui ne désigne pas la vraie cause — par
+exemple, un frontend éteint fait échouer l'authentification e-Signet *au moment
+de l'OTP*, alors que la panne est en aval, sur la redirection.
+
+Le script démarre les trois dans le bon ordre, ne relance que ce qui manque, et
+vérifie que chaque service répond avant de rendre la main.
+
+```bash
+python3 demarrer-tout.py --etat     # état des services, sans rien changer
+```
+
+> Le frontend **doit** être servi sur le port **4000** : c'est l'URL de
+> redirection enregistrée auprès d'e-Signet pour le client OIDC
+> `guichet-unique-gn`.
 
 ### 5. Ouvrir l'interface
-Ouvrez `frontend/index.html` dans votre navigateur, ou lancez :
-```bash
-npx serve frontend -l 4000
-```
-Puis allez sur http://localhost:4000
+http://localhost:4000
 
 ## Comptes de test
 
-### Citoyen (via MOSIP mock)
+### Citoyen — parcours interne (MOSIP simulé)
 - UIN : n'importe quel nombre de 10 à 20 chiffres (ex: `12345678901234`)
 - OTP : **123456** (code fixe en mode développement)
+
+### Citoyen — parcours « Se connecter avec MOSIP e-Signet »
+- UIN : un citoyen **enrôlé dans le registre MOSIP** (ex: `96944662741625`)
+- OTP : **111111** (code fixe du registre fourni par MOSIP)
+
+> Les deux registres sont distincts : un citoyen de la base du guichet doit être
+> enrôlé côté MOSIP pour pouvoir passer par e-Signet, sinon la connexion échoue
+> avec `invalid_individual_id`. Voir `esignet/enroler-citoyens.py`.
+>
+> Aucun OTP n'est réellement envoyé : ni par SMS ni par email. Les coordonnées
+> affichées masquées à l'écran ne font que refléter le registre.
 
 ### Agent
 - Email : `agent1@guichet.gov.gn`

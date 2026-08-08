@@ -6,3 +6,6 @@ postgres_data/
 
 # Fichiers verrou temporaires Office (~$...)
 ~$*
+
+# Journal du serveur statique du frontend
+frontend/serve.log
