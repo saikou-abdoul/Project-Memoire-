@@ -358,7 +358,99 @@ confiance.
 
 ---
 
-# 11. Conclusion et recommandation
+# 11. Résultats de la mise en œuvre
+
+L'étude a été exécutée. **L'objectif est atteint** : Inji Verify valide un
+credential émis par ma plateforme.
+
+## 11.1 Le résultat
+
+Réponse de l'API de vérification de MOSIP :
+
+```json
+{
+  "allChecksSuccessful": true,
+  "schemaAndSignatureCheck": { "valid": true, "error": null },
+  "expiryCheck": { "valid": true },
+  "claims": {
+    "familyName": "BAH",
+    "givenName": "Amadou Oury",
+    "nationality": "Guinéenne",
+    "uin": "96944662741625",
+    "id": "did:key:z6MkmKh7HxjqP67FfpJsAqVnXhL9s9KEtm6Jw55qGxuYR6A2"
+  }
+}
+```
+
+Et dans l'interface d'Inji Verify, après dépôt du QR Code :
+**« Félicitations, le titre donné est valide ! »**, suivi des quatre attributs
+du citoyen.
+
+Aucune liaison n'existe entre les deux systèmes : Inji Verify n'a consulté que
+le document DID et le contexte publiés sur le domaine.
+
+## 11.2 Les étapes franchies
+
+| # | Étape | Résultat |
+|---|---|---|
+| 1 | Domaine servi en HTTPS | l'enregistrement A pointait vers une adresse sans serveur ; corrigé |
+| 2 | DID `did:web` créé | `did:web:gudustech.com` |
+| 3 | Fichiers publiés | document DID et contexte, types MIME et CORS corrects |
+| 4 | Résolution du DID | document résolu depuis le conteneur |
+| 5 | Émission JSON-LD | credential produit, preuve Ed25519Signature2018 |
+| 6 | Vérification par Veramo | positive |
+| 7 | Déploiement d'Inji Verify | images publiées, aucune compilation nécessaire |
+| 8 | **Vérification par Inji Verify** | **`allChecksSuccessful: true`** |
+| 10 | QR Code PixelPass | validé par l'interface d'Inji Verify |
+
+Le déploiement d'Inji Verify s'est révélé **plus simple que prévu** : des images
+`injistack/inji-verify-*` sont publiées, ce qui dispense de la compilation Java
+et Node annoncée par la documentation. Seuls trois ports ont dû être remappés.
+
+## 11.3 Les trois obstacles réels
+
+Aucun n'était celui que l'étude avait identifié comme risque principal. **Les
+contextes JSON-LD n'ont posé aucun problème** — la stratégie de réduction du
+vocabulaire à un seul terme propre a suffi. Les difficultés sont venues
+d'ailleurs, et toutes du même endroit : les libertés que le standard laisse aux
+implémentations.
+
+**La clé passée au mauvais niveau.** Le fournisseur `did:web` de Veramo attend
+la clé sous `options.key`, là où `did:key` la prend directement dans `options`.
+Mal placée, elle est **ignorée sans erreur** et une clé aléatoire est générée :
+le credential se trouvait signé par une clé absente du document publié. Le
+message affiché — « aucune clé de signature adaptée » — ne désignait pas la
+cause. Trouvé en comparant la clé de l'agent à celle publiée.
+
+**La forme de l'émetteur.** J'émettais `"issuer": { "id": "…" }`. Le modèle W3C
+admet aussi bien l'objet que la chaîne ; le validateur de MOSIP n'accepte que la
+chaîne, et répond `ERR_INVALID_ISSUER`.
+
+**La représentation de la clé.** Mon document publiait `publicKeyBase58`, format
+canonique du type `Ed25519VerificationKey2018`. Or le résolveur `did:web` de
+MOSIP ne lit que `publicKeyPem`, `publicKeyMultibase`, `publicKeyJwk` et
+`publicKeyHex`. J'ai d'abord voulu ajouter `publicKeyMultibase` — la lecture du
+code source a montré que cela aurait échoué également, car multibase, JWK et hex
+ne sont décodés que pour la variante **2020**. Seul le **PEM** est associé au
+type 2018 dans leur table d'algorithmes. Le document publie donc les deux
+représentations de la même clé : `publicKeyBase58` pour Veramo, `publicKeyPem`
+pour MOSIP.
+
+> Ces trois obstacles disent la même chose, et c'est l'enseignement principal de
+> l'étude : **la conformité à un standard ne garantit pas l'interopérabilité.**
+> Le standard laisse des choix — objet ou chaîne, base58 ou PEM — et deux
+> implémentations conformes peuvent ne pas se comprendre. On ne le découvre
+> qu'en confrontant son travail à celui d'un autre.
+
+## 11.4 Ce qui a été préservé
+
+L'émission JWT est intacte, la clé de signature est la même dans les deux
+formats, et toute la partie JSON-LD reste inactive si `DID_WEB_DOMAINE` n'est
+pas défini. Aucun credential déjà délivré n'a été invalidé.
+
+---
+
+# 12. Conclusion et recommandation
 
 **L'opération est faisable.** Aucun obstacle rédhibitoire n'apparaît : Veramo
 sait produire du JSON-LD et gérer `did:web`, Inji Verify accepte exactement ce

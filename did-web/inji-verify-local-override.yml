@@ -1,0 +1,26 @@
+# Surcharge locale — évite les conflits avec les piles déjà en place.
+#
+#   • port 3000 est pris par l'API Gateway du Guichet Unique → UI sur 3020
+#   • port 5432 est pris par le PostgreSQL natif de la machine → 5434
+#   • port 8080 est libre : le service de vérification y reste
+#
+# Les images MOSIP sont publiées en amd64 ; l'émulation est explicite sur
+# Apple Silicon, comme pour e-Signet.
+#
+# Note : la variable VERIFY_SERVICE_PROXY_FOR_LOCALHOST du fichier de base ne
+# concerne que le flux OpenID4VP avec un portefeuille mobile, qui exige un
+# proxy public (ngrok). Le dépôt d'un credential dans l'interface n'en a pas
+# besoin, elle est donc laissée telle quelle.
+services:
+  verify-service:
+    platform: linux/amd64
+
+  verify-ui:
+    platform: linux/amd64
+    ports: !override
+      - "3020:8000"
+
+  postgres:
+    platform: linux/amd64
+    ports: !override
+      - "5434:5432"
