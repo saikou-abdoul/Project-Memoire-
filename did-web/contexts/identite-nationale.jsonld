@@ -1,0 +1,29 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+
+    "IdentiteNationale": {
+      "@id": "https://gudustech.com/contexts/identite-nationale#IdentiteNationale",
+      "@context": {
+        "@version": 1.1,
+        "@protected": true,
+
+        "id":   "@id",
+        "type": "@type",
+
+        "schema": "https://schema.org/",
+        "gn":     "https://gudustech.com/contexts/identite-nationale#",
+
+        "familyName":  "schema:familyName",
+        "givenName":   "schema:givenName",
+        "nationality": "schema:nationality",
+
+        "uin": {
+          "@id":   "gn:uin",
+          "@type": "schema:Text"
+        }
+      }
+    }
+  }
+}

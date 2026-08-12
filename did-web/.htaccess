@@ -1,0 +1,14 @@
+# Fichiers publics du Guichet Unique — document DID et contexte JSON-LD.
+# Lecture seule, aucune donnée personnelle.
+
+# Type MIME correct pour les contextes JSON-LD (non déclaré par défaut)
+AddType application/ld+json .jsonld
+
+# Inji Verify et tout autre vérificateur doivent pouvoir lire ces fichiers
+# depuis un navigateur : l'accès est donc ouvert à toute origine.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(json|jsonld)$">
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cache-Control "public, max-age=300"
+  </FilesMatch>
+</IfModule>
