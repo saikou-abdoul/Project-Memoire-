@@ -41,25 +41,28 @@ const CONTEXTE_URL    = DID_WEB_DOMAINE
 // il faut donc les lui fournir. Le vérificateur, lui, ira chercher l'URL.
 //
 // ⚠ Ce contenu doit rester identique à did-web/contexts/identite-nationale.jsonld
+//
+// ⚠⚠ Les termes sont définis à la RACINE du contexte, et non dans un contexte
+// « type-scoped » sous IdentiteNationale. La distinction n'est pas cosmétique :
+// un contexte attaché à un type ne s'applique qu'au nœud portant ce type — ici
+// le credential — et NON à son credentialSubject. Les attributs du citoyen
+// étaient alors des termes inconnus, silencieusement écartés à la
+// canonicalisation, donc absents du graphe signé : on pouvait remplacer le nom
+// ou l'UIN sans invalider la signature. Vérifié, et corrigé par cette forme.
 const CONTEXTE_IDENTITE = {
   '@context': {
     '@version': 1.1,
     '@protected': true,
-    IdentiteNationale: {
-      '@id': `https://${DID_WEB_DOMAINE}/contexts/identite-nationale#IdentiteNationale`,
-      '@context': {
-        '@version': 1.1,
-        '@protected': true,
-        id: '@id',
-        type: '@type',
-        schema: 'https://schema.org/',
-        gn: `https://${DID_WEB_DOMAINE}/contexts/identite-nationale#`,
-        familyName:  'schema:familyName',
-        givenName:   'schema:givenName',
-        nationality: 'schema:nationality',
-        uin: { '@id': 'gn:uin', '@type': 'schema:Text' },
-      },
-    },
+
+    schema: 'https://schema.org/',
+    gn: `https://${DID_WEB_DOMAINE}/contexts/identite-nationale#`,
+
+    IdentiteNationale: 'gn:IdentiteNationale',
+
+    familyName:  'schema:familyName',
+    givenName:   'schema:givenName',
+    nationality: 'schema:nationality',
+    uin:         'gn:uin',
   },
 };
 
