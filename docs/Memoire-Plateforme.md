@@ -99,6 +99,14 @@ plateforme.
               │  esignet :8088 · UI :3010 · registre :8082│
               └───────────────────────────────────────────┘
               ┌───────────────────────────────────────────┐
+              │  MOSIP Inji Verify (vérificateur officiel) │
+              │  UI :3020 · service :8080                  │
+              └───────────────────────────────────────────┘
+              ┌───────────────────────────────────────────┐
+              │  gudustech.com — document DID et contexte  │
+              │  JSON-LD (deux fichiers statiques, HTTPS)  │
+              └───────────────────────────────────────────┘
+              ┌───────────────────────────────────────────┐
               │  Groq — llama-3.3-70b (assistant RAG)     │
               └───────────────────────────────────────────┘
               ┌───────────────────────────────────────────┐
@@ -148,7 +156,7 @@ seule adresse.
 ## 7. Les dix tables
 
 La base PostgreSQL joue le rôle de **Registre National des Personnes Physiques
-(RNPP)** dans le prototype. Elle est construite par **huit migrations
+(RNPP)** dans le prototype. Elle est construite par **neuf migrations
 successives**, ce qui permet de rejouer l'historique du schéma.
 
 | Table | Rôle |
@@ -158,7 +166,7 @@ successives**, ce qui permet de rejouer l'historique du schéma.
 | `types_services` | Catalogue : libellé, ministère, coût, délai, pièces requises, FAQ, étapes |
 | `demandes` | Dossiers déposés : service, statut, pièces jointes, numéro de suivi |
 | `historique_demandes` | Chaque changement de statut, avec son auteur |
-| `verifiable_credentials` | Attestations signées : type, attributs, JWT, DID émetteur, expiration |
+| `verifiable_credentials` | Attestations signées : type, attributs, JWT **et JSON-LD**, DID émetteur, expiration |
 | `consentements` | Autorisation par service **et par champ** |
 | `historique_acces` | Journal des accès aux données personnelles |
 | `pre_inscriptions` | Demandes d'inscription en attente de validation |
@@ -191,7 +199,12 @@ ne pas les confondre.
 |---|---|
 | **MOSIP e-Signet** | « Cette personne est-elle bien celle qu'elle prétend être ? » |
 | **Veramo** | « Puis-je prouver à un tiers ce que l'État a certifié ? » |
+| **MOSIP Inji Verify** | « Un tiers indépendant sait-il vérifier cette preuve ? » |
 | **Consentement** | « Qui a le droit de voir quoi, et qui l'a décidé ? » |
+
+Deux de ces quatre briques sont des **logiciels MOSIP officiels**, aux deux
+extrémités de la chaîne : e-Signet authentifie à l'entrée, Inji Verify vérifie
+à la sortie. Entre les deux, ma plateforme émet et le citoyen détient.
 
 ## 9. Identité centralisée ou décentralisée ?
 
@@ -331,15 +344,105 @@ par citoyen.
 
 ### 11.4 La vérification par un tiers
 
-C'est la démonstration la plus parlante. J'ai ajouté dans l'espace agent une
-page de **vérification d'identité** : on y colle un JWT — ou on saisit un UIN —
-et la plateforme répond par une bannière verte ou rouge.
+J'ai ajouté dans l'espace agent une page de **vérification d'identité** : on y
+colle un credential — ou on saisit un UIN — et la plateforme répond par une
+bannière verte ou rouge.
 
 La vérification est **purement cryptographique** : elle contrôle la signature
 contre la clé publique contenue dans le DID. Elle ne consulte pas ma base de
 données. C'est ce qui distingue une preuve d'une simple affirmation.
 
-## 12. Les quatre parcours d'authentification
+**Sa limite est cependant réelle** : j'ai écrit l'émetteur *et* le vérificateur.
+Un jury peut objecter que je suis juge et partie. C'est ce qui m'a conduit à
+l'étape suivante.
+
+## 12. La vérification par un logiciel que je n'ai pas écrit
+
+C'est la démonstration la plus forte de tout le travail.
+
+**Inji Verify** est l'outil de vérification de l'écosystème MOSIP, à côté
+d'e-Signet. Je l'ai déployé localement et je lui ai soumis un credential émis
+par ma plateforme. Sa réponse :
+
+```json
+{
+  "allChecksSuccessful": true,
+  "schemaAndSignatureCheck": { "valid": true, "error": null },
+  "expiryCheck": { "valid": true },
+  "claims": { "familyName": "BAH", "givenName": "Amadou Oury",
+              "nationality": "Guinéenne", "uin": "96944662741625" }
+}
+```
+
+**Aucune liaison n'existe entre les deux systèmes.** Inji Verify n'a consulté
+que deux fichiers statiques publiés sur mon domaine : le document DID et le
+vocabulaire du credential. C'est le modèle de confiance décentralisé dans son
+principe même — la preuve voyage, l'émetteur n'est pas interrogé.
+
+### 12.1 Ce qu'il a fallu changer
+
+Mes credentials étaient conformes W3C et validés par ma propre implémentation.
+Ils ont pourtant été **refusés trois fois**.
+
+| Format | Avant | Après |
+|---|---|---|
+| Représentation | JWT | **JSON-LD** |
+| Preuve | JWT signé | **Ed25519Signature2018** |
+| Émetteur | `did:key` | **`did:web:gudustech.com`** |
+| Clé de signature | Ed25519 | **inchangée** |
+
+Le passage de `did:key` à `did:web` est un **choix de gouvernance, pas de
+technique**. Avec `did:key`, la clé se prouve elle-même : elle est
+mathématiquement valide, mais rien ne dit qui elle représente. Avec `did:web`,
+la confiance découle du **contrôle d'un nom de domaine**. Pour un État, c'est la
+sémantique correcte : le domaine gouvernemental matérialise l'autorité.
+
+### 12.2 Les trois refus, et ce qu'ils enseignent
+
+**La clé silencieusement ignorée.** Le fournisseur `did:web` de Veramo attend la
+clé sous `options.key`, là où `did:key` la prend directement dans `options`. Mal
+placée, elle est **ignorée sans la moindre erreur** et une clé aléatoire est
+générée : mon credential se trouvait signé par une clé absente du document
+publié. Le message affiché ne désignait pas la cause.
+
+**L'émetteur refusé.** J'écrivais `"issuer": { "id": "…" }`. Le modèle W3C admet
+l'objet **comme** la chaîne ; le validateur de MOSIP n'accepte que la chaîne.
+
+**La clé publiée dans le mauvais format.** Mon document DID exposait la clé en
+`publicKeyBase58`, format canonique du type `Ed25519VerificationKey2018`. Or le
+résolveur de MOSIP ne lit que `publicKeyPem`, `publicKeyMultibase`,
+`publicKeyJwk` et `publicKeyHex`. J'allais ajouter le multibase ; la lecture du
+code source de MOSIP m'a montré que cela aurait échoué aussi, ces trois formats
+n'étant décodés que pour la variante **2020**. Seul le **PEM** convient au type
+2018. Le document publie donc les deux représentations de la même clé : base58
+pour Veramo, PEM pour MOSIP.
+
+> **C'est l'enseignement principal de tout mon travail : la conformité à un
+> standard ne garantit pas l'interopérabilité.** Le standard laisse des choix —
+> objet ou chaîne, base58 ou PEM — et deux implémentations également conformes
+> peuvent ne pas se comprendre. On ne le découvre qu'en confrontant sa
+> production à celle d'un autre.
+
+### 12.3 Le citoyen emporte sa preuve
+
+La vérification n'aurait pas de sens si le credential ne pouvait pas quitter la
+plateforme. Le portefeuille comporte donc un bloc **« Emporter mon
+attestation »** : le citoyen télécharge son credential en fichier, ou l'affiche
+en **QR Code**.
+
+Le QR utilise **PixelPass**, l'encodage de l'écosystème MOSIP — compression,
+puis CBOR, puis base45 : 913 caractères ramenés à 755, un credential brut
+dépassant la capacité d'un QR lisible.
+
+C'est ce geste qui distingue une identité réellement souveraine d'un simple
+compte en ligne. Auparavant, mon « portefeuille » affichait le credential sans
+permettre de l'emporter : la preuve restait chez moi. Désormais le citoyen la
+détient, et ma plateforme ne peut plus la modifier.
+
+L'export est lui-même **journalisé** : c'est un accès à ses données, il apparaît
+donc dans son propre historique.
+
+## 13. Les quatre parcours d'authentification
 
 | Parcours | Utilisateur | Mécanisme |
 |---|---|---|
@@ -357,7 +460,7 @@ journalisation. Ajouter un cinquième moyen demanderait une trentaine de lignes.
 
 # PARTIE V — LE CONSENTEMENT
 
-## 13. Le principe
+## 14. Le principe
 
 Dans un guichet unique, le danger n'est pas le vol de données : c'est la
 **concentration**. Réunir cinq ministères sur une même plateforme crée
@@ -367,7 +470,7 @@ lisible d'un seul coup d'œil.
 Le consentement est le contrepoids. Il ne suffit pas de l'afficher : il faut
 qu'il **bloque effectivement** un traitement lorsqu'il est refusé.
 
-## 14. Trois niveaux de granularité
+## 15. Trois niveaux de granularité
 
 **Par service.** Le citoyen active ou désactive chaque ministère. Six
 consentements sont créés par défaut : guichet, Intérieur, Justice, Affaires
@@ -381,7 +484,7 @@ citoyen peut retirer l'adresse tout en gardant le service actif.
 liste les champs demandés et le citoyen les autorise un par un. Les deux
 systèmes appliquent la même philosophie, ce qui conforte mes choix.
 
-## 15. L'application effective
+## 16. L'application effective
 
 Un middleware `consent.js` vérifie le consentement **avant** tout traitement.
 
@@ -395,7 +498,7 @@ inverser l'ordre : `upload.array()` puis `checkConsent`.
 > chaîne d'intergiciels est un contrôle absent.** Il s'affichait correctement
 > dans l'interface et ne bloquait rien.
 
-## 16. La limite du consentement
+## 17. La limite du consentement
 
 En testant e-Signet, j'ai refusé tous les champs sur l'écran de consentement.
 La connexion a réussi, mais le service ne renvoyait que l'identifiant
@@ -413,7 +516,7 @@ session avec un message explicite si le nom manque malgré tout.
 > frontière explicite *avant* que le citoyen décide, plutôt que de la laisser
 > échouer après.
 
-## 17. La traçabilité
+## 18. La traçabilité
 
 Chaque accès aux données personnelles est consigné dans `historique_acces` :
 quel service, quel motif, quelles données, à quelle date. Le citoyen consulte ce
@@ -426,7 +529,7 @@ l'usage n'aurait pas de sens.
 
 # PARTIE VI — LES SERVICES ADMINISTRATIFS
 
-## 18. Le cycle de vie d'une demande
+## 19. Le cycle de vie d'une demande
 
 ```
   CITOYEN                        AGENT DU MINISTÈRE
@@ -448,7 +551,7 @@ l'usage n'aurait pas de sens.
 Chaque transition est écrite dans `historique_demandes` avec son auteur : le
 dossier porte sa propre histoire.
 
-## 19. Le document officiel et son QR Code
+## 20. Le document officiel et son QR Code
 
 Une demande validée produit un **PDF** généré automatiquement, portant un **QR
 Code** qui permet à un tiers — employeur, banque, autre administration — de
@@ -472,7 +575,7 @@ plus rien** à qui le scanne sans autorisation.
 
 # PARTIE VII — INTELLIGENCE ARTIFICIELLE
 
-## 20. L'assistant RAG
+## 21. L'assistant RAG
 
 **RAG** — *Retrieval-Augmented Generation* — répond à une question en
 **récupérant** d'abord les passages pertinents d'une base documentaire, puis en
@@ -482,7 +585,7 @@ L'intérêt pour une administration est décisif : le modèle ne répond **que**
 la base des documents fournis. Il n'invente pas de délai ni de pièce
 justificative — c'est la condition pour qu'un service public puisse l'utiliser.
 
-### 20.1 La chaîne de traitement
+### 21.1 La chaîne de traitement
 
 | Étape | Fonction | Rôle |
 |---|---|---|
@@ -498,7 +601,7 @@ indisponible, l'assistant répond quand même, en moins bon français mais avec 
 mêmes informations. Un service public ne peut pas dépendre entièrement d'un
 prestataire externe.
 
-### 20.2 Le modèle de langage
+### 21.2 Le modèle de langage
 
 | Paramètre | Valeur | Justification |
 |---|---|---|
@@ -507,7 +610,7 @@ prestataire externe.
 | Température | 0,2 | Basse volontairement : on veut de l'exactitude, pas de la créativité |
 | Longueur maximale | 400 jetons | Réponses courtes, adaptées à une fenêtre de discussion |
 
-### 20.3 Trois raffinements issus des tests
+### 21.3 Trois raffinements issus des tests
 
 **L'assistant est conscient du rôle.** Agents et citoyens ne posent pas les
 mêmes questions. Un citoyen demande « quels papiers pour un passeport ? », un
@@ -522,7 +625,7 @@ cela, il resaluait l'utilisateur à chaque message et ne comprenait pas un simpl
 démarche physique — se rendre à la mairie, faire la queue. J'injecte désormais
 explicitement le parcours numérique dans le contexte.
 
-## 21. Le serveur MCP
+## 22. Le serveur MCP
 
 Le **Model Context Protocol** est un standard ouvert qui permet à un assistant
 IA d'appeler des outils déclarés, en JSON-RPC. Là où le RAG **lit des
@@ -548,7 +651,7 @@ prototype. La décision administrative reste humaine ; l'IA aide à la préparer
 
 # PARTIE VIII — LE FRONTEND
 
-## 22. La migration vers React
+## 23. La migration vers React
 
 La première version était en HTML, CSS et JavaScript natif. Elle fonctionnait,
 mais atteignait ses limites : duplication du balisage, état applicatif dispersé
@@ -558,7 +661,7 @@ J'ai migré vers **React 18 + Vite**. Le gain concret est la disparition des
 états incohérents : l'interface **découle** des données au lieu d'être
 synchronisée à la main.
 
-## 23. La structure
+## 24. La structure
 
 | Élément | Contenu |
 |---|---|
@@ -573,7 +676,7 @@ un simple ensemble de fichiers statiques, sans configuration serveur. Cela a une
 conséquence sur e-Signet : les paramètres de retour arrivent **après le `#`** et
 doivent être lus dans `window.location.hash`.
 
-## 24. Le système visuel
+## 25. Le système visuel
 
 Une refonte a remplacé **tous les emojis par des icônes SVG** dessinées dans un
 composant unique — une cinquantaine de tracés au style uniforme. Un emoji se
@@ -590,7 +693,7 @@ connexion e-Signet.
 
 # PARTIE IX — DÉPLOIEMENT
 
-## 25. Docker Compose
+## 26. Docker Compose
 
 Six conteneurs : PostgreSQL, Redis, les quatre microservices. Chaque service a
 son `Dockerfile`, ses variables d'environnement et son contrôle de santé.
@@ -607,7 +710,7 @@ Sur ce dernier point, une subtilité Docker Compose : une liste `ports:` déclar
 dans un fichier de surcharge est **fusionnée**, pas remplacée. Il faut la
 directive **`!override`** pour réellement substituer la redirection.
 
-## 26. Kubernetes
+## 27. Kubernetes
 
 J'ai écrit les manifestes complets — ce n'est pas de la théorie :
 
@@ -625,7 +728,7 @@ horizontale** du service le plus sollicité sans toucher aux autres,
 **redémarrage automatique** d'une instance défaillante, **mise à jour
 progressive** sans interruption.
 
-## 27. Le démarrage
+## 28. Le démarrage
 
 La démonstration repose sur **trois briques lancées séparément** : la pile du
 guichet, la pile e-Signet et le serveur du frontend. J'en ai fait les frais : un
@@ -647,7 +750,7 @@ de clés, pour qu'elles soient régénérées ensemble.
 
 # PARTIE X — SÉCURITÉ
 
-## 28. Synthèse des mesures
+## 29. Synthèse des mesures
 
 | Domaine | Mesure |
 |---|---|
@@ -665,7 +768,7 @@ de clés, pour qu'elles soient régénérées ensemble.
 | Traçabilité | Journal en insertion seule |
 | Secrets | Clé privée OIDC montée en lecture seule, exclue du dépôt |
 
-## 29. La défense en profondeur, concrètement
+## 30. La défense en profondeur, concrètement
 
 Le parcours e-Signet illustre l'empilement volontaire des protections :
 
@@ -684,21 +787,23 @@ Chaque niveau protège d'une défaillance du précédent.
 
 # PARTIE XI — RÉSULTATS ET LIMITES
 
-## 30. Ce qui fonctionne et a été vérifié
+## 31. Ce qui fonctionne et a été vérifié
 
 | Fonctionnalité | État |
 |---|---|
 | Quatre parcours d'authentification | vérifiés de bout en bout |
 | e-Signet réel : OTP → consentement → session | vérifié |
-| DID `did:key` et credentials signés EdDSA | vérifiés |
+| DID `did:key` et `did:web`, credentials signés EdDSA | vérifiés |
 | Vérification d'un credential par un agent | vérifiée |
+| **Vérification par Inji Verify, l'outil officiel MOSIP** | **vérifiée — `allChecksSuccessful: true`** |
+| Export de l'attestation par le citoyen : fichier et QR PixelPass | vérifié |
 | Consentement par service et par champ, bloquant | vérifié |
 | Cycle complet d'une demande jusqu'au PDF signé | vérifié |
 | Assistant RAG, adapté au rôle, avec repli hors-ligne | vérifié |
 | Serveur MCP, six outils | vérifié |
 | Manifestes Kubernetes | écrits |
 
-## 31. Les limites que j'assume
+## 32. Les limites que j'assume
 
 Les énoncer soi-même vaut mieux que se les voir opposer.
 
@@ -718,15 +823,23 @@ en HTTP, mais c'est le premier point à corriger avant toute mise en production.
 aucun capteur n'est branché. e-Signet sait pourtant gérer la biométrie réelle
 via SBI.
 
-**Le déploiement est local**, sur une seule machine, en HTTP. Un déploiement réel
-exigerait HTTPS, un nom de domaine, des certificats, et un module matériel de
-sécurité pour les clés privées.
+**Le déploiement de la plateforme reste local**, sur une seule machine, en HTTP.
+Un déploiement réel exigerait HTTPS de bout en bout et un module matériel de
+sécurité pour les clés privées. Le domaine `gudustech.com` sert en revanche
+réellement, en HTTPS, le document DID et le vocabulaire du credential — c'est ce
+qui rend la vérification par un tiers possible.
+
+**Les clés du citoyen restent conservées par l'État.** Elles sont dérivées d'une
+graine serveur : le modèle est *custodial*, cohérent avec une identité
+nationale, mais une souveraineté complète placerait la clé privée sur l'appareil
+du citoyen. C'est précisément ce qu'apporterait un portefeuille comme Inji
+Wallet.
 
 **L'UIN est généré aléatoirement** à la validation d'une pré-inscription. Dans
 la réalité MOSIP, il est attribué par le registre national après enrôlement
 biométrique en centre.
 
-## 32. Perspectives
+## 33. Perspectives
 
 - Vérifier la signature du jeton UserInfo contre `/.well-known/jwks.json`.
 - Activer l'authentification biométrique réelle d'e-Signet via SBI.
@@ -735,6 +848,26 @@ biométrique en centre.
 - Proposer au citoyen, à sa première connexion e-Signet, de **lier** son compte
   existant plutôt que d'en créer un nouveau.
 - Déployer effectivement sur un cluster Kubernetes.
+
+### La suite naturelle : le portefeuille du citoyen
+
+Avoir intégré e-Signet puis Inji Verify désigne d'elle-même la brique suivante :
+**Inji Wallet**, le portefeuille mobile de l'écosystème MOSIP.
+
+Aujourd'hui, le citoyen exporte son attestation en fichier ou en QR Code. C'est
+suffisant pour prouver l'interopérabilité, mais son portefeuille reste **une
+page de mon site** : les clés sont dérivées par mon serveur, et c'est encore
+l'État qui les détient. Un portefeuille mobile déplacerait la clé privée sur
+**l'appareil du citoyen** — ce serait la souveraineté complète.
+
+Mon e-Signet est d'ailleurs déjà prêt pour cela : il annonce le facteur
+d'authentification `mosip:idp:acr:linked-wallet` et le lien profond d'Inji. Il
+ne manque que le portefeuille en face.
+
+Le chemin complet supposerait **Inji Certify** comme émetteur — son greffon
+PostgreSQL lirait directement mon registre — un serveur Keycloak pour son
+autorisation, et l'application mobile. C'est un second travail, que je décris
+ici pour montrer où s'arrête le mien et où commencerait le suivant.
 
 ---
 
@@ -747,16 +880,34 @@ Centralisé, parce que seul l'État peut décider qui est citoyen : l'identité 
 ancrée dans un registre national, et l'authentification passe par le **logiciel
 MOSIP officiel** selon un protocole standard.
 
-Décentralisé, parce que le citoyen détient ensuite des **preuves
-cryptographiques** qu'il présente à qui il veut, vérifiables par un tiers sans
-repasser par l'État, et qu'il garde la main sur **ce qui est partagé, avec qui,
-et avec la trace de chaque accès**.
+Décentralisé, parce que le citoyen **emporte** ensuite des preuves
+cryptographiques qu'il présente à qui il veut, et qu'il garde la main sur ce qui
+est partagé, avec qui, et avec la trace de chaque accès.
+
+Cette seconde affirmation n'est pas restée théorique. Elle a été **démontrée** :
+une attestation exportée depuis le portefeuille d'un citoyen a été validée par
+**Inji Verify**, le vérificateur officiel de MOSIP — un logiciel que je n'ai pas
+écrit, qui n'a consulté ni ma base ni mes services, mais seulement deux fichiers
+statiques publiés sur mon domaine.
+
+La chaîne complète met donc en jeu **deux composants MOSIP officiels** à ses
+deux extrémités : e-Signet authentifie le citoyen à l'entrée, Inji Verify
+contrôle la preuve à la sortie. Entre les deux, ma plateforme émet, et le
+citoyen détient.
 
 Le travail le plus instructif n'a pas été d'écrire les fonctionnalités, mais de
-**confronter le prototype au logiciel réel**. Chaque obstacle rencontré en
-intégrant e-Signet — la validation stricte de l'audience, le refus de divulguer
-l'identifiant national, la séparation des registres — a révélé une contrainte
-que mon service simulé ignorait, parce qu'il était complaisant.
+**confronter le prototype à des logiciels que je ne contrôlais pas**. Chaque
+obstacle a révélé une contrainte que mon service simulé ignorait, parce qu'il
+était complaisant : la validation stricte de l'audience, le refus de divulguer
+l'identifiant national, la séparation des registres, puis — côté vérification —
+la forme de l'émetteur et la représentation de la clé publique.
+
+Ces obstacles convergent vers un même enseignement, qui est sans doute le
+principal de ce mémoire : **la conformité à un standard ne garantit pas
+l'interopérabilité**. Le standard laisse des choix, et deux implémentations
+également conformes peuvent ne pas se comprendre. Un système qui n'a jamais
+dialogué qu'avec lui-même ne sait pas encore s'il est interopérable — il sait
+seulement qu'il est cohérent.
 
 C'est cette confrontation, plus que le code lui-même, qui donne au prototype sa
 valeur de démonstration.
