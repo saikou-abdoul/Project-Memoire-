@@ -194,7 +194,10 @@ async function emettreCredentialJsonLd({ sujetDid, attributs, anneesValidite = 1
     credential: {
       '@context': ['https://www.w3.org/2018/credentials/v1', CONTEXTE_URL],
       type: ['VerifiableCredential', 'IdentiteNationale'],
-      issuer: { id: issuerDid },
+      // Le modèle W3C admet un objet { id } comme une simple chaîne, mais le
+      // validateur de MOSIP n'accepte que la chaîne : un objet lui fait
+      // répondre « ERR_INVALID_ISSUER : Invalid URI: issuer ».
+      issuer: issuerDid,
       issuanceDate:   new Date().toISOString(),
       expirationDate: expiration.toISOString(),
       credentialSubject: {

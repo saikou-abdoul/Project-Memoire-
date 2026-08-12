@@ -9,7 +9,8 @@
       "id": "did:web:gudustech.com#key-1",
       "type": "Ed25519VerificationKey2018",
       "controller": "did:web:gudustech.com",
-      "publicKeyBase58": "4F47kpfCB2ogiQZrfVVCSNDxbws141k4qa9uzv8xZKTP"
+      "publicKeyBase58": "4F47kpfCB2ogiQZrfVVCSNDxbws141k4qa9uzv8xZKTP",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAMCy3Rj3tpudd35jX+rYXmduOtbiCXimd3P31Al3qdxI=\n-----END PUBLIC KEY-----"
     }
   ],
   "authentication": [

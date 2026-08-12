@@ -62,7 +62,16 @@ function base58(octets) {
   });
 
   const publicKeyHex = identifiant.keys[0].publicKeyHex;
-  const publicKeyB58 = base58(Buffer.from(publicKeyHex, 'hex'));
+  const octets       = Buffer.from(publicKeyHex, 'hex');
+  const publicKeyB58 = base58(octets);
+
+  // PEM : clé publique Ed25519 encodée en SPKI (DER) puis en base64.
+  // Le préfixe DER 302a300506032b6570032100 désigne l'algorithme Ed25519.
+  const spki = Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), octets]);
+  const publicKeyPem =
+    '-----BEGIN PUBLIC KEY-----\n' +
+    spki.toString('base64').replace(/(.{64})/g, '$1\n').replace(/\n$/, '') +
+    '\n-----END PUBLIC KEY-----';
 
   const did = `did:web:${DOMAINE}`;
   const cle = `${did}#key-1`;
@@ -78,7 +87,24 @@ function base58(octets) {
         id: cle,
         type: 'Ed25519VerificationKey2018',
         controller: did,
+        // Deux représentations de la MÊME clé, pour satisfaire deux lecteurs :
+        //
+        //   • publicKeyBase58 : attendu par la suite Ed25519Signature2018 de
+        //     Veramo, qui signe et vérifie côté plateforme.
+        //
+        //   • publicKeyPem : le résolveur did:web de MOSIP ignore
+        //     publicKeyBase58 — il ne lit que publicKeyPem, publicKeyMultibase,
+        //     publicKeyJwk ou publicKeyHex — et, de ces quatre, le PEM est le
+        //     SEUL décodable pour le type Ed25519VerificationKey2018 : les
+        //     trois autres ne traitent que la variante 2020. C'est donc le seul
+        //     format qui satisfasse les deux lecteurs à la fois.
+        //
+        // N'ajouter qu'un seul de ces quatre champs : le résolveur MOSIP
+        // sélectionne une valeur dans l'ordre PEM → MULTIBASE → JWK → HEX mais
+        // choisit ensuite son décodeur dans un ordre différent. En publier
+        // plusieurs lui ferait décoder la mauvaise valeur.
         publicKeyBase58: publicKeyB58,
+        publicKeyPem,
       },
     ],
     authentication:  [cle],
