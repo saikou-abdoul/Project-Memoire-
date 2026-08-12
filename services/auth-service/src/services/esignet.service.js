@@ -76,7 +76,7 @@ function urlAutorisation({ state, nonce }) {
   return `${UI_URL}/authorize?${params.toString()}`;
 }
 
-// ── Assertion client signée (private_key_jwt) ─────────────────
+//  Assertion client signée (private_key_jwt)
 function assertionClient() {
   const maintenant = Math.floor(Date.now() / 1000);
   const pem = clePriveePem();   // renseigne aussi _kid

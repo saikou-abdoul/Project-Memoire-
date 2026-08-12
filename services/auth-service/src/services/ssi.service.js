@@ -19,7 +19,49 @@
 // ══════════════════════════════════════════════════════════════
 const crypto = require('crypto');
 
-const MASTER_SEED = process.env.SSI_MASTER_SEED || 'guichet-unique-dev-seed-change-me';
+const MASTER_SEED  = process.env.SSI_MASTER_SEED || 'guichet-unique-dev-seed-change-me';
+
+// ── Émission JSON-LD interopérable (did:web) ──────────────────
+// En plus du format JWT historique, la plateforme peut émettre des credentials
+// au format JSON-LD, seul format accepté par les vérificateurs de l'écosystème
+// MOSIP (Inji Verify). L'émetteur y est désigné par un did:web adossé au
+// domaine de l'État : la confiance découle alors du contrôle du nom de domaine,
+// et non plus d'une clé qui se prouve elle-même.
+//
+// Les deux formats coexistent — voir emettreCredential (JWT) et
+// emettreCredentialJsonLd. Aucun credential existant n'est invalidé : la clé
+// de signature est la même, seul son nom change (did:key ↔ did:web).
+const DID_WEB_DOMAINE = process.env.DID_WEB_DOMAINE || '';
+const CONTEXTE_URL    = DID_WEB_DOMAINE
+  ? `https://${DID_WEB_DOMAINE}/contexts/identite-nationale.jsonld`
+  : null;
+
+// Copie locale du contexte publié sur le domaine. Veramo ne télécharge pas les
+// contextes distants à la signature — par sécurité et pour rester déterministe —
+// il faut donc les lui fournir. Le vérificateur, lui, ira chercher l'URL.
+//
+// ⚠ Ce contenu doit rester identique à did-web/contexts/identite-nationale.jsonld
+const CONTEXTE_IDENTITE = {
+  '@context': {
+    '@version': 1.1,
+    '@protected': true,
+    IdentiteNationale: {
+      '@id': `https://${DID_WEB_DOMAINE}/contexts/identite-nationale#IdentiteNationale`,
+      '@context': {
+        '@version': 1.1,
+        '@protected': true,
+        id: '@id',
+        type: '@type',
+        schema: 'https://schema.org/',
+        gn: `https://${DID_WEB_DOMAINE}/contexts/identite-nationale#`,
+        familyName:  'schema:familyName',
+        givenName:   'schema:givenName',
+        nationality: 'schema:nationality',
+        uin: { '@id': 'gn:uin', '@type': 'schema:Text' },
+      },
+    },
+  },
+};
 
 let _agentPromise = null;
 
@@ -33,11 +75,26 @@ async function getAgent() {
     const { KeyManager, MemoryKeyStore, MemoryPrivateKeyStore } = await import('@veramo/key-manager');
     const { KeyManagementSystem }          = await import('@veramo/kms-local');
     const { KeyDIDProvider }               = await import('@veramo/did-provider-key');
+    const { WebDIDProvider }               = await import('@veramo/did-provider-web');
     const { CredentialPlugin }             = await import('@veramo/credential-w3c');
     const { CredentialProviderJWT }        = await import('@veramo/credential-jwt');
+    const { CredentialProviderLD, LdDefaultContexts, VeramoEd25519Signature2018 } =
+                                             await import('@veramo/credential-ld');
     const { DIDResolverPlugin }            = await import('@veramo/did-resolver');
     const { Resolver }                     = await import('did-resolver');
     const keyDidResolver                   = await import('key-did-resolver');
+    const webDidResolver                   = await import('web-did-resolver');
+
+    // Fournisseur JSON-LD : Ed25519Signature2018 est retenu plutôt que 2020,
+    // car c'est la suite la plus éprouvée côté Veramo, et les deux sont
+    // acceptées par Inji Verify.
+    const fournisseurs = [new CredentialProviderJWT()];
+    if (DID_WEB_DOMAINE) {
+      fournisseurs.push(new CredentialProviderLD({
+        contextMaps: [LdDefaultContexts, new Map([[CONTEXTE_URL, CONTEXTE_IDENTITE]])],
+        suites:      [new VeramoEd25519Signature2018()],
+      }));
+    }
 
     return createAgent({
       plugins: [
@@ -48,13 +105,18 @@ async function getAgent() {
         new DIDManager({
           store: new MemoryDIDStore(),
           defaultProvider: 'did:key',
-          providers: { 'did:key': new KeyDIDProvider({ defaultKms: 'local' }) },
+          providers: {
+            'did:key': new KeyDIDProvider({ defaultKms: 'local' }),
+            'did:web': new WebDIDProvider({ defaultKms: 'local' }),
+          },
         }),
         new DIDResolverPlugin({
-          resolver: new Resolver({ ...keyDidResolver.getResolver() }),
+          resolver: new Resolver({
+            ...keyDidResolver.getResolver(),
+            ...webDidResolver.getResolver(),   // résout did:web par requête HTTPS
+          }),
         }),
-        // Le provider JWT signe et vérifie les credentials au format JWT
-        new CredentialPlugin([new CredentialProviderJWT()]),
+        new CredentialPlugin(fournisseurs),
       ],
     });
   })();
@@ -85,6 +147,66 @@ async function didEmetteur() {
     options: { keyType: 'Ed25519', privateKeyHex: deriverCle('emetteur:republique-de-guinee') },
   });
   return identifier.did;
+}
+
+// ── DID de l'émetteur au format did:web ───────────────────────
+// Même clé que didEmetteur() : seul le nom change. Le document DID
+// correspondant est publié sur https://<domaine>/.well-known/did.json
+// Contrairement à did:key, un did:web porte un alias unique : le recréer lève
+// une erreur. On récupère donc l'identifiant existant s'il est déjà connu.
+async function didEmetteurWeb() {
+  if (!DID_WEB_DOMAINE) throw new Error('DID_WEB_DOMAINE non configuré');
+  const agent = await getAgent();
+
+  try {
+    const existant = await agent.didManagerGetByAlias({
+      alias: DID_WEB_DOMAINE, provider: 'did:web',
+    });
+    if (existant?.did) return existant.did;
+  } catch { /* pas encore créé : on le crée ci-dessous */ }
+
+  // Attention : le fournisseur did:web attend la clé sous options.key,
+  // là où did:key la prend directement dans options. Passer privateKeyHex au
+  // mauvais niveau fait générer une clé aléatoire, sans erreur — le credential
+  // est alors signé par une clé absente du document DID publié.
+  const identifier = await agent.didManagerCreate({
+    provider: 'did:web',
+    alias:    DID_WEB_DOMAINE,
+    options:  {
+      key: { type: 'Ed25519', privateKeyHex: deriverCle('emetteur:republique-de-guinee') },
+    },
+  });
+  return identifier.did;
+}
+
+// ── Émission d'un credential JSON-LD (interopérable) ──────────
+// Les attributs sont exprimés dans le vocabulaire schema.org partout où c'est
+// possible ; seul l'UIN reste un terme national. Chaque terme propre est un
+// point de rupture possible entre l'émetteur et le vérificateur.
+async function emettreCredentialJsonLd({ sujetDid, attributs, anneesValidite = 10 }) {
+  const agent     = await getAgent();
+  const issuerDid = await didEmetteurWeb();
+
+  const expiration = new Date();
+  expiration.setFullYear(expiration.getFullYear() + anneesValidite);
+
+  return agent.createVerifiableCredential({
+    credential: {
+      '@context': ['https://www.w3.org/2018/credentials/v1', CONTEXTE_URL],
+      type: ['VerifiableCredential', 'IdentiteNationale'],
+      issuer: { id: issuerDid },
+      issuanceDate:   new Date().toISOString(),
+      expirationDate: expiration.toISOString(),
+      credentialSubject: {
+        id:          sujetDid,
+        familyName:  attributs.nom,
+        givenName:   attributs.prenom,
+        nationality: attributs.nationalite,
+        uin:         attributs.uin,
+      },
+    },
+    proofFormat: 'lds',
+  });
 }
 
 // ── Émission d'un Verifiable Credential W3C signé (JWT) ───────
@@ -125,6 +247,9 @@ module.exports = {
   getAgent,
   creerDidCitoyen,
   didEmetteur,
+  didEmetteurWeb,
   emettreCredential,
+  emettreCredentialJsonLd,
   verifierCredential,
+  DID_WEB_DOMAINE,
 };

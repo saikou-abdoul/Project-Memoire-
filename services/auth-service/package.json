@@ -11,9 +11,11 @@
   "dependencies": {
     "@veramo/core": "^7.0.0",
     "@veramo/credential-jwt": "^7.0.0",
+    "@veramo/credential-ld": "^7.0.0",
     "@veramo/credential-w3c": "^7.0.0",
     "@veramo/did-manager": "^7.0.0",
     "@veramo/did-provider-key": "^7.0.0",
+    "@veramo/did-provider-web": "^7.0.0",
     "@veramo/did-resolver": "^7.0.0",
     "@veramo/key-manager": "^7.0.0",
     "@veramo/kms-local": "^7.0.0",
@@ -28,7 +30,8 @@
     "key-did-resolver": "^4.0.0",
     "morgan": "^1.10.0",
     "pg": "^8.12.0",
-    "redis": "^4.6.14"
+    "redis": "^4.6.14",
+    "web-did-resolver": "^2.0.32"
   },
   "devDependencies": {
     "jest": "^29.7.0",
