@@ -79,7 +79,7 @@ async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email, nat
   // Il prouve que l'identité a été vérifiée par MOSIP, pas qu'une CIN a été délivrée.
   const attributsJson = JSON.stringify({ uin, nom, prenom, telephone, email, nationalite: nat, verified: true });
 
-  let vcJwt = null, signature = null;
+  let vcJwt = null, signature = null, vcJsonLd = null;
   if (useVeramo && did.startsWith('did:key:')) {
     try {
       const vc = await ssiService.emettreCredential({
@@ -91,6 +91,20 @@ async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email, nat
       signature = `EdDSA:${vcJwt.slice(-40)}`;   // empreinte courte pour l'affichage
     } catch (err) {
       console.error('[SSI] Émission du credential Veramo échouée :', err.message);
+    }
+
+    // Seconde forme, interopérable : JSON-LD signé sous did:web. Même clé,
+    // même contenu — c'est celle que le citoyen exporte vers un vérificateur
+    // tiers. Son échec ne doit jamais empêcher la création du compte.
+    if (ssiService.DID_WEB_DOMAINE) {
+      try {
+        vcJsonLd = await ssiService.emettreCredentialJsonLd({
+          sujetDid:  did,
+          attributs: { nom, prenom, uin, nationalite: nat },
+        });
+      } catch (err) {
+        console.error('[SSI] Émission du credential JSON-LD échouée :', err.message);
+      }
     }
   }
   // Repli : « signature » simulée (mode legacy)
@@ -118,6 +132,17 @@ async function _initWallet(citoyen_id, { uin, nom, prenom, telephone, email, nat
        SET vc_jwt = $2, emetteur_did = $3, signature = $4, attributs = $5::jsonb
        WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE' AND vc_jwt IS NULL`,
       [citoyen_id, vcJwt, emetteurDid, signature, attributsJson]
+    );
+  }
+
+  // Idem pour la forme JSON-LD, apparue après coup : les citoyens enrôlés
+  // avant son activation la reçoivent à leur connexion suivante.
+  if (vcJsonLd) {
+    await db.query(
+      `UPDATE verifiable_credentials
+       SET vc_jsonld = $2::jsonb
+       WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE' AND vc_jsonld IS NULL`,
+      [citoyen_id, JSON.stringify(vcJsonLd)]
     );
   }
 
@@ -574,6 +599,57 @@ exports.resetPassword = async (req, res) => {
 };
 
 // ── WALLET NUMÉRIQUE — Données complètes ─────────────────────
+// ── EXPORT DU CREDENTIAL PAR LE CITOYEN ───────────────────────
+// C'est le geste qui rend l'identité réellement souveraine : le citoyen
+// emporte sa preuve hors de la plateforme. Le fichier JSON-LD comme le QR
+// Code sont vérifiables par un tiers — dont Inji Verify, l'outil de MOSIP —
+// sans que celui-ci ait accès à la base du guichet.
+exports.exporterCredential = async (req, res) => {
+  const citoyen_id = req.user.id;
+
+  try {
+    const { rows } = await db.query(
+      `SELECT vc_jsonld FROM verifiable_credentials
+       WHERE citoyen_id = $1 AND type_vc = 'IDENTITE_NATIONALE' AND vc_jsonld IS NOT NULL
+       ORDER BY date_emission DESC LIMIT 1`,
+      [citoyen_id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Aucune attestation exportable. Reconnectez-vous pour qu'elle soit délivrée.",
+      });
+    }
+
+    const credential = rows[0].vc_jsonld;
+
+    // QR Code au format PixelPass (compression zlib → CBOR → base45), celui
+    // que sait décoder l'écosystème MOSIP. Un credential brut dépasserait la
+    // capacité d'un QR lisible.
+    let qr = null;
+    try {
+      const pixelpass = require('@mosip/pixelpass');
+      qr = await pixelpass.generateQRCode(JSON.stringify(credential));
+    } catch (err) {
+      console.error('[exporterCredential] QR indisponible :', err.message);
+    }
+
+    // Traçabilité : un export est un accès à ses propres données
+    await db.query(
+      `INSERT INTO historique_acces (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
+       VALUES ($1, 'GUICHET_UNIQUE', 'Guichet Unique — Export citoyen', $2::jsonb, $3)`,
+      [citoyen_id, JSON.stringify(['nom', 'prenom', 'uin', 'nationalite']),
+       'Export de son attestation numérique par le citoyen']
+    );
+
+    return res.json({ success: true, credential, qr });
+  } catch (err) {
+    console.error('[exporterCredential]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
 exports.getWallet = async (req, res) => {
   const citoyen_id = req.user.id;
   try {

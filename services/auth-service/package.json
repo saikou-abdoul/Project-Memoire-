@@ -9,6 +9,7 @@
     "test": "jest --coverage"
   },
   "dependencies": {
+    "@mosip/pixelpass": "^0.6.0",
     "@veramo/core": "^7.0.0",
     "@veramo/credential-jwt": "^7.0.0",
     "@veramo/credential-ld": "^7.0.0",
@@ -30,6 +31,7 @@
     "key-did-resolver": "^4.0.0",
     "morgan": "^1.10.0",
     "pg": "^8.12.0",
+    "qrcode": "^1.5.4",
     "redis": "^4.6.14",
     "web-did-resolver": "^2.0.32"
   },

@@ -42,6 +42,8 @@ router.post('/login',
 router.get ('/profile',                         verifyToken(['CITOYEN']), controller.getProfile);
 // Wallet numérique SSI
 router.get ('/wallet',                          verifyToken(['CITOYEN']), controller.getWallet);
+// Export de l'attestation : fichier JSON-LD + QR Code, vérifiables par un tiers
+router.get ('/wallet/export',                   verifyToken(['CITOYEN']), controller.exporterCredential);
 router.patch('/profil',                         verifyToken(['CITOYEN']), controller.updateProfil);
 router.patch('/consentements/:service_code',             verifyToken(['CITOYEN']), controller.toggleConsentement);
 router.patch('/consentements/:service_code/champs',      verifyToken(['CITOYEN']), controller.updateChampsConsentement);

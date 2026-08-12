@@ -85,6 +85,8 @@ export const Wallet = {
   updateProfil:       (data)         => apiCall('PATCH', '/auth/profil', data),
   toggleConsentement: (code)         => apiCall('PATCH', `/auth/consentements/${code}`),
   updateChamps:       (code, champs) => apiCall('PATCH', `/auth/consentements/${code}/champs`, { champs }),
+  // Export de l'attestation : credential JSON-LD + QR Code PixelPass
+  exporter:           ()             => apiCall('GET',   '/auth/wallet/export'),
 };
 
 // ── Pré-inscriptions ──────────────────────────────────────────

@@ -9,6 +9,103 @@ import {
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
 
+// La méthode est lue dans le DID lui-même, et non affichée en dur : depuis le
+// passage à Veramo, les citoyens portent un did:key et non plus un did:mosip.
+function methodeDid(did) {
+  const methode = (did || '').split(':').slice(0, 2).join(':');
+  const connues = {
+    'did:key':   'did:key — clé Ed25519 auto-contenue (W3C DID Core v1.0)',
+    'did:web':   'did:web — adossé à un nom de domaine (W3C DID Core v1.0)',
+    'did:mosip': 'did:mosip — identifiant simulé (avant Veramo)',
+  };
+  return connues[methode] || (did ? `${methode} (W3C DID Core v1.0)` : '—');
+}
+
+// ── Export de l'attestation numérique ─────────────────────────
+// Le citoyen emporte sa preuve hors de la plateforme : c'est ce qui distingue
+// une identité réellement souveraine d'un simple compte en ligne. Le fichier
+// comme le QR Code sont vérifiables par un tiers — dont Inji Verify, l'outil
+// de vérification de MOSIP — sans accès à la base du guichet.
+function ExportAttestation() {
+  const { showToast } = useToast();
+  const [chargement, setChargement] = useState(false);
+  const [donnees, setDonnees]       = useState(null);
+
+  const recuperer = async () => {
+    if (donnees) return donnees;
+    setChargement(true);
+    try {
+      const { ok, data } = await Wallet.exporter();
+      if (!ok) throw new Error(data.message || 'Export indisponible');
+      setDonnees(data);
+      return data;
+    } catch (e) {
+      showToast('error', e.message);
+      return null;
+    } finally {
+      setChargement(false);
+    }
+  };
+
+  const telechargerFichier = async () => {
+    const d = await recuperer();
+    if (!d) return;
+    const blob = new Blob([JSON.stringify(d.credential, null, 2)],
+                          { type: 'application/ld+json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'attestation-identite.jsonld';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('success', 'Attestation téléchargée');
+  };
+
+  const afficherQr = async () => {
+    const d = await recuperer();
+    if (!d) return;
+    if (!d.qr) showToast('error', 'QR Code indisponible');
+  };
+
+  return (
+    <div className="ssi-section" style={{ marginTop: '1rem' }}>
+      <div className="ssi-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <Icon name="download" size={15} /> Emporter mon attestation
+      </div>
+
+      <p style={{ fontSize: '0.82rem', color: 'var(--muted)', margin: '0.5rem 0 0.9rem' }}>
+        Votre attestation est signée par l'État. Vous pouvez l'emporter et la présenter
+        à un tiers — banque, employeur, autre administration — qui pourra en vérifier
+        l'authenticité <strong>sans consulter le Guichet Unique</strong>.
+      </p>
+
+      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <button className="btn btn-primary" disabled={chargement} onClick={telechargerFichier}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <Icon name="download" size={15} />
+          {chargement ? 'Préparation…' : 'Télécharger le fichier'}
+        </button>
+        <button className="btn btn-outline" disabled={chargement} onClick={afficherQr}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <Icon name="idCard" size={15} /> Afficher le QR Code
+        </button>
+      </div>
+
+      {donnees?.qr && (
+        <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+          <img src={donnees.qr} alt="QR Code de l'attestation"
+               style={{ width: 220, height: 220, border: '1px solid var(--border)',
+                        borderRadius: 10, background: '#fff', padding: 8 }} />
+          <div style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
+            Présentez ce code à un vérificateur. Il contient l'attestation signée,
+            compressée au format PixelPass.
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WalletPanel() {
   const { wallet } = useCitoyen();
   const [tab, setTab] = useState('vc');
@@ -86,11 +183,13 @@ function CredentialsTab({ vcs, did }) {
           <span className="ssi-key">DID MOSIP</span>
           <span className="ssi-val" style={{ fontFamily: 'monospace', fontSize: '0.78rem', wordBreak: 'break-all' }}>{did || '—'}</span>
         </div>
-        <div className="ssi-row"><span className="ssi-key">Méthode DID</span><span className="ssi-val">did:mosip (W3C DID Core v1.0)</span></div>
+        <div className="ssi-row"><span className="ssi-key">Méthode DID</span><span className="ssi-val">{methodeDid(did)}</span></div>
         <div className="ssi-row"><span className="ssi-key">Résolution</span><span className="ssi-status-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Icon name="check" size={13} /> Active</span></div>
         <div className="ssi-row"><span className="ssi-key">Données biométriques</span><span className="ssi-status-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Icon name="shield" size={13} /> Stockées exclusivement chez MOSIP</span></div>
         <div className="ssi-row"><span className="ssi-key">Conformité</span><span className="ssi-val">CEDEAO · W3C SSI · Verifiable Credentials</span></div>
       </div>
+
+      <ExportAttestation />
 
       <div className="notice notice-info">
         <div className="notice-icon"><Icon name="shield" size={20} /></div>
