@@ -19,10 +19,7 @@ Verifiable Credentials émis par la plateforme.
 | `test.txt` | racine | `https://gudustech.com/test.txt` |
 | `.htaccess` | racine | — (configuration serveur) |
 | `contexts/identite-nationale.jsonld` | `contexts/` | `https://gudustech.com/contexts/identite-nationale.jsonld` |
-| *(à venir)* `did.json` | `.well-known/` | `https://gudustech.com/.well-known/did.json` |
-
-Le document DID n'est pas encore présent : il est généré par Veramo à partir de
-la clé de l'émetteur (chantier B de l'étude), une fois le domaine opérationnel.
+| `.well-known/did.json` | `.well-known/` | `https://gudustech.com/.well-known/did.json` |
 
 ---
 
@@ -69,7 +66,7 @@ Deux réglages indispensables :
   s'exécutant dans un navigateur puisse lire ces fichiers. L'ouverture est sans
   risque : ces fichiers sont publics par nature et en lecture seule.
 
-### `.well-known/did.json` *(à venir)*
+### `.well-known/did.json`
 
 Le **document DID** de l'émetteur. Il contient la clé publique Ed25519 avec
 laquelle la République signe les credentials. C'est ce que le vérificateur va
@@ -77,6 +74,25 @@ chercher pour contrôler la signature.
 
 `did:web:gudustech.com` se résout en `https://gudustech.com/.well-known/did.json`
 — c'est la forme canonique de la méthode.
+
+**La clé publiée n'est pas une clé nouvelle.** Elle est produite par le script
+`services/auth-service/scripts/generer-did-web.js`, qui interroge Veramo avec la
+**même dérivation déterministe** que celle déjà en service
+(`SSI_MASTER_SEED` + label de l'émetteur). Le document décrit donc exactement la
+clé qui signe les credentials aujourd'hui.
+
+Contrôle de cohérence effectué : la clé publiée, ré-encodée au format `did:key`,
+redonne bien le DID émetteur actuel
+`did:key:z6MkhhKAM4udWaJ9puQZM4T3HTmxRX8rTtzRXb4qqC6yUYEm`. Émetteur `did:key` et
+émetteur `did:web` sont donc **deux noms de la même clé** — ce qui permet aux
+credentials déjà émis et aux nouveaux de coexister sans rupture.
+
+Le format retenu est `Ed25519VerificationKey2018` avec `publicKeyBase58`, en
+cohérence avec la suite de signature Ed25519Signature2018 choisie dans l'étude.
+
+> **Attention :** régénérer ce document après un changement de
+> `SSI_MASTER_SEED` produirait une clé différente et invaliderait tous les
+> credentials déjà émis.
 
 ---
 
