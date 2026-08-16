@@ -398,6 +398,29 @@ présentation.
 
 ---
 
+# 11 bis. Suite donnée à cette étude
+
+**L'intégration a été réalisée.** Le portefeuille Inji Web télécharge désormais
+une attestation émise par la plateforme — voir le *Rapport — Intégration du
+portefeuille MOSIP Inji Web*.
+
+Deux prévisions de cette étude méritent d'être corrigées à la lumière de la mise
+en œuvre :
+
+**Le point dur n'en était pas un.** Je redoutais l'identification du citoyen, le
+pseudonyme d'e-Signet ne correspondant pas à l'UIN. Le pseudonyme étant calculé
+par **partenaire** et non par application, le portefeuille reçoit celui que la
+base connaît déjà : la correspondance existait.
+
+**Les vraies difficultés étaient ailleurs** — six incompatibilités entre
+composants pourtant conformes aux mêmes normes, qu'aucune lecture de la
+documentation ne laissait prévoir. Elles sont détaillées dans le rapport.
+
+L'estimation de quatre à six jours s'est révélée pessimiste sur le déploiement,
+optimiste sur la mise au point du protocole.
+
+---
+
 # 12. Conclusion et recommandation
 
 ## 12.1 Faisabilité
