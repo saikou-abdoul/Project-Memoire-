@@ -265,8 +265,35 @@ Réponse signée (JWT) :
 
 C'est le résultat le plus important de cette partie. e-Signet ne communique
 **jamais** l'identifiant national au service client : il renvoie dans `sub` un
-**pseudonyme propre à chaque client OIDC**. Le même citoyen aurait un `sub`
-différent sur le portail des impôts et sur celui de la santé.
+**pseudonyme**. Le même citoyen aurait un `sub` différent sur le portail des
+impôts et sur celui de la santé.
+
+### La granularité du pseudonyme
+
+J'ai d'abord supposé que ce pseudonyme était propre à chaque **client OIDC**.
+Une expérience ultérieure a montré que c'est **inexact**, et la nuance a des
+conséquences pratiques importantes.
+
+En enregistrant un second client pour un autre usage, puis un troisième déclarant
+un *relying party* différent, j'ai obtenu :
+
+| Client | `relyingPartyId` | `sub` obtenu |
+|---|---|---|
+| `guichet-unique-gn` | `mock-relying-party-id` | `2v6yfkNHPgZF…` |
+| `mimoto-guichet-gn` | `mock-relying-party-id` | `2v6yfkNHPgZF…` — **identique** |
+| `test-autre-partenaire` | `un-autre-partenaire` | `7cY2_coIFoyy…` — **différent** |
+
+Le pseudonyme est donc calculé par **partenaire**, non par application. Deux
+applications d'une même organisation partagent l'identifiant ; deux
+organisations distinctes ne le partagent pas.
+
+C'est en réalité la granularité juste : ce qu'il s'agit d'empêcher, c'est le
+recoupement des fichiers **entre administrations**, non entre deux services d'une
+même administration — qui, de toute façon, partagent déjà leurs données.
+
+> Je consigne cette correction plutôt que de la masquer : mon affirmation
+> initiale reposait sur une déduction, non sur une mesure. C'est en enregistrant
+> un second client que j'ai pu la vérifier — et l'infirmer.
 
 Les conséquences sont considérables :
 

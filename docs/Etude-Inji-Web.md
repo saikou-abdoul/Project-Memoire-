@@ -228,43 +228,57 @@ Dans la documentation du greffon PostgreSQL, la requête reçoit un paramètre
 `:id`, et la note précise que cette valeur provient du **claim `sub` du jeton
 d'accès**, « qui correspond typiquement à l'UIN ».
 
-Or **ce n'est pas ce que j'observe sur mon déploiement**. Mes tests d'API ont
-établi qu'e-Signet renvoie dans `sub` un **pseudonyme propre à chaque client
-OIDC** :
+Or **ce n'est pas ce que j'observe sur mon déploiement**. e-Signet renvoie dans
+`sub` un **pseudonyme**, jamais l'UIN :
 
 ```
 UIN réel     96944662741625
 sub retourné 2v6yfkNHPgZFYUQpUKVeL3koZn8e9-En8OLx0PK52Qg
 ```
 
-Ce pseudonyme est **différent pour chaque client**. Mimoto — ou Certify — étant
-un client distinct de `guichet-unique-gn`, il recevrait un pseudonyme encore
-différent de celui que connaît mon guichet.
+**À quelle granularité ce pseudonyme est-il calculé ?** J'ai d'abord supposé
+qu'il était propre à chaque client OIDC. La mise en œuvre m'a permis de le
+vérifier, et de me corriger : en enregistrant Mimoto comme second client, puis un
+troisième client déclarant un *relying party* différent, j'obtiens
 
-## 6.2 La conséquence
+| Client | `relyingPartyId` | `sub` obtenu |
+|---|---|---|
+| `guichet-unique-gn` | `mock-relying-party-id` | `2v6yfkNHPgZF…` |
+| `mimoto-guichet-gn` | `mock-relying-party-id` | `2v6yfkNHPgZF…` — **identique** |
+| `test-autre-partenaire` | `un-autre-partenaire` | `7cY2_coIFoyy…` — **différent** |
 
-Une requête `select * from citoyens where uin = :id` ne trouverait **rien** : ma
-table est indexée par UIN, et le paramètre porterait un pseudonyme.
+Le pseudonyme est donc calculé par **partenaire**, non par application.
 
-C'est précisément la protection décrite dans mon rapport de tests — la
-minimisation des données, qui empêche deux services de recouper leurs fichiers —
-qui devient ici un obstacle d'intégration. **La propriété est souhaitable ; elle
-a un coût.**
+## 6.2 La conséquence — plus favorable que prévu
+
+Une requête `select * from citoyens where uin = :id` ne trouverait toujours
+**rien** : ma table est indexée par UIN, et le paramètre porte un pseudonyme.
+
+Mais la granularité par partenaire change tout. Puisque Mimoto déclare le **même
+relying party** que mon guichet, il reçoit **exactement le pseudonyme que mon
+guichet connaît déjà** — celui que j'enregistre sous la forme `ESIGNET-<sub>`
+lorsqu'un citoyen se connecte par e-Signet.
+
+La correspondance existe donc déjà dans ma base. Il ne s'agit plus de résoudre
+un problème d'identification, mais de **s'appuyer sur une table que je tiens
+déjà**.
+
+Reste une limite : cette correspondance n'existe que pour les citoyens s'étant
+au moins une fois connectés par e-Signet. Ceux qui n'ont utilisé que l'OTP
+interne ou l'empreinte n'y figurent pas.
 
 ## 6.3 Les issues possibles
 
-**Première piste, la plus prometteuse.** Le document de découverte de mon
-e-Signet annonce, parmi les claims disponibles, `individual_id` :
+**Première piste — écartée après vérification.** Le document de découverte de
+mon e-Signet annonce, parmi les claims disponibles, `individual_id`, qui aurait
+porté l'UIN réel. J'ai enregistré Mimoto en demandant ce claim, et l'ai réclamé
+comme **essentiel** dans la requête d'autorisation. Le service ne l'a **pas
+délivré** : la réponse UserInfo ne contient que le nom, le téléphone, l'adresse
+électronique et le `sub`.
 
-```
-claims_supported : ['name', 'address', 'gender', 'birthdate', 'picture',
-                    'email', 'phone_number', 'individual_id',
-                    'phone_number_verified', 'registration_type', 'updated_at']
-```
-
-Si l'émetteur peut demander ce claim et obtenir l'UIN réel, la difficulté
-disparaît. **À vérifier expérimentalement** : rien ne garantit que ce claim soit
-délivré à tout client, ni que sa valeur soit l'UIN.
+Figurer parmi les `claims_supported` ne garantit donc pas qu'un claim soit
+effectivement servi à un client donné. C'est une leçon générale : **le document
+de découverte annonce des possibilités, pas des droits.**
 
 **Seconde piste.** Conserver dans ma base une table de correspondance
 pseudonyme → UIN, alimentée à la première connexion. C'est ce que fait déjà mon
