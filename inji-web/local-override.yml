@@ -1,0 +1,35 @@
+# Surcharge locale — évite les conflits avec les piles déjà déployées.
+#
+# Ports occupés sur la machine :
+#   3000 API Gateway du guichet · 3001-3003 microservices · 3010 e-Signet UI
+#   3020 Inji Verify UI · 4000 frontend · 5432 PostgreSQL natif
+#   5433 PostgreSQL du guichet · 5434 base d'Inji Verify · 5455 base d'e-Signet
+#   6379/6380 Redis · 8080 Inji Verify · 8082 registre MOSIP · 8088 e-Signet
+#
+# Seul le 5433 entrait en conflit : la base de la pile Inji passe sur 5435.
+# Les ports 3004, 8090, 8091 et 8099 sont libres et conservés.
+#
+# Les images MOSIP sont publiées en amd64 : l'émulation est explicite sur
+# Apple Silicon, comme pour e-Signet et Inji Verify.
+services:
+  database:
+    platform: linux/amd64
+    ports: !override
+      - "5435:5432"
+
+  certify:
+    platform: linux/amd64
+
+  certify-nginx:
+    platform: linux/amd64
+
+  mimoto-service:
+    platform: linux/amd64
+    environment:
+      # e-Signet local plutôt que l'instance de démonstration de MOSIP
+      - mosip.esignet.host=http://host.docker.internal:8088
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  inji-web:
+    platform: linux/amd64

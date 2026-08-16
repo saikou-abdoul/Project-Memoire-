@@ -6,6 +6,7 @@ const redis        = require('../config/redis');
 const mosipService = require('../services/mosip.service');
 const ssiService   = require('../services/ssi.service');
 const esignetService = require('../services/esignet.service');
+const oid4vciService = require('../services/oid4vci.service');
 
 // ── Consentements par défaut — un par ministère/service ─────────
 const SERVICES_CONSENTEMENTS = [
@@ -599,6 +600,96 @@ exports.resetPassword = async (req, res) => {
 };
 
 // ── WALLET NUMÉRIQUE — Données complètes ─────────────────────
+// ── OpenID4VCI — MÉTADONNÉES DE L'ÉMETTEUR (publique) ─────────
+// Lues par le portefeuille pour savoir ce que la plateforme délivre.
+exports.oid4vciMetadata = (req, res) => {
+  if (!oid4vciService.estActif()) {
+    return res.status(503).json({ error: 'issuer_not_configured' });
+  }
+  return res.json(oid4vciService.metadonnees());
+};
+
+// ── OpenID4VCI — MÉTADONNÉES DU SERVEUR D'AUTORISATION ────────
+// Relais du document publié par e-Signet, à l'emplacement RFC 8414 que le
+// portefeuille interroge — voir la note dans oid4vci.service.js.
+exports.oid4vciAuthServer = async (req, res) => {
+  try {
+    return res.json(await oid4vciService.metadonneesServeurAutorisation());
+  } catch (err) {
+    console.error('[oid4vciAuthServer]', err.message);
+    return res.status(502).json({ error: 'authorization_server_unreachable' });
+  }
+};
+
+// ── OpenID4VCI — DÉLIVRANCE D'UN CREDENTIAL ───────────────────
+// Le portefeuille se présente avec un jeton d'accès obtenu auprès d'e-Signet
+// et une preuve de possession de sa propre clé. La plateforme vérifie les deux,
+// identifie le citoyen, puis émet le credential lié à la clé du portefeuille.
+exports.oid4vciCredential = async (req, res) => {
+  if (!oid4vciService.estActif()) {
+    return res.status(503).json({ error: 'issuer_not_configured' });
+  }
+
+  const entete = req.headers.authorization || '';
+  const jeton  = entete.startsWith('Bearer ') ? entete.slice(7) : null;
+  if (!jeton) {
+    return res.status(401).json({ error: 'invalid_token',
+      error_description: 'Jeton d\'accès absent' });
+  }
+
+  try {
+    // 1. Le jeton est-il valide ? On vérifie sa signature contre les clés
+    //    publiées par e-Signet. On ne peut PAS interroger « userinfo » : ce
+    //    jeton porte un périmètre de credential, non « openid », et se ferait
+    //    refuser par un 401.
+    const sub = await oid4vciService.sujetDuJeton(jeton);
+
+    // 2. Quel citoyen ? Le pseudonyme reçu est celui que la plateforme
+    //    enregistre lors d'une connexion e-Signet, le portefeuille déclarant
+    //    le même partenaire.
+    const { rows } = await db.query(
+      `SELECT id, uin, nom, prenom, nationalite, did FROM citoyens
+        WHERE uin = $1 LIMIT 1`,
+      [oid4vciService.uinDepuisPseudonyme(sub)]
+    );
+
+    if (!rows.length) {
+      return res.status(400).json({ error: 'credential_request_denied',
+        error_description: 'Aucun citoyen ne correspond à ce jeton' });
+    }
+    const citoyen = rows[0];
+
+    // 3. La preuve de possession lie le credential à la clé du portefeuille.
+    const sujetDid = oid4vciService.didDepuisPreuve(req.body?.proof);
+
+    // 4. Émission par Veramo — même clé, même contexte que l'export citoyen.
+    const credential = await ssiService.emettreCredentialJsonLd({
+      sujetDid,
+      attributs: {
+        nom:         citoyen.nom,
+        prenom:      citoyen.prenom,
+        uin:         citoyen.uin,
+        nationalite: citoyen.nationalite || 'Guinéenne',
+      },
+    });
+
+    await db.query(
+      `INSERT INTO historique_acces (citoyen_id, service_code, service_nom, donnees_accedees, contexte)
+       VALUES ($1, 'GUICHET_UNIQUE', 'Portefeuille numérique du citoyen', $2::jsonb, $3)`,
+      [citoyen.id, JSON.stringify(['nom', 'prenom', 'uin', 'nationalite']),
+       'Délivrance d\'une attestation à un portefeuille (OpenID4VCI)']
+    );
+
+    return res.json({ format: 'ldp_vc', credential });
+  } catch (err) {
+    const detail = err.response?.data
+      ? JSON.stringify(err.response.data).slice(0, 200) : err.message;
+    console.error('[oid4vciCredential]', detail);
+    return res.status(400).json({ error: 'invalid_credential_request',
+      error_description: detail });
+  }
+};
+
 // ── EXPORT DU CREDENTIAL PAR LE CITOYEN ───────────────────────
 // C'est le geste qui rend l'identité réellement souveraine : le citoyen
 // emporte sa preuve hors de la plateforme. Le fichier JSON-LD comme le QR

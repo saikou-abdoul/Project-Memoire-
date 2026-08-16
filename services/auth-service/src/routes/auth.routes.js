@@ -53,6 +53,12 @@ router.get  ('/consentements/:service_code/statut',      verifyToken(['CITOYEN']
 router.get ('/esignet/url',      controller.esignetUrl);
 router.post('/esignet/callback', controller.esignetCallback);
 
+// ── OpenID4VCI — la plateforme comme émetteur pour un portefeuille ──
+// Lues et appelées par Mimoto, le backend du portefeuille Inji Web.
+router.get ('/.well-known/openid-credential-issuer',   controller.oid4vciMetadata);
+router.get ('/.well-known/oauth-authorization-server', controller.oid4vciAuthServer);
+router.post('/credential',                           controller.oid4vciCredential);
+
 // ── Vérification d'un Verifiable Credential (publique) ───────
 // Principe SSI : la vérification est cryptographique, donc ouverte à tout tiers.
 router.post('/vc/verifier', controller.verifierVC);
