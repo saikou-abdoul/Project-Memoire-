@@ -219,6 +219,8 @@ et le vérificateur partagent alors la même erreur.
 J'ai donc déployé deux logiciels officiels de MOSIP et confronté ma production à
 la leur.
 
+![Figure 5.1 — Comparaison avec l'architecture de référence MOSIP](figures/figure-5-1-comparaison-mosip.png)
+
 ### 5.4.2 Vérification par Inji Verify
 
 **Inji Verify** est l'outil de vérification de credentials de l'écosystème MOSIP.

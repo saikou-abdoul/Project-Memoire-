@@ -1,13 +1,9 @@
 # CHAPITRE 3 — ANALYSE ET CONCEPTION
 
 > **Note de rédaction — à retirer avant impression.**
-> Ce chapitre appelle **quatre figures** que je n'ai pas produites ici et dont
-> l'emplacement est signalé par un encadré *[Figure 3.x]* : diagramme de cas
-> d'utilisation, architecture en couches, modèle conceptuel de données,
-> diagramme de séquence de l'authentification. Elles se dessinent sous
-> *draw.io*, *PlantUML* ou *Mermaid* à partir des tableaux du chapitre.
-> Le § 3.1.1 énonce une limite de méthode qu'il faut assumer devant le jury
-> plutôt que masquer.
+> Les quatre figures de ce chapitre sont dans `docs/figures/` (SVG vectoriel
+> et PNG). Le § 3.1.1 énonce une limite de méthode qu'il faut assumer devant
+> le jury plutôt que masquer.
 
 ---
 
@@ -102,9 +98,7 @@ comme un défaut la dépendance d'un composant tiers à un compte Google.
 
 ## 3.2 Les cas d'utilisation
 
-*[Figure 3.1 — Diagramme de cas d'utilisation : les cinq acteurs du tableau 3.1
-et les dix cas du tableau 3.2, avec les relations « inclut » vers
-« Vérifier le consentement ».]*
+![Figure 3.1 — Diagramme de cas d'utilisation](figures/figure-3-1-cas-utilisation.png)
 
 ### 3.2.1 Un cas transversal
 
@@ -126,8 +120,7 @@ authentifie, consent au partage de certains attributs, et revient à la platefor
 Celle-ci reçoit un pseudonyme et les attributs consentis — **jamais**
 l'identifiant national.
 
-*[Figure 3.2 — Diagramme de séquence de ce scénario : Citoyen, Navigateur,
-Plateforme, Fournisseur d'identité, Registre.]*
+![Figure 3.2 — Diagramme de séquence de l'authentification nationale](figures/figure-3-2-sequence-authentification.png)
 
 **Déposer une demande.** Le citoyen choisit un service, la plateforme vérifie
 qu'il a consenti au partage des champs requis, la demande est enregistrée,
@@ -296,8 +289,7 @@ concernée est une garantie.
 
 ### 3.5.1 Le découpage retenu
 
-*[Figure 3.3 — Architecture en couches : présentation, passerelle, services
-métier, données, et composants MOSIP externes.]*
+![Figure 3.3 — Architecture logicielle en couches](figures/figure-3-3-architecture.png)
 
 Le système est découpé en **services autonomes**, selon une règle unique :
 *chaque service correspond à une responsabilité qui évolue à son propre rythme et
@@ -347,8 +339,7 @@ pourrait recevoir les attestations. C'est la traduction concrète du besoin BNF3
 
 ## 3.6 Le modèle de données
 
-*[Figure 3.4 — Modèle conceptuel de données : les dix entités et leurs
-associations.]*
+![Figure 3.4 — Modèle conceptuel de données](figures/figure-3-4-modele-donnees.png)
 
 ### 3.6.1 Vue d'ensemble
 
