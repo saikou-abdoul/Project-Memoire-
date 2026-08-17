@@ -9,3 +9,6 @@ postgres_data/
 
 # Journal du serveur statique du frontend
 frontend/serve.log
+
+# artefacts de construction volumineux
+docs/Memoire-complet.html
