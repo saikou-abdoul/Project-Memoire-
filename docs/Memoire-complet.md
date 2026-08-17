@@ -613,23 +613,6 @@ ont donc été déployés, et la plateforme mise en dialogue avec eux.
 d'échec autant que les cas de succès — démarche dont le chapitre 5 montre qu'elle
 a mis au jour ce qu'aucune démonstration n'aurait révélé.
 
-### 1.5.4 Organisation du mémoire
-
-Le **chapitre 2** dresse l'état de l'art : modèles d'identité, architecture de
-MOSIP, principes de l'identité auto-souveraine, protocoles, et solutions
-comparées avant les choix de conception.
-
-Le **chapitre 3** expose l'analyse et la conception : besoins, cas d'utilisation,
-modèle d'identité retenu, architecture logicielle et modèle de données.
-
-Le **chapitre 4** décrit la réalisation, décision par décision.
-
-Le **chapitre 5** rend compte de la validation, de la confrontation à
-l'écosystème MOSIP et des défauts révélés.
-
-La **conclusion générale** dresse le bilan, énonce les limites et trace les
-perspectives.
-
 <!--PAGEBREAK-->
 
 # CHAPITRE 2 — ÉTAT DE L'ART
