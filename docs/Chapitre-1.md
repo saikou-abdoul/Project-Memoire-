@@ -1,9 +1,9 @@
 # CHAPITRE 1 — CONTEXTE ET PROBLÉMATIQUE
 
 > **Note de rédaction — à retirer avant impression.**
-> Ce chapitre est rédigé sans données chiffrées, faute de sources vérifiables à
-> ma disposition. Les emplacements où une statistique renforcerait le propos sont
-> signalés par la mention *[à sourcer]*. Les sources à privilégier sont l'Institut
+> Les références bibliographiques sont appelées par leur numéro entre crochets
+> et détaillées dans la bibliographie. Deux passages restent sans données
+> chiffrées, signalés par *[à sourcer]* ; les sources à privilégier sont l'Institut
 > National de la Statistique, les rapports des ministères concernés, la Banque
 > mondiale (indicateurs *Identification for Development*) et les publications de
 > l'Union Africaine sur l'identité numérique. Les affirmations relatives aux
@@ -102,8 +102,8 @@ point d'entrée commun et de règles de circulation de l'information.
 
 Le corollaire est ce que la littérature administrative européenne désigne comme
 le principe *once-only* : **une donnée déjà détenue par l'administration ne doit
-pas être redemandée à l'usager**. *[à sourcer : référence au principe once-only,
-cadre eGovernment de l'Union européenne]*
+pas être redemandée à l'usager**. L'Union européenne en a fait une obligation
+juridique par le règlement établissant le portail numérique unique [21].
 
 Ce principe est exigeant. Il suppose que les administrations puissent échanger
 des données, donc qu'elles disposent d'un identifiant commun ; et il suppose
@@ -113,15 +113,16 @@ qui poserait un problème de nature différente.
 ### 1.2.3 Expériences comparables
 
 Plusieurs États ont conduit des programmes dont ce travail peut s'inspirer.
-*[à sourcer : chacune des expériences ci-dessous appelle une référence]*
 
 L'**Estonie** a bâti son administration numérique autour d'une infrastructure
-d'échange de données entre registres, chaque service restant maître de ses
+d'échange de données entre registres — la couche X-Road [24] —, chaque service restant maître de ses
 propres données tout en pouvant interroger les autres. Le modèle est
 particulièrement instructif : il réalise le principe *once-only* **sans** fichier
 central de la population.
 
-L'**Inde** a déployé un système d'identité biométrique de très grande échelle,
+L'**Inde** a déployé, sous l'autorité de l'UIDAI [25] et dans le cadre fixé par
+l'*Aadhaar Act* de 2016 [22], un système d'identité biométrique de très grande
+échelle,
 qui a permis de rattacher des services publics à un identifiant unique. Ce
 programme a également suscité un débat nourri sur la surveillance et la
 protection des données, dont ce mémoire tire un enseignement : l'ampleur d'un
@@ -196,7 +197,8 @@ qu'ils ne le sont pas — c'est l'objet de la problématique.
 
 **MOSIP** — *Modular Open Source Identity Platform* — est une plateforme
 d'identité conçue comme bien public numérique et distribuée en source ouverte.
-*[à sourcer : origine, gouvernance, pays adoptants]*
+Initiée en 2018, elle est hébergée par l'International Institute of Information
+Technology de Bangalore [26], et sa documentation est publique [15].
 
 Deux propriétés la rendent pertinente pour ce travail.
 
@@ -209,9 +211,24 @@ nécessaire à la démarche de confrontation décrite au § 1.5.3.
 
 ### 1.3.4 Le cas guinéen
 
-*[Section à compléter avec des sources : état du registre national, programmes
-d'identité en cours, cadre juridique applicable à la protection des données
-personnelles en République de Guinée.]*
+La République de Guinée dispose depuis 2016 d'un **cadre juridique** : la loi
+L/2016/037/AN relative à la cybersécurité et à la protection des données à
+caractère personnel [19]. L'existence de ce texte importe pour ce mémoire, car
+elle signifie que les exigences de consentement et de minimisation discutées au
+chapitre 2 ne sont pas seulement des bonnes pratiques importées : elles ont un
+fondement en droit interne.
+
+Sur le plan opérationnel, le **Programme National de Recensement Administratif à
+Vocation d'État Civil (PN-RAVEC)** [23], lancé en 2024 et dont les opérations de
+recensement biométrique ont débuté le 15 avril 2025, vise à doter chaque citoyen
+d'une identité juridique et numérique.
+
+Ce programme change la portée du présent travail. Il ne s'agit plus de supposer
+un registre national hypothétique : un dispositif d'enrôlement est en cours de
+constitution, et la question devient celle des **services** que ce registre
+permettra — c'est-à-dire précisément l'objet de ce mémoire. *[à compléter : état
+d'avancement du PN-RAVEC à la date de rédaction, et articulation prévue avec les
+téléprocédures administratives.]*
 
 Il importe de préciser que ce mémoire ne se substitue pas à un état des lieux
 institutionnel. Il propose une **architecture de référence** et en démontre la

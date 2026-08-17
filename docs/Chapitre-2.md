@@ -3,10 +3,8 @@
 > **Note de rédaction — à retirer avant impression.**
 > Les numéros de version indiqués dans ce chapitre ont été relevés sur les
 > composants effectivement déployés au cours de ce travail ; ils sont donc
-> vérifiables. En revanche, les affirmations portant sur des programmes
-> nationaux étrangers appellent une référence bibliographique, signalée par
-> *[à sourcer]*. Les spécifications citées (W3C, IETF, OpenID Foundation)
-> doivent figurer en bibliographie avec leur version.
+> vérifiables. Les références sont appelées par leur numéro entre crochets et
+> détaillées dans la bibliographie.
 
 ---
 
@@ -26,16 +24,15 @@ trancher.
 
 ### 2.1.1 Trois approches contrastées
 
-*[à sourcer : chacune des trois expériences appelle une référence]*
-
 **L'Estonie** a construit son administration numérique autour d'une
-infrastructure d'échange entre registres. Chaque administration reste maîtresse
+infrastructure d'échange entre registres, X-Road [24]. Chaque administration reste maîtresse
 de ses données mais peut interroger les autres selon des règles explicites.
 L'enseignement majeur est qu'un service public intégré ne requiert **pas** de
 fichier central de la population : la circulation contrôlée de l'information
 suffit.
 
-**L'Inde** a déployé un système d'identité biométrique de très grande échelle,
+**L'Inde** a déployé un système d'identité biométrique de très grande échelle
+[22], [25],
 qui a permis de rattacher de nombreux services publics à un identifiant unique.
 Ce programme a aussi nourri un débat considérable sur la surveillance et
 l'exclusion — un identifiant obligatoire pouvant devenir une condition d'accès
@@ -69,7 +66,8 @@ critique — et, dans le cadre de ce travail, celle d'un déploiement local.
 
 **MOSIP** — *Modular Open Source Identity Platform* — est une plateforme
 d'identité distribuée en source ouverte et conçue comme bien public numérique.
-*[à sourcer : origine, gouvernance, liste des pays adoptants]*
+Initiée en 2018, elle est hébergée par l'International Institute of Information
+Technology de Bangalore [26] ; sa documentation est publique [15], [16].
 
 Sa caractéristique déterminante pour ce travail est la **modularité**. MOSIP
 n'est pas un logiciel unique mais un ensemble de composants qui peuvent être
@@ -90,7 +88,7 @@ fournisseur d'identité conforme.
 Deux propriétés méritent d'être relevées, car elles orientent la conception.
 
 **L'authentification du client se fait par signature asymétrique.** La version
-déployée n'accepte que la méthode `private_key_jwt` : le service tiers signe ses
+déployée n'accepte que la méthode `private_key_jwt` [11] : le service tiers signe ses
 requêtes avec une clé privée dont le fournisseur détient la clé publique. Aucun
 secret partagé ne circule.
 
@@ -102,8 +100,8 @@ identifiant.
 
 ### 2.2.3 La suite Inji
 
-Au service d'authentification s'ajoute **Inji**, ensemble de composants dédiés
-aux attestations vérifiables (tableau 2.1).
+Au service d'authentification s'ajoute **Inji** [17], ensemble de composants
+dédiés aux attestations vérifiables (tableau 2.1).
 
 **Tableau 2.1 — Les composants d'Inji**
 
@@ -151,7 +149,8 @@ versions ultérieures.
 
 ### 2.3.1 Le modèle à trois rôles
 
-Le modèle promu par le **W3C** distingue trois rôles.
+Le modèle promu par le **W3C** [2] distingue trois rôles. Ses principes ont été
+formulés dès 2016 par Christopher Allen [27].
 
 L'**émetteur** délivre une attestation signée. Le **détenteur** la conserve et la
 présente. Le **vérificateur** en contrôle l'authenticité.
@@ -168,7 +167,7 @@ C'est cette propriété — et non la technologie employée — qui fonde la
 
 Un **identifiant décentralisé** (*DID*) est un identifiant qui se résout en un
 document décrivant, entre autres, les clés publiques associées. La spécification
-*DID Core* définit un cadre commun, décliné en **méthodes** dont le tableau 2.3
+*DID Core* [1] définit un cadre commun, décliné en **méthodes** dont le tableau 2.3
 donne les principales rencontrées dans ce travail.
 
 **Tableau 2.3 — Méthodes de DID utilisées**
@@ -187,17 +186,17 @@ domaine — sémantique appropriée lorsque l'émetteur est un État.
 ### 2.3.3 Les attestations vérifiables et leurs formats
 
 Une **attestation vérifiable** (*Verifiable Credential*) associe un émetteur, un
-sujet, des attributs et une preuve cryptographique. Le modèle de données du W3C
+sujet, des attributs et une preuve cryptographique. Le modèle de données du W3C [2]
 en définit la structure ; plusieurs formats la matérialisent (tableau 2.4).
 
 **Tableau 2.4 — Formats d'attestation**
 
 | Format | Nature de la preuve | Remarque |
 |---|---|---|
-| JWT | jeton signé compact | simple, largement outillé |
+| JWT [10] | jeton signé compact | simple, largement outillé |
 | JSON-LD | preuve sur un graphe canonicalisé | interopérable, sensible au vocabulaire |
 | SD-JWT | divulgation sélective | permet de ne révéler que certains attributs |
-| mDoc / mDL | ISO 18013-5 | permis de conduire mobile |
+| mDoc / mDL | ISO/IEC 18013-5 [14] | permis de conduire mobile |
 
 Le choix du format n'est pas neutre. Le chapitre 5 montre que l'écosystème MOSIP
 n'accepte pas le format JWT pour la vérification, ce qui a imposé une migration
@@ -205,7 +204,7 @@ vers JSON-LD.
 
 ### 2.3.4 Un point que la littérature souligne peu
 
-Le format JSON-LD repose sur une **canonicalisation** : le document est normalisé
+Le format JSON-LD [3] repose sur une **canonicalisation** [4] : le document est normalisé
 avant d'être signé, et cette normalisation dépend entièrement du **vocabulaire**
 déclaré dans le document.
 
@@ -223,7 +222,7 @@ Ce point, dont la littérature technique traite comme d'un détail de mise en
 
 ### 2.4.1 OpenID Connect
 
-**OpenID Connect** est une couche d'identité au-dessus d'OAuth 2.0. Dans le flux
+**OpenID Connect** [5] est une couche d'identité au-dessus d'OAuth 2.0 [9]. Dans le flux
 retenu ici — *authorization code* —, l'utilisateur est redirigé vers un
 fournisseur d'identité, s'y authentifie, et revient au service muni d'un code que
 celui-ci échange contre des jetons.
@@ -234,9 +233,14 @@ contre la falsification de requête, le `nonce` contre le rejeu de jeton, le cod
 d'autorisation est à usage unique, et l'assertion cliente comporte une audience,
 une durée de vie et un identifiant unique.
 
+Le protocole prévoit en outre l'échange de code avec preuve de clé, ou PKCE [12],
+destiné aux clients publics incapables de garder un secret. Le déploiement
+retenu ici ne l'exige pas : le client y est confidentiel et s'authentifie par
+signature asymétrique.
+
 ### 2.4.2 OpenID4VCI
 
-**OpenID for Verifiable Credential Issuance** définit comment un portefeuille
+**OpenID for Verifiable Credential Issuance** [7] définit comment un portefeuille
 obtient une attestation auprès d'un émetteur. Deux éléments sont requis de
 l'émetteur : la publication de **métadonnées** décrivant les attestations
 offertes, et un **point de délivrance** qui vérifie un jeton d'accès et une
@@ -248,7 +252,7 @@ l'émetteur dérive l'identifiant du sujet.
 
 ### 2.4.3 OpenID4VP
 
-**OpenID for Verifiable Presentations** définit le mouvement inverse : comment un
+**OpenID for Verifiable Presentations** [8] définit le mouvement inverse : comment un
 vérificateur demande, et un portefeuille présente. Le protocole prévoit des flux
 « même appareil » et « appareils distincts », ce dernier reposant sur la lecture
 d'un code QR.
@@ -262,8 +266,8 @@ Un point mérite d'être relevé dès l'état de l'art car il a des conséquence
 pratiques importantes.
 
 La description d'un serveur d'autorisation fait l'objet de **deux
-spécifications** : *OpenID Connect Discovery*, qui publie ses métadonnées sous
-`/.well-known/openid-configuration`, et la **RFC 8414** de l'IETF, qui les publie
+spécifications** : *OpenID Connect Discovery* [6], qui publie ses métadonnées sous
+`/.well-known/openid-configuration`, et la **RFC 8414** de l'IETF [13], qui les publie
 sous `/.well-known/oauth-authorization-server`. Les deux documents décrivent des
 objets très proches, avec des champs partiellement différents et des exigences
 qui ne coïncident pas.
@@ -294,7 +298,7 @@ l'État ? ».
 
 ### 2.5.2 Veramo
 
-**Veramo** est un cadre logiciel en TypeScript dédié aux identifiants
+**Veramo** [18] est un cadre logiciel en TypeScript dédié aux identifiants
 décentralisés et aux attestations vérifiables, conforme aux spécifications du
 W3C.
 
@@ -309,7 +313,7 @@ d'intégration.
 
 ### 2.5.3 Inji Certify
 
-**Inji Certify** est l'émetteur de l'écosystème MOSIP. Il implémente nativement
+**Inji Certify** [17] est l'émetteur de l'écosystème MOSIP. Il implémente nativement
 OpenID4VCI et sait fabriquer des attestations à partir d'un registre existant par
 greffon.
 
@@ -345,9 +349,10 @@ ce que décrit le chapitre 4.
 
 ### 2.6.1 Principes
 
-*[à sourcer : cadre juridique applicable — RGPD à titre de référence, et
-législation guinéenne sur la protection des données personnelles si elle
-existe]*
+Deux textes encadrent la matière pour ce travail : la loi guinéenne
+L/2016/037/AN relative à la cybersécurité et à la protection des données à
+caractère personnel [19], et, à titre de référence internationale, le règlement
+général sur la protection des données [20].
 
 La littérature juridique s'accorde sur plusieurs exigences : le consentement doit
 être **libre**, **spécifique**, **éclairé** et **révocable**. S'y ajoute le

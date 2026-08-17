@@ -163,7 +163,7 @@ publiquement.
 
 Ma plateforme a été enregistrée comme **client OpenID Connect**. Une paire de
 clés RSA a été générée : le service conserve la clé publique, la plateforme signe
-ses requêtes avec la clé privée. C'est la méthode `private_key_jwt`, plus robuste
+ses requêtes avec la clé privée. C'est la méthode `private_key_jwt` [11], plus robuste
 qu'un secret partagé puisque aucun secret ne circule sur le réseau.
 
 ### 4.3.4 Une difficulté révélatrice
