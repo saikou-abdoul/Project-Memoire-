@@ -143,13 +143,18 @@ print(f"  identique à l'envoi : {autorisation.get('state') == etat}")
 
 # ── 7. Échange du code contre un jeton ───────────────────────
 titre(7, "Échange du code contre un jeton (private_key_jwt)")
+# RFC 7523 §3 : l'audience de l'assertion est le point de jeton publié par le
+# serveur. La lire dans la découverte plutôt que de la figer évite l'erreur
+# invalid_client dès que le déploiement change d'adresse.
+AUDIENCE = conf["token_endpoint"]
+print(f"  audience lue dans la découverte : {AUDIENCE}")
 assertion = subprocess.run(
     ["docker", "exec", "guichet_auth", "node", "-e",
      "const s=require('/app/src/services/esignet.service');"
      "console.log(require('/app/src/services/esignet.service').__proto__ ? '' : '');"
      "process.stdout.write(require('/app/node_modules/jsonwebtoken').sign("
      "{iss:'guichet-unique-gn',sub:'guichet-unique-gn',"
-     "aud:'http://localhost:8088/v1/esignet/oauth/v2/token',"
+     f"aud:'{AUDIENCE}',"
      "iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+300,"
      "jti:require('crypto').randomUUID()},"
      "require('crypto').createPrivateKey({key:JSON.parse(require('fs')"
@@ -186,6 +191,6 @@ code, brut = appel("GET", f"{ESIGNET}/oidc/userinfo",
 print(f"  HTTP {code} · réponse signée (JWT)")
 identite = json.loads(base64.urlsafe_b64decode(brut.split('.')[1] + '=='))
 montrer("  identité", identite)
-print(f"\n  L'UIN {UIN} n'apparaît PAS : « sub » est un pseudonyme propre au client.")
+print(f"\n  L'UIN {UIN} n'apparaît PAS : « sub » est un pseudonyme propre au partenaire.")
 print(f"  sub = {identite.get('sub')}")
 print(f"\n{'═'*72}\nPARCOURS COMPLET RÉUSSI — 8 étapes, aucun navigateur\n{'═'*72}")

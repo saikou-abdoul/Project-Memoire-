@@ -26,7 +26,7 @@ l'authentification (§ 4.3), l'identité souveraine (§ 4.4), le consentement
 | Couche | Technologie | Motif du choix |
 |---|---|---|
 | Services | Node.js, Express | écosystème riche en bibliothèques d'identité |
-| Base de données | PostgreSQL 15 | types JSON natifs, contraintes fortes |
+| Base de données | PostgreSQL 16 | types JSON natifs, contraintes fortes |
 | Cache | Redis | expiration native, adaptée aux codes à usage unique |
 | Interface | React 18, Vite | état applicatif dérivé des données |
 | Identité souveraine | Veramo | bibliothèque TypeScript conforme W3C |

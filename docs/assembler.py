@@ -19,7 +19,8 @@ PIECES = [
     ("Chapitre-4.md",           True),
     ("Chapitre-5.md",           True),
     ("Conclusion-generale.md",  True),
-    ("Bibliographie.md",        False),
+    ("Bibliographie.md",        True),
+    ("Annexes.md",              False),
 ]
 
 def lire(nom):
