@@ -13,13 +13,13 @@
 .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
 .kpi-card.total::before    { background: var(--primary); }
 .kpi-card.attente::before  { background: var(--warning); }
-.kpi-card.cours::before    { background: #2E74B5; }
+.kpi-card.cours::before    { background: #12A374; }
 .kpi-card.valide::before   { background: var(--success); }
 .kpi-card.rejete::before   { background: var(--danger); }
 .kpi-value  { font-size: 2.3rem; font-weight: 900; line-height: 1; margin-bottom: 0.3rem; letter-spacing: -1px; }
 .kpi-card.total   .kpi-value { color: var(--primary); }
 .kpi-card.attente .kpi-value { color: var(--warning); }
-.kpi-card.cours   .kpi-value { color: #2E74B5; }
+.kpi-card.cours   .kpi-value { color: #12A374; }
 .kpi-card.valide  .kpi-value { color: var(--success); }
 .kpi-card.rejete  .kpi-value { color: var(--danger); }
 .kpi-label  { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -29,9 +29,9 @@
   position: absolute; right: 1rem; top: 1rem; width: 38px; height: 38px; border-radius: 11px;
   display: flex; align-items: center; justify-content: center;
 }
-.kpi-card.total   .kpi-icon { background: rgba(31,78,121,0.10);  color: var(--primary); }
+.kpi-card.total   .kpi-icon { background: rgba(16,37,29,0.10);  color: var(--primary); }
 .kpi-card.attente .kpi-icon { background: rgba(243,156,18,0.12); color: var(--warning); }
-.kpi-card.cours   .kpi-icon { background: rgba(46,116,181,0.12); color: #2E74B5; }
+.kpi-card.cours   .kpi-icon { background: rgba(18,163,116,0.12); color: #12A374; }
 .kpi-card.valide  .kpi-icon { background: rgba(39,174,96,0.12);  color: var(--success); }
 .kpi-card.rejete  .kpi-icon { background: rgba(231,76,60,0.12);  color: var(--danger); }
 
@@ -46,7 +46,7 @@
 /* ── GRAPHIQUE 7 JOURS ───────────────────────────────────────── */
 .chart-7j { display: flex; align-items: flex-end; gap: 8px; height: 90px; padding: 0.5rem 0; }
 .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-.chart-bar { width: 100%; background: linear-gradient(180deg, #2E74B5, #1F4E79); border-radius: 6px 6px 0 0; min-height: 4px; transition: height 0.4s ease, filter 0.2s; }
+.chart-bar { width: 100%; background: linear-gradient(180deg, #12A374, #087F58); border-radius: 6px 6px 0 0; min-height: 4px; transition: height 0.4s ease, filter 0.2s; }
 .chart-bar:hover { filter: brightness(1.1); }
 .chart-label { font-size: 0.65rem; color: var(--muted); text-align: center; }
 .chart-val   { font-size: 0.7rem; font-weight: 700; color: var(--primary); }
@@ -90,7 +90,7 @@
 .tl-item:last-child { padding-bottom: 0; }
 .tl-item:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--border); }
 .tl-dot   { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; z-index: 1; }
-.tl-dot.soumission { background: #E3F2FD; color: #1565C0; }
+.tl-dot.soumission { background: #E0F4F7; color: #0E7490; }
 .tl-dot.valide     { background: #E8F5E9; color: var(--success); }
 .tl-dot.rejete     { background: #FFEBEE; color: var(--danger); }
 .tl-dot.cours      { background: #FFF8E1; color: var(--warning); }
@@ -102,7 +102,7 @@
 
 /* ── ACTIONS DANS LE MODAL ───────────────────────────────────── */
 .modal-actions { padding: 1rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.8rem; justify-content: flex-end; background: #FAFAFA; border-radius: 0 0 14px 14px; }
-.prise-en-charge { background: #E3F2FD; color: #1565C0; border: 1.5px solid #90CAF9; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.prise-en-charge { background: #E0F4F7; color: #0E7490; border: 1.5px solid #7FCBD8; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 
 /* ── RÉSULTAT DE VÉRIFICATION D'UN CREDENTIAL ────────────────── */
 .vc-verif {

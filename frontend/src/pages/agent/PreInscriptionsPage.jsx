@@ -184,9 +184,9 @@ function UinAssigneContenu({ data, onClose, showToast }) {
       <p style={{ color: 'var(--muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
         Communiquez cet UIN au citoyen par SMS. Il pourra l'utiliser pour se connecter.
       </p>
-      <div style={{ background: 'linear-gradient(135deg,#0D2137,#1F4E79)', borderRadius: 12, padding: '1.2rem', marginBottom: '1rem' }}>
+      <div style={{ background: 'linear-gradient(135deg,#0B3D2C,#087F58)', borderRadius: 12, padding: '1.2rem', marginBottom: '1rem' }}>
         <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.4rem' }}>Numéro d'Identité Unique (UIN)</div>
-        <div style={{ color: '#90CAF9', fontFamily: 'monospace', fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.2rem' }}>{formatUin(data.uin)}</div>
+        <div style={{ color: '#3DDC97', fontFamily: 'monospace', fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.2rem' }}>{formatUin(data.uin)}</div>
         <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginTop: '0.4rem' }}>{data.nom}</div>
       </div>
       <button className="btn btn-primary" style={{ width: '100%' }} onClick={copier}><Icon name="copy" size={15} /> Copier l'UIN</button>

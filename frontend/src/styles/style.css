@@ -1,29 +1,32 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  /* Palette (inchangée) */
-  --primary:     #1F4E79;
-  --primary-light: #2E74B5;
-  --accent:      #E8F4FD;
-  --success:     #27AE60;
+  /* Palette verte — alignée sur la page d'accueil (home.css) */
+  --primary:     #087F58;
+  --primary-dark:#056344;
+  --primary-light: #12A374;
+  --mint:        #3DDC97;   /* rehaut clair, sur fond vert foncé */
+  --accent:      #E6F4EE;
+  /* Statut : plus clair et plus jaune que --primary, pour rester distinguable */
+  --success:     #2FB870;
   --warning:     #F39C12;
   --danger:      #E74C3C;
-  --text:        #2C3E50;
-  --muted:       #7F8C8D;
-  --bg:          #F4F7FB;
+  --text:        #10251D;
+  --muted:       #71827C;
+  --bg:          #F5F8F6;
   --card:        #FFFFFF;
-  --border:      #E5EBF1;
+  --border:      #E4EBE7;
   --radius:      14px;
 
   /* Ombres en profondeur (modernes, douces) */
-  --shadow-sm:   0 1px 2px rgba(31,78,121,0.06);
-  --shadow:      0 4px 20px rgba(31,78,121,0.08);
-  --shadow-md:   0 8px 28px rgba(31,78,121,0.12);
-  --shadow-lg:   0 16px 48px rgba(31,78,121,0.16);
+  --shadow-sm:   0 1px 2px rgba(16,37,29,0.06);
+  --shadow:      0 4px 20px rgba(16,37,29,0.08);
+  --shadow-md:   0 8px 28px rgba(16,37,29,0.12);
+  --shadow-lg:   0 16px 48px rgba(16,37,29,0.16);
 
   /* Dégradés réutilisables */
-  --grad-primary: linear-gradient(135deg, #1F4E79 0%, #2E74B5 100%);
-  --grad-deep:    linear-gradient(135deg, #0D2137 0%, #1F4E79 100%);
+  --grad-primary: linear-gradient(135deg, #087F58 0%, #12A374 100%);
+  --grad-deep:    linear-gradient(135deg, #0B3D2C 0%, #087F58 100%);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,7 +34,7 @@
 body {
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   background:
-    radial-gradient(1200px 600px at 100% -10%, rgba(46,116,181,0.06), transparent 60%),
+    radial-gradient(1200px 600px at 100% -10%, rgba(18,163,116,0.06), transparent 60%),
     var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -60,7 +63,7 @@ body {
   backdrop-filter: saturate(140%);
 }
 .navbar-brand { font-size: 1.22rem; font-weight: 800; letter-spacing: 0.3px; display: flex; align-items: center; gap: 0.2rem; }
-.navbar-brand span { color: #90CAF9; }
+.navbar-brand span { color: #3DDC97; }
 .navbar-links { display: flex; gap: 1rem; align-items: center; }
 .navbar-links a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
 .navbar-links a:hover { color: #fff; }
@@ -104,7 +107,7 @@ body {
   background: #fff;
 }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-  outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 4px rgba(46,116,181,0.13);
+  outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 4px rgba(18,163,116,0.13);
 }
 .form-group input::placeholder, .form-group textarea::placeholder { color: #aab6c2; }
 .form-group input[disabled] { background: var(--accent); color: var(--muted); }
@@ -116,8 +119,8 @@ body {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; line-height: 1;
 }
 .btn:active { transform: translateY(1px); }
-.btn-primary  { background: var(--grad-primary); color: #fff; box-shadow: 0 4px 14px rgba(31,78,121,0.28); }
-.btn-primary:hover  { box-shadow: 0 6px 20px rgba(31,78,121,0.38); transform: translateY(-1px); }
+.btn-primary  { background: var(--grad-primary); color: #fff; box-shadow: 0 4px 14px rgba(16,37,29,0.28); }
+.btn-primary:hover  { box-shadow: 0 6px 20px rgba(16,37,29,0.38); transform: translateY(-1px); }
 .btn-success  { background: linear-gradient(135deg,#1f9d57,#27AE60); color: #fff; box-shadow: 0 4px 14px rgba(39,174,96,0.28); }
 .btn-success:hover  { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(39,174,96,0.38); }
 .btn-danger   { background: linear-gradient(135deg,#d8453a,#E74C3C); color: #fff; box-shadow: 0 4px 14px rgba(231,76,60,0.26); }
@@ -137,7 +140,7 @@ body {
 /* ── BADGES STATUT ─────────────────────────────────────────── */
 .badge { padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem; }
 .badge-attente { background: #FFF3CD; color: #856404; }
-.badge-cours   { background: #CCE5FF; color: #004085; }
+.badge-cours   { background: #D2EEF2; color: #0E5A68; }
 .badge-valide  { background: #D8F1E0; color: #14502c; }
 .badge-rejete  { background: #FDDDE0; color: #7a1f17; }
 
@@ -156,8 +159,8 @@ tr:hover td { background: #F5F9FD; }
 .auth-wrap {
   min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
   background:
-    radial-gradient(900px 500px at 15% 10%, rgba(46,116,181,0.55), transparent 55%),
-    radial-gradient(800px 600px at 90% 90%, rgba(13,33,55,0.6), transparent 55%),
+    radial-gradient(900px 500px at 15% 10%, rgba(18,163,116,0.55), transparent 55%),
+    radial-gradient(800px 600px at 90% 90%, rgba(11,61,44,0.6), transparent 55%),
     var(--grad-deep);
 }
 .auth-card {
@@ -199,7 +202,7 @@ tr:hover td { background: #F5F9FD; }
 .service-icon {
   font-size: 1.5rem; margin-bottom: 0.9rem; width: 52px; height: 52px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--accent); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(46,116,181,0.12);
+  background: var(--accent); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(18,163,116,0.12);
 }
 .service-name { font-weight: 700; color: var(--primary); font-size: 0.98rem; }
 .service-ministry { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
@@ -244,3 +247,4 @@ tr:hover td { background: #F5F9FD; }
 }
 @keyframes scan { from { top: 0; } to { top: calc(100% - 3px); } }
 @keyframes pulse { from { filter: drop-shadow(0 0 5px #00ff88); } to { filter: drop-shadow(0 0 20px #00ff88); } }
+

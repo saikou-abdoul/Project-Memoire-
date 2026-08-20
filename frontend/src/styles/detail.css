@@ -45,7 +45,7 @@
 
 /* Bouton CTA */
 .btn-cta { width: 100%; padding: 1rem; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 1rem; }
-.btn-cta:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(31,78,121,0.25); }
+.btn-cta:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(16,37,29,0.25); }
 
 /* ── DESCRIPTION ─────────────────────────────────────────────── */
 .desc-text { line-height: 1.8; color: var(--text); font-size: 0.95rem; }

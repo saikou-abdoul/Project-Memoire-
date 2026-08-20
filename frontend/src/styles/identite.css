@@ -4,13 +4,13 @@
 
 /* ── CARTE D'IDENTITÉ NUMÉRIQUE ──────────────────────────────── */
 .id-card {
-  background: linear-gradient(135deg, #0D2137 0%, #1F4E79 50%, #2E74B5 100%);
+  background: linear-gradient(135deg, #0B3D2C 0%, #087F58 50%, #12A374 100%);
   border-radius: 16px;
   padding: 1.6rem;
   color: #fff;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(31,78,121,0.35);
+  box-shadow: 0 8px 32px rgba(16,37,29,0.35);
   margin-bottom: 1.5rem;
 }
 
@@ -103,7 +103,7 @@
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.2rem;
-  color: #90CAF9;
+  color: #3DDC97;
 }
 .id-verified-seal {
   display: flex;
@@ -161,7 +161,7 @@
   overflow: hidden; margin-bottom: 0.8rem; border: 1.5px solid var(--border);
 }
 .vc-header {
-  background: linear-gradient(90deg, #1F4E79, #2E74B5);
+  background: linear-gradient(90deg, #087F58, #12A374);
   padding: 0.8rem 1.2rem; display: flex; justify-content: space-between; align-items: center;
 }
 .vc-type  { color: #fff; font-weight: 700; font-size: 0.88rem; }
@@ -170,7 +170,7 @@
 .vc-emetteur { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.3rem; }
 .vc-note {
   font-size: 0.73rem; color: #5a6a7a;
-  background: #EEF4FB; border-left: 3px solid #2E74B5;
+  background: #EEF4FB; border-left: 3px solid #12A374;
   border-radius: 0 6px 6px 0; padding: 0.4rem 0.7rem;
   margin-bottom: 0.7rem; line-height: 1.45;
 }

@@ -133,7 +133,7 @@ export default function DemandeFormModal({ service, onClose, onSubmitted }) {
                     <div className="form-group" key={ch.id}>
                       <label>
                         {ch.label} {ch.required ? <span style={{ color: 'var(--danger)' }}>*</span> : '(optionnel)'}
-                        {fromMosip && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.7rem', background: '#E3F2FD', color: '#1565C0', padding: '0.1rem 0.4rem', borderRadius: 4, marginLeft: '0.4rem' }}><Icon name="check" size={11} /> MOSIP</span>}
+                        {fromMosip && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.7rem', background: '#E6F4EE', color: '#087F58', padding: '0.1rem 0.4rem', borderRadius: 4, marginLeft: '0.4rem' }}><Icon name="check" size={11} /> MOSIP</span>}
                       </label>
                       {ch.type === 'select' ? (
                         <select value={values[ch.id] || ''} onChange={setVal(ch.id)} disabled={!!fromMosip}>
@@ -211,14 +211,14 @@ function ConsentStep({ ministere, wallet, onCancel, onConfirm, submitting }) {
     <div style={overlay('center', 1100)} onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="card" style={{ width: '100%', maxWidth: 480, margin: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.2rem' }}>
-          <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,#1F4E79,#2E74B5)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="lock" size={20} /></div>
+          <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,#087F58,#12A374)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="lock" size={20} /></div>
           <div>
             <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text)' }}>Partage de données personnelles</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: '0.1rem' }}>Confirmez ce que vous autorisez à partager</div>
           </div>
         </div>
 
-        <div style={{ background: 'linear-gradient(90deg,#EEF4FB,#F5F9FF)', border: '1px solid #BDDBF5', borderRadius: 8, padding: '0.7rem 1rem', marginBottom: '1rem', fontSize: '0.85rem', color: '#1F4E79', fontWeight: 600 }}>
+        <div style={{ background: 'linear-gradient(90deg,#ECF6F1,#F5FAF7)', border: '1px solid #B7E0CD', borderRadius: 8, padding: '0.7rem 1rem', marginBottom: '1rem', fontSize: '0.85rem', color: '#087F58', fontWeight: 600 }}>
           <Icon name="landmark" size={15} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />Pour traiter cette demande, <strong>{ministere}</strong> va accéder à vos données suivantes :
         </div>
 
