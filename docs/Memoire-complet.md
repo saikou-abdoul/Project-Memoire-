@@ -130,6 +130,7 @@ portal · verifiable credentials · OpenID Connect · interoperability · consen
 - Figure 3.3 — Architecture logicielle en couches
 - Figure 3.4 — Modèle conceptuel de données
 - Figure 5.1 — Comparaison avec l'architecture de référence MOSIP
+- Figure 5.2 — Les trois rôles du modèle W3C, tels que réalisés
 
 <!--PAGEBREAK-->
 
@@ -2225,6 +2226,27 @@ pourrait être présenté par n'importe qui.
 
 À quoi s'ajoute **e-Signet** pour l'authentification. Trois composants MOSIP
 officiels encadrent donc une plateforme qui, elle, reste la mienne.
+
+La figure 5.2 donne du même dispositif la vue dynamique que le tableau ne porte
+pas : les flux, et surtout ce qui les caractérise.
+
+![Figure 5.2 — Les trois rôles du modèle W3C, tels que réalisés](figures/figure-5-2-trois-roles.png)
+
+Deux propriétés y sont lisibles d'un regard.
+
+**L'identifiant national ne circule pas.** À l'étape 1, le registre ne délivre
+qu'un pseudonyme sectoriel. La plateforme atteste une identité qu'elle ne connaît
+pas sous son numéro national.
+
+**Le vérificateur ne contacte jamais l'émetteur.** À l'étape 4, il résout
+`did:web:gudustech.com`, y récupère la clé publique et contrôle la signature. Le
+trait n'existe pas entre le vérificateur et l'émetteur, et c'est précisément ce
+qui fonde le modèle : l'État n'apprend pas à qui le citoyen montre son
+attestation.
+
+Cette seconde propriété est celle qui distingue le dispositif d'une simple API de
+vérification. Un service qui répondrait « cette attestation est-elle valide ? »
+saurait, par construction, qui interroge et à quel sujet.
 
 ---
 
