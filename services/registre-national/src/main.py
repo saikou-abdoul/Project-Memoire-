@@ -23,6 +23,7 @@ import biometrie
 import config
 import db
 import gabarit
+import vivacite
 
 
 @asynccontextmanager
@@ -436,19 +437,21 @@ async def capturer(individu_id: str, requete: Request,
     if not octets:
         raise HTTPException(400, "Fichier vide")
 
-    resultat = biometrie.analyser(octets, config.SEUIL_QUALITE)
+    resultat = biometrie.analyser(octets, config.SEUIL_QUALITE,
+                                  anti_usurpation=config.ANTI_USURPATION)
     accepte = resultat.verdict == "ACCEPTEE"
 
     ligne = db.une_ligne(
         """INSERT INTO biometrie.capture
              (individu_id, modalite, score_qualite, verdict, motif, agent,
               largeur, hauteur, visages_detectes, detecteur, mesures,
-              image_transitoire)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+              vivant, score_vivacite, image_transitoire)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            RETURNING id, created_at""",
         (individu_id, config.MODALITE, resultat.score, resultat.verdict,
          resultat.motif, agent, resultat.largeur, resultat.hauteur,
          resultat.visages, resultat.detecteur, json.dumps(resultat.mesures),
+         resultat.vivant, resultat.score_vivacite,
          # L'image n'est conservée que si elle sert : elle alimentera
          # l'extraction du gabarit, puis sera effacée.
          octets if accepte else None),
@@ -456,7 +459,9 @@ async def capturer(individu_id: str, requete: Request,
 
     db.journaliser("CAPTURE", individu_id,
                    {"verdict": resultat.verdict, "score": resultat.score,
-                    "detecteur": resultat.detecteur, "visages": resultat.visages},
+                    "detecteur": resultat.detecteur, "visages": resultat.visages,
+                    "vivant": resultat.vivant,
+                    "score_vivacite": resultat.score_vivacite},
                    acteur=agent,
                    ip=requete.client.host if requete.client else None)
 
@@ -467,6 +472,85 @@ async def capturer(individu_id: str, requete: Request,
     # 422 plutôt que 400 : la requête est bien formée, c'est l'échantillon
     # qui ne convient pas.
     return JSONResponse(status_code=422, content=reponse)
+
+
+@app.get(f"{B}/vivacite/defi")
+def defi_vivacite():
+    """Tire au hasard le mouvement à demander au citoyen.
+
+    Le tirage doit être fait par le serveur, juste avant la capture : un
+    mouvement connu à l'avance se prépare, et une séquence enregistrée se
+    rejoue.
+    """
+    return {"mouvement": random.choice(vivacite.MOUVEMENTS),
+            "images_minimum": 3,
+            "consigne": "Tourner lentement la tête dans le sens indiqué"}
+
+
+@app.post(f"{B}/individus/{{individu_id}}/capture-vivante")
+async def capturer_vivant(individu_id: str, requete: Request,
+                          mouvement: str, fichiers: list[UploadFile] = File(...),
+                          agent: str | None = None):
+    """Capture avec vérification active — plusieurs images, un mouvement imposé.
+
+    C'est le seul des deux contrôles à opposer une vraie difficulté à un
+    tirage papier : une photographie ne tourne pas la tête. L'analyse
+    passive, elle, ne tranche que les cas nets.
+    """
+    if mouvement not in vivacite.MOUVEMENTS:
+        raise HTTPException(400, f"Mouvement inconnu — attendu {vivacite.MOUVEMENTS}")
+    individu = db.une_ligne(
+        "SELECT id, statut FROM etat_civil.individu WHERE id = %s", (individu_id,))
+    if not individu:
+        raise HTTPException(404, "Dossier introuvable")
+    if len(fichiers) < 2:
+        raise HTTPException(400, "Au moins deux images sont nécessaires")
+
+    lignes_suivies, meilleure, meilleur_score = [], None, -1.0
+    for fichier in fichiers:
+        octets = await fichier.read()
+        image = cv2.imdecode(np.frombuffer(octets, np.uint8), cv2.IMREAD_COLOR)
+        if image is None:
+            raise HTTPException(422, "Une des images est illisible")
+        lignes, detecteur = biometrie.detecter(image)
+        if len(lignes) != 1:
+            raise HTTPException(422, f"{len(lignes)} visages sur une image — "
+                                     "un seul est attendu sur chacune")
+        if detecteur != "yunet":
+            # Sans les points de repère, le mouvement n'est pas mesurable.
+            raise HTTPException(503, "Vérification active indisponible sans YuNet")
+        lignes_suivies.append(lignes[0])
+        cadre = biometrie.boite(lignes[0])
+        score, _ = biometrie.evaluer(image, cadre)
+        if score > meilleur_score:
+            meilleur_score, meilleure = score, (octets, image, lignes[0])
+
+    vivant, detail = vivacite.verifier_actif(lignes_suivies, mouvement)
+    octets, image, ligne = meilleure
+    score_passif, indicateurs = vivacite.analyser_passif(image, biometrie.boite(ligne))
+    detail["passif"] = {"score": score_passif, "indicateurs": indicateurs}
+
+    verdict = "ACCEPTEE" if vivant else "REJETEE_VIVACITE"
+    ligne_bd = db.une_ligne(
+        """INSERT INTO biometrie.capture
+             (individu_id, modalite, score_qualite, verdict, motif, agent,
+              detecteur, visages_detectes, mesures, vivant, score_vivacite,
+              image_transitoire)
+           VALUES (%s, %s, %s, %s, %s, %s, 'yunet', 1, %s, %s, %s, %s)
+           RETURNING id""",
+        (individu_id, config.MODALITE, meilleur_score, verdict,
+         None if vivant else detail.get("motif"), agent,
+         json.dumps(detail), vivant, score_passif,
+         octets if vivant else None))
+
+    db.journaliser("CAPTURE_VIVANTE", individu_id,
+                   {"mouvement": mouvement, "images": len(fichiers),
+                    "vivant": vivant, "amplitude": detail.get("amplitude")},
+                   acteur=agent, ip=requete.client.host if requete.client else None)
+
+    reponse = {"capture_id": str(ligne_bd["id"]), "verdict": verdict,
+               "vivant": vivant, "score_qualite": meilleur_score, **detail}
+    return reponse if vivant else JSONResponse(status_code=422, content=reponse)
 
 
 @app.get(f"{B}/individus/{{individu_id}}/captures")

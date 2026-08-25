@@ -16,6 +16,8 @@ import pathlib
 import cv2
 import numpy as np
 
+import vivacite
+
 MODELE_YUNET = pathlib.Path(
     os.getenv("YUNET_MODELE", "/app/modeles/face_detection_yunet.onnx"))
 
@@ -50,6 +52,10 @@ class ResultatCapture:
     """Ce qu'une capture produit, succès comme échec."""
 
     def __init__(self, verdict: str, motif: str | None = None, **details):
+        self.vivant = details.get("vivant")
+        self.score_vivacite = details.get("score_vivacite")
+        self.indicateurs = details.get("indicateurs", {})
+        self.verdict_passif = details.get("verdict_passif")
         self.verdict = verdict
         self.motif = motif
         self.visages = details.get("visages", 0)
@@ -65,6 +71,9 @@ class ResultatCapture:
             "verdict": self.verdict, "motif": self.motif,
             "visages_detectes": self.visages, "score_qualite": self.score,
             "mesures": self.mesures, "detecteur": self.detecteur,
+            "vivant": self.vivant, "score_vivacite": self.score_vivacite,
+            "indicateurs_vivacite": self.indicateurs,
+            "verdict_passif": self.verdict_passif,
         }
 
 
@@ -191,7 +200,8 @@ def evaluer(image: np.ndarray, cadre) -> tuple[float, dict]:
 
 # ─── Enchaînement complet ──────────────────────────────────────────
 
-def analyser(octets: bytes, seuil_qualite: float) -> ResultatCapture:
+def analyser(octets: bytes, seuil_qualite: float,
+             anti_usurpation: bool = True) -> ResultatCapture:
     """Décode, détecte, mesure, et rend un verdict motivé.
 
     Chaque refus porte sa raison : un citoyen à qui l'on oppose un score
@@ -225,6 +235,24 @@ def analyser(octets: bytes, seuil_qualite: float) -> ResultatCapture:
     cadre = boite(lignes[0])
     score, mesures = evaluer(image, cadre)
     commun.update({"score": score, "mesures": mesures, "boite": cadre})
+
+    # L'anti-usurpation passe AVANT la qualité : un tirage papier bien
+    # éclairé obtient d'excellents scores de qualité. Contrôler la qualité
+    # d'abord reviendrait à valider proprement une usurpation.
+    if anti_usurpation:
+        vivacite_score, indicateurs = vivacite.analyser_passif(image, cadre)
+        verdict = vivacite.verdict_passif(vivacite_score)
+        commun.update({"score_vivacite": vivacite_score,
+                       "indicateurs": indicateurs,
+                       "verdict_passif": verdict,
+                       "vivant": verdict == "RIEN"})
+        if verdict == "REJET":
+            faible = min(indicateurs, key=indicateurs.get)
+            return ResultatCapture(
+                "REJETEE_VIVACITE",
+                f"Échantillon jugé non vivant ({vivacite_score} < "
+                f"{vivacite.SEUIL_REJET}) — indicateur le plus faible : "
+                f"{faible} ({indicateurs[faible]})", **commun)
 
     # Un critère effondré suffit à rejeter, quel que soit le score global.
     sous_plancher = [(c, mesures[c], p) for c, p in PLANCHERS.items()
