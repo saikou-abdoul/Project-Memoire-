@@ -31,7 +31,7 @@ applicatif n'est pas une garantie.
 | 1 — squelette et base | **fait** |
 | 2 — capture et qualité | **fait** |
 | 3 — extraction du gabarit | **fait** (SFace, 128 dimensions) |
-| 4 — déduplication 1:N | à venir (`501`) |
+| 4 — déduplication 1:N | **fait** |
 | 5 — anti-usurpation | à venir |
 | 6 — raccordement à e-Signet | à venir |
 

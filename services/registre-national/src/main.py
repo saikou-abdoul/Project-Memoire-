@@ -1,9 +1,8 @@
 """Registre national — service d'enrôlement.
 
-Étapes 1 et 2 de l'étude : le squelette, la base, puis la capture du
-visage et le contrôle de qualité. Les points d'entrée des étapes suivantes
-sont déclarés et répondent 501 plutôt que d'être absents : le contrat est
-ainsi lisible dès maintenant, et la documentation OpenAPI le publie.
+Étapes 1 à 4 de l'étude : le squelette et la base, la capture du visage et
+le contrôle de qualité, l'extraction du gabarit, puis la déduplication 1:N.
+Reste l'anti-usurpation (étape 5) et le raccordement à e-Signet (étape 6).
 
 Ce service est distinct de la plateforme du guichet, et c'est délibéré :
 dans un déploiement réel, un registre national relève d'une autre autorité.
@@ -209,14 +208,142 @@ def trancher(dedup_id: str, verdict: TrancherLitige):
     return resultat
 
 
-# ─── À venir : étapes 2 à 5 de l'étude ─────────────────────────────
-# Déclarés dès maintenant pour que le contrat soit lisible et publié dans
-# la documentation OpenAPI. Ils répondent 501 tant que la biométrie n'est
-# pas branchée.
+# ─── Étape 4 : la déduplication ────────────────────────────────────
 
-_A_VENIR = {
-    "deduplication": "Étape 4 — comparaison 1:N et seuils",
-}
+@app.post(f"{B}/individus/{{individu_id}}/dedupliquer")
+def dedupliquer(individu_id: str, requete: Request, agent: str | None = None):
+    """Compare le candidat à tous les gabarits enregistrés, puis tranche.
+
+    C'est la fonction qui donne son sens au registre : sans elle, une même
+    personne peut obtenir deux identités, et l'unicité de l'identifiant
+    national — le fondement de tout le dispositif — s'effondre.
+    """
+    individu = db.une_ligne(
+        "SELECT id, statut, uin FROM etat_civil.individu WHERE id = %s", (individu_id,))
+    if not individu:
+        raise HTTPException(404, "Dossier introuvable")
+    if individu["statut"] == "ENROLE":
+        raise HTTPException(409, f"Déjà enrôlé sous l'identifiant {individu['uin']}")
+
+    candidat = db.une_ligne(
+        """SELECT id, modele, modalite, dimension, vecteur FROM biometrie.gabarit
+           WHERE individu_id = %s AND actif ORDER BY created_at DESC LIMIT 1""",
+        (individu_id,))
+    if not candidat:
+        raise HTTPException(409, "Aucun gabarit — extraction préalable requise")
+
+    # On ne compare qu'à des gabarits du même modèle et de la même modalité.
+    # Le filtre est dans la requête, et la comparaison le revérifie : une
+    # garantie qui ne tient qu'à une clause SQL se perd au premier refactor.
+    references = db.interroger(
+        """SELECT g.id, g.individu_id, g.modele, g.modalite, g.vecteur,
+                  i.nom, i.prenom, i.uin, i.statut
+           FROM biometrie.gabarit g JOIN etat_civil.individu i ON i.id = g.individu_id
+           WHERE g.actif AND g.individu_id <> %s
+             AND g.modele = %s AND g.modalite = %s
+             AND i.statut IN ('ENROLE', 'EN_COURS', 'LITIGE')""",
+        (individu_id, candidat["modele"], candidat["modalite"]))
+
+    # Les gabarits d'un autre modèle sont signalés, jamais comparés en douce.
+    autres = db.une_ligne(
+        """SELECT count(*) AS n FROM biometrie.gabarit
+           WHERE actif AND individu_id <> %s AND modele <> %s""",
+        (individu_id, candidat["modele"]))
+
+    rapprochements = []
+    for ref in references:
+        try:
+            d = gabarit.comparer(ref, candidat)
+        except gabarit.ModelesIncompatibles as err:
+            # Ne devrait pas arriver vu le filtre : si cela arrive, c'est un
+            # défaut, et il doit s'entendre.
+            raise HTTPException(500, f"Comparaison impossible : {err}") from err
+        rapprochements.append({"individu_id": str(ref["individu_id"]),
+                               "nom": ref["nom"], "prenom": ref["prenom"],
+                               "uin": ref["uin"], "distance": round(d, 4)})
+    rapprochements.sort(key=lambda r: r["distance"])
+
+    meilleur = rapprochements[0] if rapprochements else None
+    distance = meilleur["distance"] if meilleur else 2.0
+    decision = gabarit.decider(distance, config.SEUIL_DOUBLON, config.SEUIL_NOUVEAU)
+
+    db.interroger(
+        """INSERT INTO biometrie.deduplication
+             (individu_id, individu_rapproche, score, seuil_bas, seuil_haut, decision)
+           VALUES (%s, %s, %s, %s, %s, %s)""",
+        (individu_id, meilleur["individu_id"] if meilleur else None, distance,
+         config.SEUIL_NOUVEAU, config.SEUIL_DOUBLON, decision))
+
+    if decision == "NOUVEAU":
+        uin = _uin_libre()
+        db.interroger(
+            """UPDATE etat_civil.individu
+               SET statut = 'ENROLE', uin = %s, enrole_le = NOW() WHERE id = %s""",
+            (uin, individu_id))
+        resultat = {"statut": "ENROLE", "uin": uin}
+    elif decision == "DOUBLON":
+        db.interroger(
+            """UPDATE etat_civil.individu SET statut = 'REJETE',
+               motif_rejet = %s WHERE id = %s""",
+            (f"Doublon de {meilleur['prenom']} {meilleur['nom']} "
+             f"(distance {distance})", individu_id))
+        resultat = {"statut": "REJETE", "uin": None}
+    else:
+        db.interroger("UPDATE etat_civil.individu SET statut = 'LITIGE' WHERE id = %s",
+                      (individu_id,))
+        resultat = {"statut": "LITIGE", "uin": None}
+
+    db.journaliser("COMPARAISON_1N", individu_id,
+                   {"compares": len(references), "distance": distance,
+                    "decision": decision, "modele": candidat["modele"],
+                    "gabarits_autre_modele_ignores": autres["n"]},
+                   acteur=agent, ip=requete.client.host if requete.client else None)
+
+    return {
+        "decision": decision, **resultat,
+        "distance": distance,
+        "rapproche": meilleur,
+        "compares": len(references),
+        "gabarits_autre_modele_ignores": autres["n"],
+        "seuils": {"doublon": config.SEUIL_DOUBLON, "nouveau": config.SEUIL_NOUVEAU},
+        "candidats": rapprochements[:5],
+    }
+
+
+@app.get(f"{B}/etalonnage")
+def etalonnage():
+    """Toutes les distances deux à deux, pour régler les seuils par mesure.
+
+    L'étude le demande explicitement : les seuils doivent être établis en
+    mesurant, non en recopiant une valeur trouvée dans une documentation.
+    Ce point d'entrée fournit la matière de cette mesure.
+    """
+    lignes = db.interroger(
+        """SELECT g.individu_id, g.modele, g.modalite, g.vecteur, i.nom, i.prenom
+           FROM biometrie.gabarit g JOIN etat_civil.individu i ON i.id = g.individu_id
+           WHERE g.actif ORDER BY g.created_at""")
+    paires, distances = [], []
+    for i in range(len(lignes)):
+        for j in range(i + 1, len(lignes)):
+            a, b = lignes[i], lignes[j]
+            if a["modele"] != b["modele"] or a["modalite"] != b["modalite"]:
+                continue
+            d = round(gabarit.comparer(a, b), 4)
+            distances.append(d)
+            paires.append({"a": f"{a['prenom']} {a['nom']}",
+                           "b": f"{b['prenom']} {b['nom']}",
+                           "meme_dossier": str(a["individu_id"]) == str(b["individu_id"]),
+                           "distance": d})
+    paires.sort(key=lambda p: p["distance"])
+    return {
+        "gabarits": len(lignes),
+        "paires_comparables": len(paires),
+        "distance_min": min(distances) if distances else None,
+        "distance_max": max(distances) if distances else None,
+        "seuils_actuels": {"doublon": config.SEUIL_DOUBLON,
+                           "nouveau": config.SEUIL_NOUVEAU},
+        "paires": paires,
+    }
 
 
 @app.post(f"{B}/individus/{{individu_id}}/gabarit")
@@ -351,11 +478,6 @@ def lister_captures(individu_id: str):
                   (image_transitoire IS NOT NULL) AS image_presente
            FROM biometrie.capture WHERE individu_id = %s
            ORDER BY created_at DESC""", (individu_id,))
-
-
-@app.post(f"{B}/individus/{{individu_id}}/dedupliquer", status_code=501)
-def dedupliquer(individu_id: str):
-    raise HTTPException(501, _A_VENIR["deduplication"])
 
 
 if __name__ == "__main__":
