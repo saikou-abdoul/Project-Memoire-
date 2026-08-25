@@ -33,7 +33,7 @@ applicatif n'est pas une garantie.
 | 3 — extraction du gabarit | **fait** (SFace, 128 dimensions) |
 | 4 — déduplication 1:N | **fait** |
 | 5 — anti-usurpation | **fait** (passif + actif) |
-| 6 — raccordement à e-Signet | à venir |
+| 6 — raccordement à e-Signet | **fait** |
 
 ## Démarrer
 

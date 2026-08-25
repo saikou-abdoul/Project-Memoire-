@@ -22,6 +22,7 @@ import numpy as np
 import biometrie
 import config
 import db
+import esignet
 import gabarit
 import vivacite
 
@@ -567,3 +568,61 @@ def lister_captures(individu_id: str):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=config.PORT)
+
+
+# ═══════════════════════════════════════════════════════════════════
+# Façade e-Signet — étape 6
+#
+# Ces chemins reproduisent le contrat du simulateur de MOSIP. Les deux
+# paramètres du chemin — partenaire et client — ne sont pas décoratifs :
+# le pseudonyme dépend du premier, et c'est ce qui empêche deux
+# administrations de recouper leurs fichiers.
+# ═══════════════════════════════════════════════════════════════════
+
+M = "/v1/mock-identity-system"
+
+
+@app.get(f"{M}/keys.json")
+def esignet_keys():
+    return esignet.envelopper(esignet.certificats())
+
+
+@app.post(f"{M}/send-otp/{{relying_party}}/{{client_id}}")
+async def esignet_send_otp(relying_party: str, client_id: str, requete: Request):
+    corps = await requete.json()
+    demande = corps.get("request", corps)
+    resultat = esignet.envoyer_code(demande.get("transactionId"),
+                                    demande.get("individualId"),
+                                    demande.get("otpChannels") or [])
+    if resultat is None:
+        return JSONResponse(status_code=200,
+                            content=esignet.erreur("invalid_individual_id",
+                                                   "Identifiant inconnu du registre"))
+    return esignet.envelopper(resultat)
+
+
+@app.post(f"{M}/kyc-auth/{{relying_party}}/{{client_id}}")
+@app.post(f"{M}/v2/kyc-auth/{{relying_party}}/{{client_id}}")
+async def esignet_kyc_auth(relying_party: str, client_id: str, requete: Request):
+    corps = await requete.json()
+    demande = corps.get("request", corps)
+    resultat = esignet.authentifier(relying_party, client_id, demande)
+    if resultat is None:
+        return JSONResponse(status_code=200,
+                            content=esignet.erreur("auth_failed",
+                                                   "Authentification refusée"))
+    return esignet.envelopper(resultat)
+
+
+@app.post(f"{M}/kyc-exchange/{{relying_party}}/{{client_id}}")
+@app.post(f"{M}/v2/kyc-exchange/{{relying_party}}/{{client_id}}")
+@app.post(f"{M}/v3/kyc-exchange/{{relying_party}}/{{client_id}}")
+async def esignet_kyc_exchange(relying_party: str, client_id: str, requete: Request):
+    corps = await requete.json()
+    demande = corps.get("request", corps)
+    resultat = esignet.echanger(relying_party, client_id, demande)
+    if resultat is None:
+        return JSONResponse(status_code=200,
+                            content=esignet.erreur("mock-ida-006",
+                                                   "Jeton d\'échange invalide ou expiré"))
+    return esignet.envelopper(resultat)
