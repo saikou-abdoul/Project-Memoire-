@@ -473,16 +473,26 @@ porte un nom de domaine.
 
 ### 5.7.2 Les limites de cette validation
 
-Trois réserves doivent être formulées.
+Quatre réserves doivent être formulées.
 
-**Le registre d'identité demeure simulé**, par le composant fourni par MOSIP —
-un registre national n'étant pas accessible publiquement. La chaîne
-d'authentification, elle, est réelle.
+**Le registre n'est pas à l'échelle nationale.** Il a d'abord été celui que
+fournit MOSIP, puis il a été remplacé par un registre écrit pour ce travail,
+décrit au § 4.11 : l'enrôlement y repose sur une biométrie réellement capturée et
+comparée, et e-Signet l'interroge sans distinguer la substitution. Ce qui n'est
+pas démontré demeure toutefois considérable — ni la tenue à l'échelle d'une
+population, ni la précision d'un système certifié, ni les procédures d'état civil
+qui entourent un enrôlement réel.
 
 **La signature du jeton d'identité n'est pas vérifiée** dans le parcours de
 connexion : le document est décodé sans contrôle de sa signature contre les clés
 du service. Acceptable sur un réseau local, c'est le premier point à corriger
 avant toute mise en production.
+
+**La détection d'usurpation ne résiste pas à tout.** L'analyse d'une image
+isolée arrête un tirage papier, non un écran de qualité ; la vérification par
+mouvement imposé arrête une image figée, non une vidéo rejouée. Seule une capture
+en profondeur ou en infrarouge répondrait sérieusement, et le matériel disponible
+ne le permet pas.
 
 **Ces travaux ne constituent pas un audit de sécurité.** Ils portent sur le
 chemin nominal et sur un ensemble limité de falsifications ; ils ne comportent ni

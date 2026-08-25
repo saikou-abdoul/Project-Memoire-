@@ -441,9 +441,95 @@ soient régénérées ensemble.
 
 ---
 
-## 4.11 Volumétrie et bilan
+## 4.11 Le registre national
 
-**Tableau 4.4 — Volume de code produit**
+### 4.11.1 Pourquoi l'écrire
+
+Jusqu'ici, les identités vivaient dans le simulateur fourni par MOSIP. La chaîne
+d'authentification était réelle, son objet ne l'était pas.
+
+Déployer MOSIP au complet n'était pas envisageable : la documentation situe un
+déploiement pilote autour de 600 Go de mémoire et 2 To de stockage, contre 18 Go
+et 30 Go disponibles. L'écart est matériel, non une affaire d'effort.
+
+Restait une troisième voie, que la modularité de MOSIP rend possible : **écrire
+le registre**. e-Signet ne parle pas à un registre mais à un greffon, lequel se
+contente d'appeler une interface HTTP. Une seule variable d'environnement suffit
+à le rediriger.
+
+### 4.11.2 L'enrôlement biométrique
+
+Le registre est un service distinct, écrit en Python avec sa propre base — un
+registre national relève, dans un déploiement réel, d'une autre autorité que le
+guichet.
+
+**Tableau 4.4 — Les six étapes de l'enrôlement**
+
+| # | Étape | Refus possible |
+|---|---|---|
+| 1 | Ouverture du dossier | champs manquants |
+| 2 | Capture du visage | aucun visage, ou plusieurs |
+| 3 | Contrôle d'usurpation | échantillon jugé non vivant |
+| 4 | Évaluation de la qualité | score ou plancher non atteint |
+| 5 | Extraction du gabarit | — |
+| 6 | Déduplication 1:N | **doublon détecté** |
+
+Aucun identifiant n'est attribué avant l'étape 6 : l'identifiant ne se mérite
+qu'après la déduplication, ce qui distingue une demande d'une identité.
+
+Trois décisions méritent d'être défendues.
+
+**Le gabarit porte le nom de son modèle.** Un vecteur produit par un modèle n'est
+pas comparable à un vecteur produit par un autre ; sans cette mention, un
+changement de modèle corromprait silencieusement toutes les comparaisons. Une
+comparaison entre modèles distincts lève une erreur explicite plutôt que de
+renvoyer un score dénué de sens — c'est la même famille de défaut que la
+couverture de signature incomplète du § 5.5.1.
+
+**L'image est effacée dans la même opération que l'extraction**, et la date
+d'effacement conservée. Un gabarit ne permet pas de reconstituer un visage
+exploitable ; une photographie, si.
+
+**La déduplication a trois issues et non deux.** Au-delà du doublon et du
+nouveau, une zone intermédiaire conduit à un litige que tranche un agent, dont la
+décision est inscrite avec son nom. C'est ce que MOSIP nomme adjudication
+manuelle et laisse explicitement à l'implémenteur.
+
+### 4.11.3 La substitution au simulateur
+
+Le registre expose les sept points d'entrée qu'attend le greffon d'e-Signet,
+contrat établi par lecture du greffon et du code source publié par MOSIP.
+
+Le point délicat était le **pseudonyme sectoriel**, qu'il fallait reproduire à
+l'identique sous peine de rompre les correspondances déjà enregistrées. La
+formule, extraite du code source, est un hachage pur de l'identifiant et du
+partenaire, sans clé ni sel — ce qui explique la stabilité observée au § 5.3.1.
+
+La vérification est directe : pour l'identifiant éprouvé, la formule reproduite
+et e-Signet donnent le même pseudonyme, caractère pour caractère.
+
+Le parcours OpenID Connect complet a ensuite été exécuté contre ce registre,
+huit étapes sans navigateur, avec une image d'e-Signet non modifiée. L'identité
+renvoyée provient de la base du registre, et l'identifiant national n'y figure
+pas.
+
+![Figure 4.1 — Le registre national, substitué au simulateur de MOSIP](figures/figure-4-1-registre.png)
+
+### 4.11.4 Ce que la substitution démontre
+
+Le mémoire montrait déjà une substitution à un composant MOSIP — celle de
+l'émetteur, à la place d'Inji Certify. Celle-ci est la seconde, et sur un
+composant plus central encore.
+
+Deux substitutions ne sont plus un cas isolé : elles établissent que
+l'architecture modulaire de MOSIP autorise réellement le remplacement de ses
+composants un à un, et qu'un État peut n'en adopter que ce dont il a besoin.
+
+---
+
+## 4.12 Volumétrie et bilan
+
+**Tableau 4.5 — Volume de code produit**
 
 | Composant | Lignes |
 |---|---|
@@ -454,10 +540,11 @@ soient régénérées ensemble.
 | Service de notification | 91 |
 | Passerelle | 65 |
 | Bancs de test | 305 |
-| **Total** | **≈ 9 100** |
+| Registre national (Python) | 1 547 |
+| **Total** | **≈ 10 650** |
 
-Ce volume, hors bibliothèques, correspond à une plateforme réunissant cinq
-services administratifs, quatre parcours d'authentification, une identité
+Ce volume, hors bibliothèques, correspond à une plateforme réunissant un
+registre national à enrôlement biométrique, cinq services administratifs, quatre parcours d'authentification, une identité
 souveraine cryptographique, un consentement à trois niveaux de granularité, un
 assistant documentaire et l'intégration de trois composants MOSIP officiels.
 
