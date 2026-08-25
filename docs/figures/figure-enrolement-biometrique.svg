@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="Helvetica, Arial, sans-serif">
+<title>Le flux d enrolement biometrique</title>
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#2C2C2A"/></marker>
+<marker id="r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#A32D2D"/></marker></defs>
+<rect width="980" height="700" fill="#FFFFFF"/>
+<rect x="120" y="46" width="360" height="54" rx="5" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="1.5"/>
+<text x="300.0" y="68.0" font-size="13" font-weight="500" text-anchor="middle" fill="#2C2C2A">1.  Saisie de l&#x27;état civil</text>
+<text x="300.0" y="85.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#2C2C2A">aucun identifiant attribué</text>
+<rect x="120" y="114" width="360" height="54" rx="5" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5"/>
+<text x="300.0" y="136.0" font-size="13" font-weight="500" text-anchor="middle" fill="#26215C">2.  Capture du visage</text>
+<text x="300.0" y="153.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#26215C">webcam</text>
+<line x1="484" y1="141" x2="634" y2="141" stroke="#A32D2D" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="640" y="116" width="300" height="50" rx="5" fill="#FCEBEB" stroke="#A32D2D" stroke-width="1.5"/>
+<text x="790.0" y="127.75" font-size="12.5" font-weight="500" text-anchor="middle" fill="#501313">Refus</text>
+<text x="790.0" y="144.25" font-size="11.0" font-weight="400" text-anchor="middle" fill="#501313">aucun visage</text>
+<text x="790.0" y="160.75" font-size="11.0" font-weight="400" text-anchor="middle" fill="#501313">ou plusieurs</text>
+<rect x="120" y="182" width="360" height="54" rx="5" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5"/>
+<text x="300.0" y="204.0" font-size="13" font-weight="500" text-anchor="middle" fill="#26215C">3.  Contrôle d&#x27;anti-usurpation</text>
+<text x="300.0" y="221.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#26215C">photographie ? écran ?</text>
+<line x1="484" y1="209" x2="634" y2="209" stroke="#A32D2D" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="640" y="184" width="300" height="50" rx="5" fill="#FCEBEB" stroke="#A32D2D" stroke-width="1.5"/>
+<text x="790.0" y="195.75" font-size="12.5" font-weight="500" text-anchor="middle" fill="#501313">Refus</text>
+<text x="790.0" y="212.25" font-size="11.0" font-weight="400" text-anchor="middle" fill="#501313">échantillon</text>
+<text x="790.0" y="228.75" font-size="11.0" font-weight="400" text-anchor="middle" fill="#501313">jugé non vivant</text>
+<rect x="120" y="250" width="360" height="54" rx="5" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5"/>
+<text x="300.0" y="272.0" font-size="13" font-weight="500" text-anchor="middle" fill="#26215C">4.  Évaluation de la qualité</text>
+<text x="300.0" y="289.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#26215C">seuil MOSIP : 9 / 100</text>
+<line x1="484" y1="277" x2="634" y2="277" stroke="#A32D2D" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="640" y="252" width="300" height="50" rx="5" fill="#FCEBEB" stroke="#A32D2D" stroke-width="1.5"/>
+<text x="790.0" y="272.0" font-size="12.5" font-weight="500" text-anchor="middle" fill="#501313">Refus</text>
+<text x="790.0" y="288.5" font-size="11.0" font-weight="400" text-anchor="middle" fill="#501313">score insuffisant</text>
+<rect x="120" y="318" width="360" height="54" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="300.0" y="340.0" font-size="13" font-weight="500" text-anchor="middle" fill="#04342C">5.  Extraction du gabarit</text>
+<text x="300.0" y="357.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#04342C">l&#x27;image est ensuite effacée</text>
+<line x1="300.0" y1="100" x2="300.0" y2="112" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="300.0" y1="168" x2="300.0" y2="180" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="300.0" y1="236" x2="300.0" y2="248" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="300.0" y1="304" x2="300.0" y2="316" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="300.0" y1="372" x2="300.0" y2="392" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="120" y="394" width="360" height="58" rx="5" fill="#FAEEDA" stroke="#854F0B" stroke-width="1.5"/>
+<text x="300.0" y="418.0" font-size="13" font-weight="500" text-anchor="middle" fill="#412402">6.  Déduplication 1:N</text>
+<text x="300.0" y="435.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#412402">comparaison à tous les gabarits du même modèle</text>
+<rect x="40" y="508" width="280" height="62" rx="5" fill="#FCEBEB" stroke="#A32D2D" stroke-width="1.5"/>
+<text x="180.0" y="525.5" font-size="13" font-weight="500" text-anchor="middle" fill="#501313">DOUBLON</text>
+<text x="180.0" y="542.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#501313">distance ≤ 0,30</text>
+<text x="180.0" y="559.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#501313">enrôlement refusé</text>
+<line x1="300.0" y1="452" x2="180" y2="504" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="350" y="508" width="280" height="62" rx="5" fill="#FAEEDA" stroke="#854F0B" stroke-width="1.5"/>
+<text x="490.0" y="525.5" font-size="13" font-weight="500" text-anchor="middle" fill="#412402">LITIGE</text>
+<text x="490.0" y="542.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#412402">zone intermédiaire</text>
+<text x="490.0" y="559.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#412402">un agent tranche</text>
+<line x1="300.0" y1="452" x2="490" y2="504" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="660" y="508" width="280" height="62" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="800.0" y="525.5" font-size="13" font-weight="500" text-anchor="middle" fill="#04342C">NOUVEAU</text>
+<text x="800.0" y="542.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#04342C">distance ≥ 0,45</text>
+<text x="800.0" y="559.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#04342C">enrôlement accepté</text>
+<line x1="300.0" y1="452" x2="800" y2="504" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="800" y1="570" x2="800" y2="596" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="560" y="598" width="380" height="52" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="750.0" y="619.0" font-size="13" font-weight="500" text-anchor="middle" fill="#04342C">7.  Attribution de l&#x27;identifiant national</text>
+<text x="750.0" y="636.0" font-size="11.5" font-weight="400" text-anchor="middle" fill="#04342C">14 chiffres, tirés au hasard</text>
+<text x="30" y="676" font-size="13" font-weight="500" text-anchor="start" fill="#2C2C2A">Figure — Le flux d&#x27;enrôlement, avec ses trois issues de déduplication</text>
+</svg>

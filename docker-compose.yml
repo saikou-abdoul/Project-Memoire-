@@ -122,5 +122,42 @@ services:
       - demandes-service
       - notification-service
 
+  # ─── REGISTRE NATIONAL ───────────────────────────────────────
+  # Base distincte, et c'est délibéré : un registre national relève
+  # d'une autre autorité que le guichet qui l'interroge.
+  registre-postgres:
+    image: postgres:15-alpine
+    container_name: registre_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: registre
+      POSTGRES_PASSWORD: registre_password
+      POSTGRES_DB: registre_national
+    ports:
+      - "5436:5432"
+    volumes:
+      - registre_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registre -d registre_national"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  registre-national:
+    build:
+      context: ./services/registre-national
+      dockerfile: Dockerfile
+    container_name: guichet_registre
+    restart: unless-stopped
+    environment:
+      PORT: 3005
+      DATABASE_URL: postgresql://registre:registre_password@registre-postgres:5432/registre_national
+    ports:
+      - "3005:3005"
+    depends_on:
+      registre-postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
+  registre_data:
