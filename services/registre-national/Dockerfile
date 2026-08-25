@@ -1,5 +1,6 @@
-# Étape 2 : détection et qualité. OpenCV seul suffit — TensorFlow et
-# DeepFace n'arriveront qu'à l'étape 3, pour l'extraction du gabarit.
+# Étapes 2 et 3 : détection, qualité, extraction du gabarit.
+# Sans TensorFlow : OpenCV embarque SFace, l'un des modèles que DeepFace
+# encapsule. Deux modèles ONNX suffisent — 37 Mo au lieu d'un gigaoctet.
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -26,7 +27,20 @@ RUN mkdir -p /app/modeles && \
         echo "YuNet installé : $(stat -c%s /app/modeles/face_detection_yunet.onnx) octets" ; \
     fi
 
-ENV YUNET_MODELE=/app/modeles/face_detection_yunet.onnx
+# SFace : extraction du gabarit (~37 Mo), même dépôt, même stockage LFS.
+RUN curl -fsSL -o /app/modeles/face_recognition_sface.onnx \
+      https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx \
+      || echo "SFace : téléchargement impossible" ; \
+    if [ ! -s /app/modeles/face_recognition_sface.onnx ] || \
+       [ "$(stat -c%s /app/modeles/face_recognition_sface.onnx)" -lt 10000000 ]; then \
+        echo "SFace écarté (fichier invalide)" ; \
+        rm -f /app/modeles/face_recognition_sface.onnx ; \
+    else \
+        echo "SFace installé : $(stat -c%s /app/modeles/face_recognition_sface.onnx) octets" ; \
+    fi
+
+ENV YUNET_MODELE=/app/modeles/face_detection_yunet.onnx \
+    SFACE_MODELE=/app/modeles/face_recognition_sface.onnx
 
 COPY migrations ./migrations
 COPY src ./src

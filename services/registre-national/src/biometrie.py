@@ -77,7 +77,14 @@ def _detecteur_disponible() -> str:
     return "yunet" if MODELE_YUNET.exists() else "haar"
 
 
-def _detecter_yunet(image: np.ndarray) -> list[tuple[int, int, int, int]]:
+def _detecter_yunet(image: np.ndarray) -> np.ndarray:
+    """Renvoie les lignes brutes de YuNet.
+
+    Chaque ligne porte la boîte englobante *et* cinq points de repère —
+    yeux, nez, coins de la bouche. Ces repères servent à l'alignement du
+    visage avant l'extraction du gabarit : un visage penché produit un
+    gabarit différent du même visage droit.
+    """
     global _yunet
     h, w = image.shape[:2]
     if _yunet is None:
@@ -85,30 +92,35 @@ def _detecter_yunet(image: np.ndarray) -> list[tuple[int, int, int, int]]:
             str(MODELE_YUNET), "", (w, h), score_threshold=0.7)
     _yunet.setInputSize((w, h))
     _, visages = _yunet.detect(image)
-    if visages is None:
-        return []
-    return [tuple(int(v) for v in f[:4]) for f in visages]
+    return visages if visages is not None else np.empty((0, 15), np.float32)
 
 
-def _detecter_haar(image: np.ndarray) -> list[tuple[int, int, int, int]]:
+def _detecter_haar(image: np.ndarray) -> np.ndarray:
+    """Repli sans points de repère : seule la boîte est connue."""
     cascade = cv2.CascadeClassifier(
         cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    gris = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    gris = cv2.equalizeHist(gris)
-    visages = cascade.detectMultiScale(gris, scaleFactor=1.1, minNeighbors=6,
+    gris = cv2.equalizeHist(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
+    trouves = cascade.detectMultiScale(gris, scaleFactor=1.1, minNeighbors=6,
                                        minSize=(80, 80))
-    return [tuple(int(v) for v in f) for f in visages]
+    lignes = np.zeros((len(trouves), 15), np.float32)
+    for i, (x, y, lv, hv) in enumerate(trouves):
+        lignes[i, :4] = (x, y, lv, hv)
+    return lignes
 
 
-def detecter(image: np.ndarray) -> tuple[list, str]:
+def boite(ligne) -> tuple[int, int, int, int]:
+    return tuple(int(v) for v in ligne[:4])
+
+
+def detecter(image: np.ndarray) -> tuple[np.ndarray, str]:
     detecteur = _detecteur_disponible()
     try:
-        visages = _detecter_yunet(image) if detecteur == "yunet" else _detecter_haar(image)
+        lignes = _detecter_yunet(image) if detecteur == "yunet" else _detecter_haar(image)
     except Exception:                                    # noqa: BLE001
         # Un détecteur qui échoue ne doit pas faire passer une capture :
         # on retombe sur Haar, et on le dit.
-        visages, detecteur = _detecter_haar(image), "haar"
-    return visages, detecteur
+        lignes, detecteur = _detecter_haar(image), "haar"
+    return lignes, detecteur
 
 
 # ─── Mesures de qualité ────────────────────────────────────────────
@@ -138,28 +150,28 @@ def _contraste(visage_gris: np.ndarray) -> float:
     return float(np.clip(float(visage_gris.std()) / 64.0 * 100.0, 0, 100))
 
 
-def _taille(boite, forme) -> float:
+def _taille(cadre, forme) -> float:
     """Part de l'image occupée par le visage — critère ICAO.
 
     Un visage occupant moins de 8 % de l'image est trop petit pour un
     gabarit fiable ; au-delà de 40 %, le gain est nul.
     """
-    _, _, lv, hv = boite
+    _, _, lv, hv = cadre
     part = (lv * hv) / float(forme[0] * forme[1])
     return float(np.clip((part - 0.08) / (0.40 - 0.08) * 100.0, 0, 100))
 
 
-def _centrage(boite, forme) -> float:
+def _centrage(cadre, forme) -> float:
     """Écart du centre du visage au centre de l'image."""
-    x, y, lv, hv = boite
+    x, y, lv, hv = cadre
     cx, cy = x + lv / 2.0, y + hv / 2.0
     ecart = np.hypot(cx - forme[1] / 2.0, cy - forme[0] / 2.0)
     diagonale = np.hypot(forme[1], forme[0]) / 2.0
     return float(np.clip(100.0 - ecart / diagonale * 200.0, 0, 100))
 
 
-def evaluer(image: np.ndarray, boite) -> tuple[float, dict]:
-    x, y, lv, hv = boite
+def evaluer(image: np.ndarray, cadre) -> tuple[float, dict]:
+    x, y, lv, hv = cadre
     x, y = max(0, x), max(0, y)
     visage = image[y:y + hv, x:x + lv]
     if visage.size == 0:
@@ -170,8 +182,8 @@ def evaluer(image: np.ndarray, boite) -> tuple[float, dict]:
         "nettete":    round(_nettete(gris), 2),
         "luminosite": round(_luminosite(gris), 2),
         "contraste":  round(_contraste(gris), 2),
-        "taille":     round(_taille(boite, image.shape), 2),
-        "centrage":   round(_centrage(boite, image.shape), 2),
+        "taille":     round(_taille(cadre, image.shape), 2),
+        "centrage":   round(_centrage(cadre, image.shape), 2),
     }
     score = sum(mesures[k] * POIDS[k] for k in POIDS)
     return round(score, 2), mesures
@@ -198,21 +210,21 @@ def analyser(octets: bytes, seuil_qualite: float) -> ResultatCapture:
                                f"Image trop petite ({w}×{h}) — 200 pixels minimum",
                                **commun)
 
-    visages, detecteur = detecter(image)
+    lignes, detecteur = detecter(image)
     commun["detecteur"] = detecteur
-    commun["visages"] = len(visages)
+    commun["visages"] = len(lignes)
 
-    if not visages:
+    if len(lignes) == 0:
         return ResultatCapture("REJETEE_DETECTION", "Aucun visage détecté", **commun)
-    if len(visages) > 1:
+    if len(lignes) > 1:
         # Deux visages rendent l'enrôlement ambigu : lequel enrôle-t-on ?
         return ResultatCapture("REJETEE_DETECTION",
-                               f"{len(visages)} visages détectés — un seul est attendu",
+                               f"{len(lignes)} visages détectés — un seul est attendu",
                                **commun)
 
-    boite = visages[0]
-    score, mesures = evaluer(image, boite)
-    commun.update({"score": score, "mesures": mesures, "boite": boite})
+    cadre = boite(lignes[0])
+    score, mesures = evaluer(image, cadre)
+    commun.update({"score": score, "mesures": mesures, "boite": cadre})
 
     # Un critère effondré suffit à rejeter, quel que soit le score global.
     sous_plancher = [(c, mesures[c], p) for c, p in PLANCHERS.items()

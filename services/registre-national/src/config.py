@@ -27,7 +27,9 @@ DATABASE_URL = os.getenv(
 # ─── Biométrie ─────────────────────────────────────────────────────
 # Le modèle est inscrit dans chaque gabarit : le changer ici n'invalide
 # pas les anciens, il rend simplement les nouveaux incomparables avec eux.
-MODELE = os.getenv("BIO_MODELE", "Facenet512")
+# SFace est fourni par OpenCV — voir gabarit.py pour l'écart assumé
+# avec DeepFace, que l'étude avait retenu.
+MODELE = os.getenv("BIO_MODELE", "SFace")
 MODALITE = os.getenv("BIO_MODALITE", "VISAGE")
 
 # Seuil de qualité à l'enrôlement. MOSIP retient 9 sur 100 pour le visage —
@@ -35,12 +37,21 @@ MODALITE = os.getenv("BIO_MODALITE", "VISAGE")
 SEUIL_QUALITE = _flottant("BIO_SEUIL_QUALITE", 9.0)
 
 # Zone de décision de la déduplication, exprimée en distance cosinus :
-#   distance <= seuil_haut  -> doublon
-#   distance >= seuil_bas   -> nouveau
-#   entre les deux          -> litige, tranché par un agent
-# Les valeurs ci-dessous sont des points de départ. L'étape 4 les mesure.
-SEUIL_DOUBLON = _flottant("BIO_SEUIL_DOUBLON", 0.30)
-SEUIL_NOUVEAU = _flottant("BIO_SEUIL_NOUVEAU", 0.45)
+#   distance <= SEUIL_DOUBLON  -> doublon
+#   distance >= SEUIL_NOUVEAU  -> nouveau
+#   entre les deux             -> litige, tranché par un agent
+#
+# Les premières valeurs (0,30 et 0,45) avaient été écrites avant de savoir
+# quel modèle serait employé : elles ne reposaient sur rien. OpenCV
+# recommande pour SFace une similarité cosinus de 0,363, soit une distance
+# de 0,637 ; la bande de litige est placée de part et d'autre.
+#
+# Premières mesures sur ce déploiement : 0,021 entre deux captures d'une
+# même personne, 0,97 et 0,99 entre personnes différentes. L'écart est
+# large, mais trois gabarits ne font pas un étalonnage — c'est l'objet de
+# l'étape 4.
+SEUIL_DOUBLON = _flottant("BIO_SEUIL_DOUBLON", 0.55)
+SEUIL_NOUVEAU = _flottant("BIO_SEUIL_NOUVEAU", 0.72)
 
 # L'anti-usurpation n'est pas désactivable en dehors des tests : sans elle,
 # une photographie présentée à la caméra suffirait à s'enrôler.

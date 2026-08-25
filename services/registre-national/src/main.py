@@ -17,9 +17,13 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+import cv2
+import numpy as np
+
 import biometrie
 import config
 import db
+import gabarit
 
 
 @asynccontextmanager
@@ -90,11 +94,11 @@ def sante():
         "version": app.version,
         "base": base,
         "biometrie": {
-            "modele": config.MODELE,
             "modalite": config.MODALITE,
             "anti_usurpation": config.ANTI_USURPATION,
             "detection": True,            # étape 2
-            "gabarit": False,             # étape 3
+            "gabarit": gabarit.disponible(),
+            "modele_gabarit": gabarit.NOM_MODELE,
         },
     }
 
@@ -211,9 +215,77 @@ def trancher(dedup_id: str, verdict: TrancherLitige):
 # pas branchée.
 
 _A_VENIR = {
-    "gabarit": "Étape 3 — extraction et stockage du gabarit",
     "deduplication": "Étape 4 — comparaison 1:N et seuils",
 }
+
+
+@app.post(f"{B}/individus/{{individu_id}}/gabarit")
+def extraire_gabarit(individu_id: str, requete: Request, agent: str | None = None):
+    """Extrait le gabarit de la dernière capture acceptée, puis efface l'image.
+
+    L'effacement fait partie de l'opération, il n'est pas différé : un
+    gabarit ne permet pas de reconstituer un visage exploitable, une
+    photographie si. C'est l'application du principe de minimisation.
+    """
+    if not gabarit.disponible():
+        raise HTTPException(503, "Modèle d'extraction absent du conteneur")
+
+    capture = db.une_ligne(
+        """SELECT id, image_transitoire, detecteur FROM biometrie.capture
+           WHERE individu_id = %s AND verdict = 'ACCEPTEE'
+             AND image_transitoire IS NOT NULL
+           ORDER BY created_at DESC LIMIT 1""", (individu_id,))
+    if not capture:
+        raise HTTPException(409, "Aucune capture acceptée en attente d'extraction")
+
+    octets = bytes(capture["image_transitoire"])
+    image = cv2.imdecode(np.frombuffer(octets, np.uint8), cv2.IMREAD_COLOR)
+    lignes, detecteur = biometrie.detecter(image)
+    if len(lignes) != 1:
+        raise HTTPException(422, f"{len(lignes)} visages à l'extraction — un seul est attendu")
+
+    try:
+        vecteur = gabarit.extraire(image, lignes[0], detecteur)
+    except Exception as err:                              # noqa: BLE001
+        raise HTTPException(422, f"Extraction impossible : {err}") from err
+
+    ligne = db.une_ligne(
+        """INSERT INTO biometrie.gabarit
+             (individu_id, capture_id, modalite, modele, dimension, vecteur, score_qualite)
+           VALUES (%s, %s, %s, %s, %s, %s,
+                   (SELECT score_qualite FROM biometrie.capture WHERE id = %s))
+           RETURNING id, created_at""",
+        (individu_id, capture["id"], config.MODALITE, gabarit.NOM_MODELE,
+         gabarit.DIMENSION, gabarit.vers_octets(vecteur), capture["id"]))
+
+    # L'image disparaît ici. La colonne garde la trace de la date d'effacement :
+    # pouvoir prouver qu'une donnée a été effacée fait partie de la traçabilité.
+    db.interroger(
+        """UPDATE biometrie.capture
+           SET image_transitoire = NULL, image_effacee_le = NOW() WHERE id = %s""",
+        (capture["id"],))
+
+    db.journaliser("EXTRACTION", individu_id,
+                   {"modele": gabarit.NOM_MODELE, "dimension": gabarit.DIMENSION,
+                    "detecteur": detecteur, "image_effacee": True},
+                   acteur=agent, ip=requete.client.host if requete.client else None)
+
+    return {
+        "gabarit_id": str(ligne["id"]),
+        "modele": gabarit.NOM_MODELE,
+        "dimension": gabarit.DIMENSION,
+        "detecteur": detecteur,
+        "image_effacee": True,
+    }
+
+
+@app.get(f"{B}/individus/{{individu_id}}/gabarits")
+def lister_gabarits(individu_id: str):
+    """Les gabarits d'un individu — sans les vecteurs, qui ne se publient pas."""
+    return db.interroger(
+        """SELECT id, modalite, modele, dimension, score_qualite, actif, created_at
+           FROM biometrie.gabarit WHERE individu_id = %s ORDER BY created_at DESC""",
+        (individu_id,))
 
 
 @app.post(f"{B}/individus/{{individu_id}}/capture")
@@ -279,11 +351,6 @@ def lister_captures(individu_id: str):
                   (image_transitoire IS NOT NULL) AS image_presente
            FROM biometrie.capture WHERE individu_id = %s
            ORDER BY created_at DESC""", (individu_id,))
-
-
-@app.post(f"{B}/individus/{{individu_id}}/gabarit", status_code=501)
-def extraire(individu_id: str):
-    raise HTTPException(501, _A_VENIR["gabarit"])
 
 
 @app.post(f"{B}/individus/{{individu_id}}/dedupliquer", status_code=501)
