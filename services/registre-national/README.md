@@ -29,7 +29,7 @@ applicatif n'est pas une garantie.
 | Étape | État |
 |---|---|
 | 1 — squelette et base | **fait** |
-| 2 — capture et qualité | à venir (`501`) |
+| 2 — capture et qualité | **fait** |
 | 3 — extraction du gabarit | à venir (`501`) |
 | 4 — déduplication 1:N | à venir (`501`) |
 | 5 — anti-usurpation | à venir |

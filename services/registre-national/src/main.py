@@ -1,21 +1,23 @@
 """Registre national — service d'enrôlement.
 
-Étape 1 de l'étude : le squelette et la base, sans biométrie. Les points
-d'entrée qui dépendront de la capture (étapes 2 à 5) sont déclarés et
-répondent 501, plutôt que d'être absents : le contrat est ainsi lisible dès
-maintenant, et la documentation OpenAPI le publie.
+Étapes 1 et 2 de l'étude : le squelette, la base, puis la capture du
+visage et le contrôle de qualité. Les points d'entrée des étapes suivantes
+sont déclarés et répondent 501 plutôt que d'être absents : le contrat est
+ainsi lisible dès maintenant, et la documentation OpenAPI le publie.
 
 Ce service est distinct de la plateforme du guichet, et c'est délibéré :
 dans un déploiement réel, un registre national relève d'une autre autorité.
 """
+import json
 import random
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import date
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+import biometrie
 import config
 import db
 
@@ -91,7 +93,8 @@ def sante():
             "modele": config.MODELE,
             "modalite": config.MODALITE,
             "anti_usurpation": config.ANTI_USURPATION,
-            "disponible": False,          # passera à True à l'étape 3
+            "detection": True,            # étape 2
+            "gabarit": False,             # étape 3
         },
     }
 
@@ -208,15 +211,74 @@ def trancher(dedup_id: str, verdict: TrancherLitige):
 # pas branchée.
 
 _A_VENIR = {
-    "capture": "Étape 2 — capture et contrôle de qualité",
     "gabarit": "Étape 3 — extraction et stockage du gabarit",
     "deduplication": "Étape 4 — comparaison 1:N et seuils",
 }
 
 
-@app.post(f"{B}/individus/{{individu_id}}/capture", status_code=501)
-def capturer(individu_id: str):
-    raise HTTPException(501, _A_VENIR["capture"])
+@app.post(f"{B}/individus/{{individu_id}}/capture")
+async def capturer(individu_id: str, requete: Request,
+                   fichier: UploadFile = File(...), agent: str | None = None):
+    """Capture un visage, mesure sa qualité, et rend un verdict motivé.
+
+    La capture est enregistrée **même lorsqu'elle échoue** : c'est ce qui
+    permet d'expliquer un refus à un citoyen, et de constater après coup
+    qu'un poste d'enrôlement produit des images inexploitables.
+    """
+    individu = db.une_ligne(
+        "SELECT id, statut FROM etat_civil.individu WHERE id = %s", (individu_id,))
+    if not individu:
+        raise HTTPException(404, "Dossier introuvable")
+    if individu["statut"] not in ("EN_COURS", "LITIGE"):
+        raise HTTPException(409, f"Dossier au statut « {individu['statut']} » — "
+                                 "aucune capture n'est attendue")
+
+    octets = await fichier.read()
+    if not octets:
+        raise HTTPException(400, "Fichier vide")
+
+    resultat = biometrie.analyser(octets, config.SEUIL_QUALITE)
+    accepte = resultat.verdict == "ACCEPTEE"
+
+    ligne = db.une_ligne(
+        """INSERT INTO biometrie.capture
+             (individu_id, modalite, score_qualite, verdict, motif, agent,
+              largeur, hauteur, visages_detectes, detecteur, mesures,
+              image_transitoire)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+           RETURNING id, created_at""",
+        (individu_id, config.MODALITE, resultat.score, resultat.verdict,
+         resultat.motif, agent, resultat.largeur, resultat.hauteur,
+         resultat.visages, resultat.detecteur, json.dumps(resultat.mesures),
+         # L'image n'est conservée que si elle sert : elle alimentera
+         # l'extraction du gabarit, puis sera effacée.
+         octets if accepte else None),
+    )
+
+    db.journaliser("CAPTURE", individu_id,
+                   {"verdict": resultat.verdict, "score": resultat.score,
+                    "detecteur": resultat.detecteur, "visages": resultat.visages},
+                   acteur=agent,
+                   ip=requete.client.host if requete.client else None)
+
+    reponse = {"capture_id": str(ligne["id"]), **resultat.as_dict(),
+               "seuil_qualite": config.SEUIL_QUALITE}
+    if accepte:
+        return reponse
+    # 422 plutôt que 400 : la requête est bien formée, c'est l'échantillon
+    # qui ne convient pas.
+    return JSONResponse(status_code=422, content=reponse)
+
+
+@app.get(f"{B}/individus/{{individu_id}}/captures")
+def lister_captures(individu_id: str):
+    """L'historique des captures, sans les images."""
+    return db.interroger(
+        """SELECT id, verdict, motif, score_qualite, mesures, visages_detectes,
+                  detecteur, largeur, hauteur, agent, created_at,
+                  (image_transitoire IS NOT NULL) AS image_presente
+           FROM biometrie.capture WHERE individu_id = %s
+           ORDER BY created_at DESC""", (individu_id,))
 
 
 @app.post(f"{B}/individus/{{individu_id}}/gabarit", status_code=501)
