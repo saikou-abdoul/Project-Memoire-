@@ -43,6 +43,7 @@ ENV YUNET_MODELE=/app/modeles/face_detection_yunet.onnx \
     SFACE_MODELE=/app/modeles/face_recognition_sface.onnx
 
 COPY migrations ./migrations
+COPY static ./static
 COPY src ./src
 
 ENV PYTHONPATH=/app/src \

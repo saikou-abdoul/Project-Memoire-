@@ -53,7 +53,7 @@ export default function PreInscriptionsPage() {
         <div className="card">
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Nom & Prénom</th><th>Date naissance</th><th>Téléphone</th><th>Statut</th><th>Soumis le</th><th>UIN assigné</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Nom & Prénom</th><th>Date naissance</th><th>Téléphone</th><th>Statut</th><th>Soumis le</th><th>Identifiant</th><th>Actions</th></tr></thead>
               <tbody>
                 {liste.length === 0 ? (
                   <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--muted)', padding: '2.5rem' }}>
@@ -135,13 +135,13 @@ function ValiderContenu({ data, onClose, onValidated, showToast }) {
       <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
         <div className="notice-icon"><Icon name="key" size={20} /></div>
         <div>
-          <div className="notice-title">Assignation d'un UIN</div>
-          <div className="notice-body">Un UIN unique sera généré et le citoyen créé. Communiquez-lui son UIN par SMS pour qu'il puisse se connecter.</div>
+          <div className="notice-title">Convocation au centre d'enrôlement</div>
+          <div className="notice-body">Valider reconnaît le dossier recevable. L'identité sera établie au centre d'enrôlement, après capture biométrique et déduplication — c'est le registre national qui délivre l'identifiant, pas cette plateforme.</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
         <button className="btn btn-outline" onClick={onClose} disabled={busy}>Annuler</button>
-        <button className="btn btn-success" onClick={valider} disabled={busy}>{busy ? 'Validation…' : <><Icon name="check" size={15} /> Valider et assigner l'UIN</>}</button>
+        <button className="btn btn-success" onClick={valider} disabled={busy}>{busy ? 'Validation…' : <><Icon name="check" size={15} /> Valider et convoquer</>}</button>
       </div>
     </>
   );
@@ -170,27 +170,21 @@ function RejeterContenu({ id, onClose, onRejected, showToast }) {
   );
 }
 
-function UinAssigneContenu({ data, onClose, showToast }) {
-  const copier = () => {
-    navigator.clipboard.writeText(data.uin).then(() => {
-      showToast('success', 'UIN copié dans le presse-papier');
-      onClose();
-    });
-  };
+function UinAssigneContenu({ data, onClose }) {
   return (
     <div style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--success)' }}><Icon name="party" size={40} /></div>
-      <div className="card-title">UIN assigné avec succès !</div>
+      <div className="card-title">Dossier recevable</div>
       <p style={{ color: 'var(--muted)', fontSize: '0.88rem', marginBottom: '1rem' }}>
-        Communiquez cet UIN au citoyen par SMS. Il pourra l'utiliser pour se connecter.
+        Convoquez le citoyen au centre d'enrôlement. Son identifiant national lui sera
+        délivré après capture biométrique et déduplication.
       </p>
       <div style={{ background: 'linear-gradient(135deg,#0B3D2C,#087F58)', borderRadius: 12, padding: '1.2rem', marginBottom: '1rem' }}>
-        <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.4rem' }}>Numéro d'Identité Unique (UIN)</div>
-        <div style={{ color: '#3DDC97', fontFamily: 'monospace', fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.2rem' }}>{formatUin(data.uin)}</div>
+        <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.4rem' }}>Prochaine étape</div>
+        <div style={{ color: '#3DDC97', fontSize: '1.05rem', fontWeight: 700 }}>Enrôlement biométrique</div>
         <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginTop: '0.4rem' }}>{data.nom}</div>
       </div>
-      <button className="btn btn-primary" style={{ width: '100%' }} onClick={copier}><Icon name="copy" size={15} /> Copier l'UIN</button>
-      <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.5rem' }} onClick={onClose}>Fermer</button>
+      <button className="btn btn-outline" style={{ width: '100%' }} onClick={onClose}>Fermer</button>
     </div>
   );
 }

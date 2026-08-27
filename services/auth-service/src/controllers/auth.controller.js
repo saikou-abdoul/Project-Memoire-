@@ -410,51 +410,34 @@ exports.traiterPreInscription = async (req, res) => {
     }
 
     if (action === 'VALIDER') {
-      // Générer un UIN unique (14 chiffres)
-      let uin;
-      let unique = false;
-      while (!unique) {
-        uin = Array.from({ length: 14 }, () => Math.floor(Math.random() * 10)).join('');
-        const { rows: check } = await db.query(
-          'SELECT id FROM citoyens WHERE uin = $1 UNION SELECT id FROM pre_inscriptions WHERE uin_assigne = $1',
-          [uin]
-        );
-        unique = check.length === 0;
-      }
+      // La plateforme ne délivre plus d'identifiant national.
+      //
+      // Elle en fabriquait un ici, tiré au hasard, et créait le citoyen dans
+      // la foulée. Depuis que le registre national existe, deux autorités
+      // délivraient donc des identifiants sans se concerter : un citoyen
+      // validé de ce côté obtenait un numéro que le registre ignorait, et
+      // se voyait refuser l'authentification avec « invalid_individual_id ».
+      //
+      // Valider une pré-inscription, c'est désormais **convoquer** : le
+      // dossier est reconnu recevable, et l'identité sera établie au centre
+      // d'enrôlement, après capture biométrique et déduplication. Le compte
+      // sur la plateforme se créera de lui-même à la première connexion.
+      const p = existing[0];
 
       await db.query(
         `UPDATE pre_inscriptions
-         SET statut = 'VALIDE', uin_assigne = $1, agent_id = $2, traite_le = NOW()
-         WHERE id = $3`,
-        [uin, agent_id, id]
+         SET statut = 'VALIDE', agent_id = $1, traite_le = NOW()
+         WHERE id = $2`,
+        [agent_id, id]
       );
-
-      // Créer automatiquement le citoyen dans la table citoyens
-      const p   = existing[0];
-      const did = `did:mosip:GN${crypto.createHash('md5').update(uin).digest('hex').slice(0, 12).toUpperCase()}`;
-
-      await db.query(
-        `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
-         VALUES ($1, $2, $3, $4, $5, true, 'Guinéenne', $6, true)
-         ON CONFLICT (uin) DO UPDATE
-           SET did          = COALESCE(citoyens.did, $6),
-               nationalite  = 'Guinéenne',
-               wallet_actif = true`,
-        [uin, p.nom, p.prenom, p.telephone, p.email, did]
-      );
-
-      // Initialiser le wallet SSI complet (VC + tous les consentements)
-      const { rows: citoyenRows } = await db.query(
-        'SELECT id FROM citoyens WHERE uin = $1', [uin]
-      );
-      if (citoyenRows.length) {
-        await _initWallet(citoyenRows[0].id, { uin, nom: p.nom, prenom: p.prenom, telephone: p.telephone, email: p.email });
-      }
 
       return res.json({
         success: true,
-        message: `Dossier validé. UIN assigné : ${uin}`,
-        uin,
+        message: 'Dossier recevable. Le citoyen est convoqué au centre '
+               + "d'enrôlement pour la capture biométrique — l'identifiant "
+               + 'national y sera délivré après déduplication.',
+        uin: null,
+        etape_suivante: 'ENROLEMENT_BIOMETRIQUE',
         citoyen: { nom: p.nom, prenom: p.prenom, telephone: p.telephone },
       });
 

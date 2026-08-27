@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poste d'enrôlement — Registre national</title>
+<style>
+:root{
+  --vert:#087F58; --vert-clair:#12A374; --menthe:#3DDC97; --vert-fonce:#0B3D2C;
+  --encre:#10251D; --gris:#71827C; --bord:#E4EBE7; --fond:#F5F8F6;
+  --ambre:#854F0B; --ambre-clair:#FAEEDA; --rouge:#A32D2D; --rouge-clair:#FCEBEB;
+  --sarcelle:#0E5A68; --sarcelle-clair:#D2EEF2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--fond);color:var(--encre);line-height:1.55}
+header{background:linear-gradient(135deg,var(--vert-fonce),var(--vert));color:#fff;padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:1.05rem;font-weight:600}
+header .sous{font-size:.78rem;opacity:.75}
+header .etat{font-size:.75rem;background:rgba(255,255,255,.15);padding:.3rem .7rem;border-radius:99px}
+main{max-width:1080px;margin:1.5rem auto;padding:0 1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.carte{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:1.2rem}
+.carte h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:var(--gris);font-weight:600;margin-bottom:.9rem}
+label{display:block;font-size:.8rem;font-weight:600;margin:.6rem 0 .25rem}
+input,select{width:100%;padding:.55rem .7rem;border:1px solid var(--bord);border-radius:8px;font-size:.9rem;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--vert-clair);box-shadow:0 0 0 3px rgba(18,163,116,.13)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+button{font-family:inherit;font-size:.88rem;font-weight:600;border:none;border-radius:8px;padding:.62rem 1.1rem;cursor:pointer;transition:.15s}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primaire{background:var(--vert);color:#fff}
+.primaire:hover:not(:disabled){background:var(--vert-clair)}
+.secondaire{background:#fff;color:var(--encre);border:1px solid var(--bord)}
+.pleine{width:100%}
+video,canvas#apercu{width:100%;border-radius:10px;background:#000;display:block;aspect-ratio:4/3;object-fit:cover}
+.viseur{position:relative}
+.viseur .cadre{position:absolute;inset:12% 22%;border:2px dashed rgba(255,255,255,.55);border-radius:50%/60%;pointer-events:none}
+.etapes{list-style:none;font-size:.85rem}
+.etapes li{display:flex;align-items:flex-start;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--bord)}
+.etapes li:last-child{border-bottom:none}
+.pastille{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--bord);color:var(--gris);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;margin-top:1px}
+.pastille.ok{background:var(--vert);color:#fff}
+.pastille.ko{background:var(--rouge);color:#fff}
+.pastille.encours{background:var(--sarcelle);color:#fff}
+.etapes .txt{flex:1}
+.etapes .motif{font-size:.78rem;color:var(--gris);margin-top:.15rem}
+.avis{padding:.75rem .9rem;border-radius:8px;font-size:.85rem;margin-top:.9rem;display:none}
+.avis.ok{background:#E1F5EE;color:#04342C;border:1px solid var(--vert);display:block}
+.avis.ko{background:var(--rouge-clair);color:var(--rouge);border:1px solid var(--rouge);display:block}
+.avis.info{background:var(--sarcelle-clair);color:var(--sarcelle);border:1px solid var(--sarcelle);display:block}
+.avis.attente{background:var(--ambre-clair);color:var(--ambre);border:1px solid var(--ambre);display:block}
+.mesures{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:.5rem;margin-top:.7rem}
+.mesure{background:var(--fond);border-radius:8px;padding:.45rem .55rem;text-align:center}
+.mesure .n{font-size:1rem;font-weight:700}
+.mesure .l{font-size:.68rem;color:var(--gris);text-transform:uppercase;letter-spacing:.4px}
+.uin{background:linear-gradient(135deg,var(--vert-fonce),var(--vert));border-radius:12px;padding:1.1rem;text-align:center;margin-top:.9rem}
+.uin .l{color:rgba(255,255,255,.7);font-size:.7rem;text-transform:uppercase;letter-spacing:1px}
+.uin .n{color:var(--menthe);font-family:ui-monospace,Menlo,monospace;font-size:1.35rem;font-weight:800;letter-spacing:.18rem;margin-top:.3rem}
+.rappel{font-size:.78rem;color:var(--gris);margin-top:.7rem;padding-left:.8rem;border-left:2px solid var(--bord)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Poste d'enrôlement</h1>
+    <div class="sous">Registre national — l'identifiant est délivré ici, après biométrie</div>
+  </div>
+  <div class="etat" id="etat">vérification…</div>
+</header>
+
+<main>
+  <!-- ── colonne gauche : état civil et capture ── -->
+  <div>
+    <div class="carte" id="carte-civil">
+      <h2>1 · État civil</h2>
+      <label>Nom *</label><input id="nom" placeholder="BARRY">
+      <label>Prénom *</label><input id="prenom" placeholder="Kadiatou">
+      <div class="duo">
+        <div><label>Date de naissance *</label><input id="naissance" type="date"></div>
+        <div><label>Sexe</label><select id="sexe"><option value="">—</option><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
+      </div>
+      <label>Lieu de naissance</label><input id="lieu" placeholder="Labé">
+      <div class="duo">
+        <div><label>Téléphone</label><input id="tel" placeholder="+224…"></div>
+        <div><label>Courriel</label><input id="mail" placeholder="nom@exemple.gn"></div>
+      </div>
+      <button class="primaire pleine" id="b-ouvrir" style="margin-top:1rem">Ouvrir le dossier</button>
+      <div class="rappel">Aucun identifiant n'est attribué à ce stade : il se mérite après la déduplication.</div>
+    </div>
+
+    <div class="carte" id="carte-capture" style="margin-top:1.5rem;display:none">
+      <h2>2 · Capture du visage</h2>
+      <div class="viseur">
+        <video id="flux" autoplay playsinline muted></video>
+        <canvas id="apercu" style="display:none"></canvas>
+        <div class="cadre"></div>
+      </div>
+      <div style="display:flex;gap:.7rem;margin-top:.9rem">
+        <button class="primaire" id="b-photo" style="flex:1">Capturer</button>
+        <button class="secondaire" id="b-reprendre" style="display:none;flex:1">Reprendre</button>
+      </div>
+      <div class="rappel">Le contrôle d'usurpation passe avant celui de la qualité : un tirage papier bien éclairé obtient d'excellents scores de qualité.</div>
+    </div>
+  </div>
+
+  <!-- ── colonne droite : déroulé et verdicts ── -->
+  <div>
+    <div class="carte">
+      <h2>Déroulé</h2>
+      <ul class="etapes" id="etapes">
+        <li><span class="pastille" data-e="dossier">1</span><span class="txt">Ouverture du dossier<div class="motif" data-m="dossier"></div></span></li>
+        <li><span class="pastille" data-e="capture">2</span><span class="txt">Capture et contrôles<div class="motif" data-m="capture"></div></span></li>
+        <li><span class="pastille" data-e="gabarit">3</span><span class="txt">Extraction du gabarit<div class="motif" data-m="gabarit"></div></span></li>
+        <li><span class="pastille" data-e="dedup">4</span><span class="txt">Déduplication 1:N<div class="motif" data-m="dedup"></div></span></li>
+        <li><span class="pastille" data-e="uin">5</span><span class="txt">Identifiant national<div class="motif" data-m="uin"></div></span></li>
+      </ul>
+      <div class="avis" id="avis"></div>
+      <div class="mesures" id="mesures"></div>
+      <div id="zone-uin"></div>
+      <button class="secondaire pleine" id="b-nouveau" style="margin-top:1rem;display:none">Nouvel enrôlement</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const API = '/v1/registre';
+const AGENT = new URLSearchParams(location.search).get('agent') || 'poste-1';
+let dossier = null, photo = null, flux = null;
+
+const $ = s => document.querySelector(s);
+const jalon = (n, etat, motif) => {
+  const p = document.querySelector(`[data-e="${n}"]`);
+  p.className = 'pastille' + (etat ? ' ' + etat : '');
+  if (etat === 'ok') p.textContent = '✓';
+  else if (etat === 'ko') p.textContent = '✕';
+  else if (etat === 'encours') p.textContent = '…';
+  document.querySelector(`[data-m="${n}"]`).textContent = motif || '';
+};
+const avis = (type, texte) => { const a = $('#avis'); a.className = 'avis ' + type; a.textContent = texte; };
+const mesures = obj => {
+  $('#mesures').innerHTML = !obj ? '' : Object.entries(obj)
+    .map(([k, v]) => `<div class="mesure"><div class="n">${Math.round(v)}</div><div class="l">${k}</div></div>`).join('');
+};
+
+async function appel(chemin, options = {}) {
+  const r = await fetch(API + chemin, options);
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok, statut: r.status, d };
+}
+
+// ── état du service
+(async () => {
+  try {
+    const r = await fetch('/health'); const d = await r.json();
+    const b = d.biometrie || {};
+    $('#etat').textContent = b.gabarit
+      ? `${b.modele_gabarit} · anti-usurpation ${b.anti_usurpation ? 'active' : 'désactivée'}`
+      : 'modèle absent';
+  } catch (e) { $('#etat').textContent = 'service injoignable'; }
+})();
+
+// ── 1. ouvrir le dossier
+$('#b-ouvrir').onclick = async () => {
+  const corps = {
+    nom: $('#nom').value.trim(), prenom: $('#prenom').value.trim(),
+    date_naissance: $('#naissance').value,
+    lieu_naissance: $('#lieu').value.trim() || null,
+    sexe: $('#sexe').value || null,
+    telephone: $('#tel').value.trim() || null,
+    email: $('#mail').value.trim() || null,
+  };
+  if (!corps.nom || !corps.prenom || !corps.date_naissance) {
+    avis('ko', 'Nom, prénom et date de naissance sont obligatoires.'); return;
+  }
+  jalon('dossier', 'encours');
+  const { ok, d } = await appel('/individus', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corps),
+  });
+  if (!ok) { jalon('dossier', 'ko'); avis('ko', d.detail || 'Ouverture refusée'); return; }
+  dossier = d.id;
+  jalon('dossier', 'ok', `${corps.prenom} ${corps.nom}`);
+  avis('info', 'Dossier ouvert. Aucun identifiant à ce stade.');
+  $('#carte-civil').querySelectorAll('input,select,button').forEach(e => e.disabled = true);
+  $('#carte-capture').style.display = 'block';
+  demarrerCamera();
+};
+
+// ── 2. caméra
+async function demarrerCamera() {
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 960 } });
+    $('#flux').srcObject = flux;
+  } catch (e) {
+    avis('ko', "Caméra inaccessible — autorisez l'accès, ou branchez une webcam.");
+  }
+}
+function arreterCamera() { if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; } }
+
+$('#b-photo').onclick = async () => {
+  const v = $('#flux'), c = $('#apercu');
+  // On capture à la résolution native : agrandir une image détruit la
+  // netteté au lieu d'en créer, et le contrôle de qualité la refuse.
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  photo = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+  v.style.display = 'none'; c.style.display = 'block';
+  $('#b-photo').style.display = 'none'; $('#b-reprendre').style.display = 'block';
+  arreterCamera();
+  await envoyer();
+};
+
+$('#b-reprendre').onclick = () => {
+  $('#apercu').style.display = 'none'; $('#flux').style.display = 'block';
+  $('#b-reprendre').style.display = 'none'; $('#b-photo').style.display = 'block';
+  ['capture', 'gabarit', 'dedup', 'uin'].forEach(n => jalon(n, '', ''));
+  mesures(null); $('#avis').className = 'avis'; $('#zone-uin').innerHTML = '';
+  demarrerCamera();
+};
+
+// ── 3 à 5 : contrôles, gabarit, déduplication
+async function envoyer() {
+  jalon('capture', 'encours');
+  const fd = new FormData(); fd.append('fichier', photo, 'capture.jpg');
+  const { ok, d } = await appel(`/individus/${dossier}/capture?agent=${encodeURIComponent(AGENT)}`,
+                                { method: 'POST', body: fd });
+  mesures(d.mesures);
+  if (!ok) {
+    jalon('capture', 'ko', d.motif || d.detail);
+    // Le motif est affiché en clair : sans lui, l'agent recommence à l'aveugle.
+    avis('ko', d.motif || 'Capture refusée. Reprenez la photo.');
+    return;
+  }
+  jalon('capture', 'ok', `qualité ${d.score_qualite} · ${d.detecteur}`
+        + (d.verdict_passif === 'DOUTE' ? ' · vivacité douteuse' : ''));
+
+  jalon('gabarit', 'encours');
+  const g = await appel(`/individus/${dossier}/gabarit?agent=${encodeURIComponent(AGENT)}`, { method: 'POST' });
+  if (!g.ok) { jalon('gabarit', 'ko', g.d.detail); avis('ko', g.d.detail || 'Extraction impossible'); return; }
+  jalon('gabarit', 'ok', `${g.d.modele} · ${g.d.dimension} dimensions · image effacée`);
+
+  jalon('dedup', 'encours');
+  const r = await appel(`/individus/${dossier}/dedupliquer?agent=${encodeURIComponent(AGENT)}`, { method: 'POST' });
+  if (!r.ok) { jalon('dedup', 'ko', r.d.detail); avis('ko', r.d.detail || 'Déduplication impossible'); return; }
+  const v = r.d;
+  const proche = v.rapproche ? `${v.rapproche.prenom} ${v.rapproche.nom}` : '—';
+
+  if (v.decision === 'DOUBLON') {
+    jalon('dedup', 'ko', `doublon · distance ${v.distance} · ${proche}`);
+    jalon('uin', 'ko', 'aucun identifiant');
+    avis('ko', `Déjà enrôlé sous l'identité de ${proche}. Enrôlement refusé.`);
+  } else if (v.decision === 'LITIGE') {
+    jalon('dedup', 'encours', `litige · distance ${v.distance} · ${proche}`);
+    jalon('uin', 'encours', 'en attente de décision');
+    avis('attente', `Rapprochement incertain avec ${proche} (distance ${v.distance}). `
+        + `Un agent doit trancher avant toute délivrance.`);
+  } else {
+    jalon('dedup', 'ok', `aucun rapprochement · ${v.compares} comparés`);
+    jalon('uin', 'ok');
+    avis('ok', 'Enrôlement accepté.');
+    $('#zone-uin').innerHTML =
+      `<div class="uin"><div class="l">Identifiant national</div>`
+      + `<div class="n">${(v.uin.match(/.{1,4}/g) || []).join(' ')}</div></div>`;
+  }
+  $('#b-nouveau').style.display = 'block';
+}
+
+$('#b-nouveau').onclick = () => location.reload();
+</script>
+</body>
+</html>

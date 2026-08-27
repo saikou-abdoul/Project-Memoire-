@@ -8,12 +8,14 @@ Ce service est distinct de la plateforme du guichet, et c'est délibéré :
 dans un déploiement réel, un registre national relève d'une autre autorité.
 """
 import json
+import pathlib
 import random
 from contextlib import asynccontextmanager
 from datetime import date
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import cv2
@@ -44,6 +46,18 @@ app = FastAPI(
 )
 
 B = config.BASE_URL
+
+# Le poste d'enrôlement est servi par le registre lui-même, non par le
+# guichet : un centre d'enrôlement relève du registre, et les images de
+# visages n'ont aucune raison de transiter par la plateforme.
+STATIQUE = pathlib.Path(__file__).resolve().parent.parent / "static"
+if STATIQUE.exists():
+    app.mount("/static", StaticFiles(directory=STATIQUE), name="static")
+
+
+@app.get("/poste", include_in_schema=False)
+def poste_enrolement():
+    return FileResponse(STATIQUE / "poste.html")
 
 
 # ─── Modèles d'échange ─────────────────────────────────────────────
