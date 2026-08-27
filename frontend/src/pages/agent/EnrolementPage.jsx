@@ -1,0 +1,406 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import Icon from '../../components/Icon';
+import { Registre } from '../../api/registre';
+import { useAuth } from '../../context/AuthContext';
+import '../../styles/enrolement.css';
+
+// Les cinq jalons de l'enrôlement. Ils suivent l'ordre du service, et
+// l'ordre compte : le contrôle d'usurpation passe avant celui de la
+// qualité, car un tirage papier bien éclairé obtient d'excellents scores.
+const JALONS = [
+  { cle: 'dossier',  titre: 'Ouverture du dossier',   aide: 'Identité civile saisie' },
+  { cle: 'capture',  titre: 'Capture et contrôles',   aide: 'Usurpation puis qualité' },
+  { cle: 'gabarit',  titre: 'Extraction du gabarit',  aide: "L'image est effacée ensuite" },
+  { cle: 'dedup',    titre: 'Déduplication 1:N',      aide: 'Comparaison à tout le registre' },
+  { cle: 'uin',      titre: 'Identifiant national',   aide: 'Délivré si aucun doublon' },
+];
+
+const VIDE = {
+  nom: '', prenom: '', date_naissance: '', sexe: '',
+  lieu_naissance: '', telephone: '', email: '',
+};
+
+const formaterUin = (u) => (u ? (u.match(/.{1,4}/g) || []).join(' ') : '');
+
+export default function EnrolementPage() {
+  const { user } = useAuth();
+  const agent = user?.email || 'poste-1';
+
+  const [identite, setIdentite] = useState(VIDE);
+  const [dossier, setDossier] = useState(null);
+  const [etapes, setEtapes] = useState({});
+  const [avis, setAvis] = useState(null);
+  const [mesures, setMesures] = useState(null);
+  const [resultat, setResultat] = useState(null);
+  const [service, setService] = useState(null);
+  const [camera, setCamera] = useState('inactive');
+  const [fige, setFige] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const fluxRef = useRef(null);
+
+  const jalon = (cle, etat, detail) =>
+    setEtapes((e) => ({ ...e, [cle]: { etat, detail } }));
+
+  // ── état du service : quel modèle, anti-usurpation active ?
+  useEffect(() => {
+    Registre.sante().then(({ ok, data }) => setService(ok ? data : null));
+  }, []);
+
+  const arreterCamera = useCallback(() => {
+    if (fluxRef.current) {
+      fluxRef.current.getTracks().forEach((t) => t.stop());
+      fluxRef.current = null;
+    }
+    setCamera('inactive');
+  }, []);
+
+  useEffect(() => arreterCamera, [arreterCamera]);
+
+  const demarrerCamera = useCallback(async () => {
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 960 } },
+      });
+      fluxRef.current = flux;
+      if (videoRef.current) videoRef.current.srcObject = flux;
+      setCamera('active');
+    } catch {
+      setCamera('refusee');
+      setAvis({ type: 'ko', titre: 'Caméra inaccessible',
+        texte: "Autorisez l'accès à la caméra, ou branchez une webcam." });
+    }
+  }, []);
+
+  // ── 1. ouvrir le dossier
+  const ouvrir = async () => {
+    if (!identite.nom.trim() || !identite.prenom.trim() || !identite.date_naissance) {
+      setAvis({ type: 'ko', titre: 'Champs manquants',
+        texte: 'Nom, prénom et date de naissance sont obligatoires.' });
+      return;
+    }
+    setOccupe(true);
+    jalon('dossier', 'encours');
+    const corps = Object.fromEntries(
+      Object.entries(identite).map(([k, v]) => [k, v === '' ? null : v]));
+    const { ok, data } = await Registre.ouvrirDossier(corps);
+    setOccupe(false);
+    if (!ok) {
+      jalon('dossier', 'ko');
+      setAvis({ type: 'ko', titre: 'Ouverture refusée', texte: data.detail || 'Erreur du registre' });
+      return;
+    }
+    setDossier(data.id);
+    jalon('dossier', 'ok', `${identite.prenom} ${identite.nom}`);
+    setAvis({ type: 'info', titre: 'Dossier ouvert',
+      texte: "Aucun identifiant n'est attribué à ce stade — il se mérite après la déduplication." });
+    demarrerCamera();
+  };
+
+  // ── 2. capturer, puis enchaîner les contrôles
+  const capturer = async () => {
+    const v = videoRef.current, c = canvasRef.current;
+    if (!v || !c || !v.videoWidth) return;
+    // Résolution native : agrandir une image détruit la netteté au lieu
+    // d'en créer, et le contrôle de qualité la refuse ensuite.
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
+    setFige(true);
+    arreterCamera();
+    await enchainer(blob);
+  };
+
+  const reprendre = () => {
+    setFige(false);
+    ['capture', 'gabarit', 'dedup', 'uin'].forEach((k) => jalon(k, null, null));
+    setMesures(null); setResultat(null); setAvis(null);
+    demarrerCamera();
+  };
+
+  const enchainer = async (blob) => {
+    setOccupe(true);
+    try {
+      // Capture — détection, usurpation, qualité
+      jalon('capture', 'encours');
+      const cap = await Registre.capturer(dossier, blob, agent);
+      setMesures(cap.data.mesures || null);
+      if (!cap.ok) {
+        jalon('capture', 'ko', cap.data.motif || cap.data.detail);
+        // Le motif est affiché tel quel : sans lui, l'agent recommence
+        // à l'aveugle sans savoir quoi corriger.
+        setAvis({ type: 'ko', titre: 'Capture refusée',
+          texte: cap.data.motif || 'Reprenez la photo.' });
+        return;
+      }
+      const doute = cap.data.verdict_passif === 'DOUTE';
+      jalon('capture', 'ok',
+        `qualité ${cap.data.score_qualite} · ${cap.data.detecteur}${doute ? ' · vivacité douteuse' : ''}`);
+
+      // Gabarit — et effacement de l'image
+      jalon('gabarit', 'encours');
+      const gab = await Registre.extraire(dossier, agent);
+      if (!gab.ok) {
+        jalon('gabarit', 'ko', gab.data.detail);
+        setAvis({ type: 'ko', titre: 'Extraction impossible', texte: gab.data.detail });
+        return;
+      }
+      jalon('gabarit', 'ok',
+        `${gab.data.modele} · ${gab.data.dimension} dimensions · image effacée`);
+
+      // Déduplication — la fonction qui donne son sens au registre
+      jalon('dedup', 'encours');
+      const ded = await Registre.dedupliquer(dossier, agent);
+      if (!ded.ok) {
+        jalon('dedup', 'ko', ded.data.detail);
+        setAvis({ type: 'ko', titre: 'Déduplication impossible', texte: ded.data.detail });
+        return;
+      }
+      const v = ded.data;
+      const proche = v.rapproche ? `${v.rapproche.prenom} ${v.rapproche.nom}` : null;
+      setResultat(v);
+
+      if (v.decision === 'DOUBLON') {
+        jalon('dedup', 'ko', `doublon · distance ${v.distance}${proche ? ` · ${proche}` : ''}`);
+        jalon('uin', 'ko', 'aucun identifiant');
+        setAvis({ type: 'ko', titre: 'Enrôlement refusé',
+          texte: `Cette personne est déjà enrôlée${proche ? ` sous l'identité de ${proche}` : ''}.` });
+      } else if (v.decision === 'LITIGE') {
+        jalon('dedup', 'attente', `litige · distance ${v.distance}${proche ? ` · ${proche}` : ''}`);
+        jalon('uin', 'attente', 'en attente de décision');
+        setAvis({ type: 'attente', titre: 'Rapprochement incertain',
+          texte: `Distance ${v.distance}${proche ? ` avec ${proche}` : ''}. `
+               + `Un agent doit trancher avant toute délivrance.` });
+      } else {
+        jalon('dedup', 'ok', `aucun rapprochement · ${v.compares} comparés`);
+        jalon('uin', 'ok');
+        setAvis({ type: 'ok', titre: 'Enrôlement accepté',
+          texte: "L'identifiant national a été délivré." });
+      }
+    } finally {
+      setOccupe(false);
+    }
+  };
+
+  const recommencer = () => {
+    arreterCamera();
+    setIdentite(VIDE); setDossier(null); setEtapes({});
+    setAvis(null); setMesures(null); setResultat(null); setFige(false);
+  };
+
+  const champ = (cle) => ({
+    value: identite[cle],
+    onChange: (e) => setIdentite({ ...identite, [cle]: e.target.value }),
+    disabled: !!dossier,
+  });
+
+  const initiales = `${identite.prenom[0] || ''}${identite.nom[0] || ''}`.toUpperCase() || '—';
+  const bio = service?.biometrie;
+
+  return (
+    <div className="enr-layout">
+
+        {/* ── les cinq jalons ── */}
+        <aside className="enr-etapes">
+          <div className="enr-etapes-titre">Déroulé</div>
+          <ul className="enr-liste">
+            {JALONS.map((j, i) => {
+              const e = etapes[j.cle] || {};
+              const marque = e.etat === 'ok' ? '✓'
+                : e.etat === 'ko' ? '✕'
+                : e.etat === 'encours' ? '…'
+                : e.etat === 'attente' ? '!' : i + 1;
+              return (
+                <li key={j.cle} className={`enr-etape ${e.etat || ''}`}>
+                  <span className="enr-puce">{marque}</span>
+                  <span>
+                    <strong>{j.titre}</strong>
+                    <small>{e.detail || j.aide}</small>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="enr-rappel">
+            <div className="ic"><Icon name="lock" size={14} /></div>
+            <div>
+              <strong>Image transitoire</strong>
+              <span>Conservée le temps des contrôles, puis effacée à l'extraction du gabarit.</span>
+            </div>
+          </div>
+        </aside>
+
+        <main>
+          <div className="enr-entete">
+            <div>
+              <span className="enr-sur">Registre national</span>
+              <h2>{dossier ? `${identite.prenom} ${identite.nom}` : 'Nouveau dossier'}</h2>
+              <p>{dossier
+                ? 'Réalisez la capture biométrique pour poursuivre.'
+                : "Saisissez l'identité civile, puis capturez le visage."}</p>
+            </div>
+            <div className={`enr-badge ${bio?.gabarit ? '' : 'hs'}`}>
+              <i />
+              {bio?.gabarit
+                ? `${bio.modele_gabarit} · anti-usurpation ${bio.anti_usurpation ? 'active' : 'désactivée'}`
+                : 'registre injoignable'}
+            </div>
+          </div>
+
+          <div className="enr-contenu">
+            <section>
+
+              {/* ── 1 · identité civile ── */}
+              <div className="enr-carte">
+                <div className="enr-carte-titre">1 · Identité civile</div>
+                <div className="enr-grille">
+                  <label><span>Nom *</span><input placeholder="BARRY" {...champ('nom')} /></label>
+                  <label><span>Prénom *</span><input placeholder="Kadiatou" {...champ('prenom')} /></label>
+                  <label><span>Date de naissance *</span><input type="date" {...champ('date_naissance')} /></label>
+                  <label><span>Sexe</span>
+                    <select {...champ('sexe')}>
+                      <option value="">Non renseigné</option>
+                      <option value="F">Féminin</option>
+                      <option value="M">Masculin</option>
+                    </select>
+                  </label>
+                  <label className="enr-large"><span>Lieu de naissance</span>
+                    <input placeholder="Labé" {...champ('lieu_naissance')} /></label>
+                  <label><span>Téléphone</span><input placeholder="+224…" {...champ('telephone')} /></label>
+                  <label><span>Courriel</span><input type="email" placeholder="nom@exemple.gn" {...champ('email')} /></label>
+                </div>
+                <div className="enr-actions">
+                  <div className="enr-note">
+                    <div className="ic"><Icon name="check" size={14} /></div>
+                    <div>
+                      <strong>Identifiant non attribué</strong>
+                      <small>Il sera délivré après la déduplication biométrique.</small>
+                    </div>
+                  </div>
+                  {!dossier ? (
+                    <button className="btn btn-primary" onClick={ouvrir} disabled={occupe}>
+                      {occupe ? 'Ouverture…' : <>Ouvrir le dossier <Icon name="send" size={15} /></>}
+                    </button>
+                  ) : (
+                    <button className="btn btn-outline" onClick={recommencer}>
+                      <Icon name="refresh" size={15} /> Nouveau dossier
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* ── 2 · capture ── */}
+              {dossier && (
+                <div className="enr-carte">
+                  <div className="enr-cam-entete">
+                    <div>
+                      <div className="enr-carte-titre">2 · Capture biométrique</div>
+                      <h3>Positionnez le visage dans le cadre</h3>
+                      <p>Regardez la caméra, expression neutre, évitez les contre-jours.</p>
+                    </div>
+                    <div className={`enr-cam-etat ${camera === 'active' ? '' : 'hs'}`}>
+                      <i />
+                      {camera === 'active' ? 'Caméra active'
+                        : camera === 'refusee' ? 'Caméra refusée' : 'Caméra inactive'}
+                    </div>
+                  </div>
+
+                  <div className="enr-cam">
+                    <video ref={videoRef} autoPlay playsInline muted
+                           style={{ display: fige ? 'none' : 'block' }} />
+                    <canvas ref={canvasRef} style={{ display: fige ? 'block' : 'none' }} />
+                    {camera === 'refusee' && !fige && (
+                      <div className="enr-cam-vide">
+                        Caméra inaccessible.<br />Autorisez l'accès, ou branchez une webcam.
+                      </div>
+                    )}
+                    {!fige && camera === 'active' && <div className="enr-cadre" />}
+                    <div className="enr-cam-tag">ZONE DE CAPTURE</div>
+                  </div>
+
+                  <div className="enr-cam-actions">
+                    {!fige ? (
+                      <button className="btn btn-primary" onClick={capturer}
+                              disabled={camera !== 'active' || occupe}>
+                        <Icon name="user" size={15} /> Capturer le visage
+                      </button>
+                    ) : (
+                      <button className="btn btn-outline" onClick={reprendre} disabled={occupe}>
+                        <Icon name="refresh" size={15} /> Reprendre
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── avis ── */}
+              {avis && (
+                <div className={`enr-avis ${avis.type}`}>
+                  <div className="ic">
+                    <Icon name={avis.type === 'ok' ? 'check' : avis.type === 'ko' ? 'x' : 'bell'} size={13} />
+                  </div>
+                  <div>
+                    <strong>{avis.titre}</strong>
+                    {avis.texte}
+                  </div>
+                </div>
+              )}
+
+              {/* ── identifiant délivré ── */}
+              {resultat?.uin && (
+                <div className="enr-uin">
+                  <div className="l">Identifiant national</div>
+                  <div className="n">{formaterUin(resultat.uin)}</div>
+                  <div className="who">{identite.prenom} {identite.nom}</div>
+                </div>
+              )}
+            </section>
+
+            {/* ── résumé ── */}
+            <aside className="enr-carte enr-resume">
+              <div className="enr-carte-titre">Résumé du dossier</div>
+              {!dossier ? (
+                <div className="enr-vide">
+                  <div className="num">01</div>
+                  <strong>En attente du dossier</strong>
+                  <p>Les informations apparaîtront ici après ouverture.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="enr-personne">
+                    <div className="enr-avatar">{initiales}</div>
+                    <div>
+                      <strong>{identite.prenom} {identite.nom}</strong>
+                      <span>{identite.lieu_naissance || 'Lieu non renseigné'}</span>
+                    </div>
+                  </div>
+                  <div className="enr-ligne"><span>Naissance</span><strong>{identite.date_naissance || '—'}</strong></div>
+                  <div className="enr-ligne"><span>Sexe</span>
+                    <strong>{{ F: 'Féminin', M: 'Masculin' }[identite.sexe] || '—'}</strong></div>
+                  <div className="enr-ligne"><span>Téléphone</span><strong>{identite.telephone || '—'}</strong></div>
+
+                  {mesures && (
+                    <>
+                      <div className="enr-carte-titre" style={{ marginTop: '1.1rem' }}>
+                        Mesures de qualité
+                      </div>
+                      <div className="enr-mesures">
+                        {Object.entries(mesures).map(([k, v]) => (
+                          <div key={k} className={`enr-mesure ${v < 25 ? 'faible' : ''}`}>
+                            <div className="n">{Math.round(v)}</div>
+                            <div className="l">{k}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </aside>
+          </div>
+      </main>
+    </div>
+  );
+}

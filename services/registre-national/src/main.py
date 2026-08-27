@@ -8,6 +8,7 @@ Ce service est distinct de la plateforme du guichet, et c'est délibéré :
 dans un déploiement réel, un registre national relève d'une autre autorité.
 """
 import json
+import os
 import pathlib
 import random
 from contextlib import asynccontextmanager
@@ -15,6 +16,7 @@ from datetime import date
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -43,6 +45,20 @@ app = FastAPI(
     version="0.1.0",
     lifespan=cycle_de_vie,
     docs_url="/docs",
+)
+
+# Le poste d'enrôlement peut être servi par le registre lui-même ou par
+# l'interface React du guichet. Dans les deux cas, c'est le NAVIGATEUR qui
+# parle au registre : l'image du visage ne transite jamais par les serveurs
+# de la plateforme, qui n'ont aucune raison de la voir.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.getenv(
+        "ORIGINES_AUTORISEES",
+        "http://localhost:4000,http://localhost:5173,http://localhost:3000").split(",")],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
 )
 
 B = config.BASE_URL

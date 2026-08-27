@@ -12,6 +12,7 @@ import CitoyenPage from './pages/citoyen/CitoyenPage';
 import ServiceDetailPage from './pages/citoyen/ServiceDetailPage';
 import AgentPage from './pages/agent/AgentPage';
 import PreInscriptionsPage from './pages/agent/PreInscriptionsPage';
+import EnrolementPage from './pages/agent/EnrolementPage';
 import AgentsPage from './pages/agent/AgentsPage';
 import VerificationPage from './pages/agent/VerificationPage';
 
@@ -72,6 +73,10 @@ export default function App() {
         <Route path="/agent" element={<Protected roles={['AGENT', 'ADMIN']}><AgentPage /></Protected>} />
         <Route path="/agent/verification" element={<Protected roles={['AGENT', 'ADMIN']}><VerificationPage /></Protected>} />
         <Route path="/admin" element={<Protected roles={['ADMIN']}><AgentPage /></Protected>} />
+        {/* Le poste d'enrôlement du registre national. Le navigateur y
+            parle directement au registre : les images de visages ne
+            transitent pas par les serveurs de la plateforme. */}
+        <Route path="/registre/enrolement" element={<Protected roles={['AGENT', 'ADMIN']}><EnrolementPage /></Protected>} />
         <Route path="/admin/preinscriptions" element={<Protected roles={['ADMIN']}><PreInscriptionsPage /></Protected>} />
         <Route path="/admin/agents" element={<Protected roles={['ADMIN']}><AgentsPage /></Protected>} />
 
