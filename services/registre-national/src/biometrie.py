@@ -21,6 +21,17 @@ import vivacite
 MODELE_YUNET = pathlib.Path(
     os.getenv("YUNET_MODELE", "/app/modeles/face_detection_yunet.onnx"))
 
+# Référence de netteté : variance du laplacien correspondant au score 100.
+#
+# La première valeur, 400, avait été calée sur UNE image fixe. Un flux
+# webcam est systématiquement plus doux — compression, réduction de bruit,
+# mise au point lente — et la même personne y obtenait 2 sur 100. Une
+# référence établie sur un seul échantillon n'est pas une référence.
+#
+# Elle est donc paramétrable, et le point d'entrée d'étalonnage permet de
+# la fixer par mesure sur la caméra réellement employée.
+REF_NETTETE = float(os.getenv("BIO_REF_NETTETE", "120"))
+
 # Barème de qualité, sur l'échelle 0-100 de MOSIP. Les poids sont
 # explicites pour pouvoir être discutés — et corrigés par mesure.
 POIDS = {
@@ -134,14 +145,19 @@ def detecter(image: np.ndarray) -> tuple[np.ndarray, str]:
 
 # ─── Mesures de qualité ────────────────────────────────────────────
 
-def _nettete(visage_gris: np.ndarray) -> float:
-    """Variance du laplacien : faible sur une image floue.
+def variance_laplacien(visage_gris: np.ndarray) -> float:
+    """Mesure brute de netteté, avant toute mise à l'échelle.
 
-    Le seuil de 400 correspond à une netteté confortable sur une capture
-    de webcam. Il est empirique et devra être confirmé par mesure.
+    C'est elle qu'il faut regarder pour étalonner : le score sur 100 en
+    dépend, et comparer des scores sans connaître la référence n'apprend
+    rien.
     """
-    variance = cv2.Laplacian(visage_gris, cv2.CV_64F).var()
-    return float(np.clip(variance / 400.0 * 100.0, 0, 100))
+    return float(cv2.Laplacian(visage_gris, cv2.CV_64F).var())
+
+
+def _nettete(visage_gris: np.ndarray) -> float:
+    variance = variance_laplacien(visage_gris)
+    return float(np.clip(variance / REF_NETTETE * 100.0, 0, 100))
 
 
 def _luminosite(visage_gris: np.ndarray) -> float:
@@ -189,6 +205,10 @@ def evaluer(image: np.ndarray, cadre) -> tuple[float, dict]:
 
     mesures = {
         "nettete":    round(_nettete(gris), 2),
+        # Valeurs brutes, pour pouvoir étalonner plutôt que deviner.
+        "_variance_laplacien": round(variance_laplacien(gris), 1),
+        "_reference_nettete":  REF_NETTETE,
+        "_pixels_visage":      int(cadre[2]) * int(cadre[3]),
         "luminosite": round(_luminosite(gris), 2),
         "contraste":  round(_contraste(gris), 2),
         "taille":     round(_taille(cadre, image.shape), 2),
@@ -263,11 +283,14 @@ def analyser(octets: bytes, seuil_qualite: float,
             "REJETEE_QUALITE", f"Critère sous son plancher : {detail}", **commun)
 
     if score < seuil_qualite:
-        faible = min(mesures, key=mesures.get)
+        # Les clés préfixées d'un souligné sont des valeurs de diagnostic,
+        # pas des critères : elles ne doivent pas être désignées coupables.
+        criteres = {k: v for k, v in mesures.items() if not k.startswith("_")}
+        faible = min(criteres, key=criteres.get)
         return ResultatCapture(
             "REJETEE_QUALITE",
             f"Qualité insuffisante ({score} < {seuil_qualite}) — "
-            f"critère le plus faible : {faible} ({mesures[faible]})",
+            f"critère le plus faible : {faible} ({criteres[faible]})",
             **commun)
 
     return ResultatCapture("ACCEPTEE", None, **commun)

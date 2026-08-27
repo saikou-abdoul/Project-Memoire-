@@ -455,13 +455,19 @@ export default function EnrolementPage() {
                         Mesures de qualité
                       </div>
                       <div className="enr-mesures">
-                        {Object.entries(mesures).map(([k, v]) => (
+                        {Object.entries(mesures).filter(([k]) => !k.startsWith('_')).map(([k, v]) => (
                           <div key={k} className={`enr-mesure ${v < 25 ? 'faible' : ''}`}>
                             <div className="n">{Math.round(v)}</div>
                             <div className="l">{k}</div>
                           </div>
                         ))}
                       </div>
+                      {mesures._variance_laplacien !== undefined && (
+                        <div className="enr-ligne" style={{ marginTop: '.6rem' }}>
+                          <span>Netteté brute</span>
+                          <strong>{mesures._variance_laplacien} / {mesures._reference_nettete}</strong>
+                        </div>
+                      )}
                     </>
                   )}
                 </>
