@@ -14,7 +14,7 @@ import random
 from contextlib import asynccontextmanager
 from datetime import date
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 import cv2
 import numpy as np
 
+import authentification as auth
 import biometrie
 import config
 import db
@@ -35,6 +36,7 @@ import vivacite
 async def cycle_de_vie(_: FastAPI):
     db.ouvrir()
     db.migrer()
+    auth.amorcer()
     yield
     db.fermer()
 
@@ -88,6 +90,11 @@ class DemandeEnrolement(BaseModel):
     email: str | None = Field(default=None, max_length=150)
 
 
+class OuvertureSession(BaseModel):
+    identifiant: str = Field(min_length=1, max_length=60)
+    cle: str = Field(min_length=8, max_length=200)
+
+
 class TrancherLitige(BaseModel):
     decision: str = Field(pattern="^(NOUVEAU|DOUBLON)$")
     agent: str = Field(min_length=1, max_length=150)
@@ -134,8 +141,23 @@ def sante():
     }
 
 
+@app.post(f"{B}/session")
+def ouvrir_session(demande: OuvertureSession, requete: Request):
+    """Un poste échange sa clé contre un jeton de courte durée."""
+    ip = requete.client.host if requete.client else None
+    session = auth.ouvrir_session(demande.identifiant, demande.cle, ip)
+    if not session:
+        # Message identique que l'identifiant existe ou non : distinguer
+        # les deux permettrait d'énumérer les postes.
+        raise HTTPException(401, "Identifiant ou clé incorrects")
+    db.journaliser("SESSION_OUVERTE", None,
+                   {"poste": demande.identifiant}, acteur=demande.identifiant, ip=ip)
+    return session
+
+
 @app.post(f"{B}/individus", status_code=201)
-def creer_individu(demande: DemandeEnrolement, requete: Request):
+def creer_individu(demande: DemandeEnrolement, requete: Request,
+                   poste: dict = Depends(auth.poste_courant)):
     """Ouvre un dossier d'enrôlement.
 
     Aucun UIN n'est attribué à ce stade : l'identifiant ne se mérite qu'après
@@ -151,12 +173,14 @@ def creer_individu(demande: DemandeEnrolement, requete: Request):
     )
     db.journaliser("DOSSIER_OUVERT", ligne["id"],
                    {"nom": demande.nom, "prenom": demande.prenom},
+                   acteur=poste["identifiant"],
                    ip=requete.client.host if requete.client else None)
     return {"id": str(ligne["id"]), "statut": ligne["statut"], "uin": None}
 
 
 @app.get(f"{B}/individus")
-def lister_individus(statut: str | None = None, limite: int = 50):
+def lister_individus(statut: str | None = None, limite: int = 50,
+                     poste: dict = Depends(auth.poste_courant)):
     if statut:
         return db.interroger(
             """SELECT id, uin, nom, prenom, statut, enrole_le FROM etat_civil.individu
@@ -168,18 +192,19 @@ def lister_individus(statut: str | None = None, limite: int = 50):
 
 
 @app.get(f"{B}/individus/{{individu_id}}")
-def consulter_individu(individu_id: str, requete: Request):
+def consulter_individu(individu_id: str, requete: Request,
+                       poste: dict = Depends(auth.poste_courant)):
     ligne = db.une_ligne(
         "SELECT * FROM etat_civil.individu WHERE id = %s", (individu_id,))
     if not ligne:
         raise HTTPException(404, "Dossier introuvable")
-    db.journaliser("LECTURE", individu_id,
+    db.journaliser("LECTURE", individu_id, acteur=poste["identifiant"],
                    ip=requete.client.host if requete.client else None)
     return ligne
 
 
 @app.get(f"{B}/individus/{{individu_id}}/journal")
-def journal_individu(individu_id: str):
+def journal_individu(individu_id: str, poste: dict = Depends(auth.poste_courant)):
     """Le journal est consultable : une traçabilité opaque ne protège personne."""
     return db.interroger(
         """SELECT operation, detail, acteur, created_at FROM biometrie.journal
@@ -188,7 +213,7 @@ def journal_individu(individu_id: str):
 
 
 @app.get(f"{B}/litiges")
-def lister_litiges():
+def lister_litiges(poste: dict = Depends(auth.poste_courant)):
     """Les rapprochements tombés dans la zone intermédiaire.
 
     Ils attendent qu'un agent tranche — ce que MOSIP appelle l'adjudication
@@ -206,7 +231,8 @@ def lister_litiges():
 
 
 @app.post(f"{B}/litiges/{{dedup_id}}/trancher")
-def trancher(dedup_id: str, verdict: TrancherLitige):
+def trancher(dedup_id: str, verdict: TrancherLitige,
+             poste: dict = Depends(auth.poste_courant)):
     """Un agent tranche un litige. Sa décision est inscrite, avec son nom."""
     litige = db.une_ligne(
         "SELECT * FROM biometrie.deduplication WHERE id = %s AND decision = 'LITIGE'",
@@ -243,7 +269,7 @@ def trancher(dedup_id: str, verdict: TrancherLitige):
 # ─── Étape 4 : la déduplication ────────────────────────────────────
 
 @app.post(f"{B}/individus/{{individu_id}}/dedupliquer")
-def dedupliquer(individu_id: str, requete: Request, agent: str | None = None):
+def dedupliquer(individu_id: str, requete: Request, poste: dict = Depends(auth.poste_courant)):
     """Compare le candidat à tous les gabarits enregistrés, puis tranche.
 
     C'est la fonction qui donne son sens au registre : sans elle, une même
@@ -329,7 +355,7 @@ def dedupliquer(individu_id: str, requete: Request, agent: str | None = None):
                    {"compares": len(references), "distance": distance,
                     "decision": decision, "modele": candidat["modele"],
                     "gabarits_autre_modele_ignores": autres["n"]},
-                   acteur=agent, ip=requete.client.host if requete.client else None)
+                   acteur=poste["identifiant"], ip=requete.client.host if requete.client else None)
 
     return {
         "decision": decision, **resultat,
@@ -343,7 +369,7 @@ def dedupliquer(individu_id: str, requete: Request, agent: str | None = None):
 
 
 @app.get(f"{B}/etalonnage")
-def etalonnage():
+def etalonnage(poste: dict = Depends(auth.poste_courant)):
     """Toutes les distances deux à deux, pour régler les seuils par mesure.
 
     L'étude le demande explicitement : les seuils doivent être établis en
@@ -379,7 +405,7 @@ def etalonnage():
 
 
 @app.post(f"{B}/individus/{{individu_id}}/gabarit")
-def extraire_gabarit(individu_id: str, requete: Request, agent: str | None = None):
+def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(auth.poste_courant)):
     """Extrait le gabarit de la dernière capture acceptée, puis efface l'image.
 
     L'effacement fait partie de l'opération, il n'est pas différé : un
@@ -427,7 +453,7 @@ def extraire_gabarit(individu_id: str, requete: Request, agent: str | None = Non
     db.journaliser("EXTRACTION", individu_id,
                    {"modele": gabarit.NOM_MODELE, "dimension": gabarit.DIMENSION,
                     "detecteur": detecteur, "image_effacee": True},
-                   acteur=agent, ip=requete.client.host if requete.client else None)
+                   acteur=poste["identifiant"], ip=requete.client.host if requete.client else None)
 
     return {
         "gabarit_id": str(ligne["id"]),
@@ -439,7 +465,7 @@ def extraire_gabarit(individu_id: str, requete: Request, agent: str | None = Non
 
 
 @app.get(f"{B}/individus/{{individu_id}}/gabarits")
-def lister_gabarits(individu_id: str):
+def lister_gabarits(individu_id: str, poste: dict = Depends(auth.poste_courant)):
     """Les gabarits d'un individu — sans les vecteurs, qui ne se publient pas."""
     return db.interroger(
         """SELECT id, modalite, modele, dimension, score_qualite, actif, created_at
@@ -449,7 +475,8 @@ def lister_gabarits(individu_id: str):
 
 @app.post(f"{B}/individus/{{individu_id}}/capture")
 async def capturer(individu_id: str, requete: Request,
-                   fichier: UploadFile = File(...), agent: str | None = None):
+                   fichier: UploadFile = File(...),
+                   poste: dict = Depends(auth.poste_courant)):
     """Capture un visage, mesure sa qualité, et rend un verdict motivé.
 
     La capture est enregistrée **même lorsqu'elle échoue** : c'est ce qui
@@ -480,7 +507,7 @@ async def capturer(individu_id: str, requete: Request,
            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            RETURNING id, created_at""",
         (individu_id, config.MODALITE, resultat.score, resultat.verdict,
-         resultat.motif, agent, resultat.largeur, resultat.hauteur,
+         resultat.motif, poste["identifiant"], resultat.largeur, resultat.hauteur,
          resultat.visages, resultat.detecteur, json.dumps(resultat.mesures),
          resultat.vivant, resultat.score_vivacite,
          # L'image n'est conservée que si elle sert : elle alimentera
@@ -493,7 +520,7 @@ async def capturer(individu_id: str, requete: Request,
                     "detecteur": resultat.detecteur, "visages": resultat.visages,
                     "vivant": resultat.vivant,
                     "score_vivacite": resultat.score_vivacite},
-                   acteur=agent,
+                   acteur=poste["identifiant"],
                    ip=requete.client.host if requete.client else None)
 
     reponse = {"capture_id": str(ligne["id"]), **resultat.as_dict(),
@@ -506,7 +533,7 @@ async def capturer(individu_id: str, requete: Request,
 
 
 @app.get(f"{B}/vivacite/defi")
-def defi_vivacite():
+def defi_vivacite(poste: dict = Depends(auth.poste_courant)):
     """Tire au hasard le mouvement à demander au citoyen.
 
     Le tirage doit être fait par le serveur, juste avant la capture : un
@@ -521,7 +548,7 @@ def defi_vivacite():
 @app.post(f"{B}/individus/{{individu_id}}/capture-vivante")
 async def capturer_vivant(individu_id: str, requete: Request,
                           mouvement: str, fichiers: list[UploadFile] = File(...),
-                          agent: str | None = None):
+                          poste: dict = Depends(auth.poste_courant)):
     """Capture avec vérification active — plusieurs images, un mouvement imposé.
 
     C'est le seul des deux contrôles à opposer une vraie difficulté à un
@@ -570,14 +597,14 @@ async def capturer_vivant(individu_id: str, requete: Request,
            VALUES (%s, %s, %s, %s, %s, %s, 'yunet', 1, %s, %s, %s, %s)
            RETURNING id""",
         (individu_id, config.MODALITE, meilleur_score, verdict,
-         None if vivant else detail.get("motif"), agent,
+         None if vivant else detail.get("motif"), poste["identifiant"],
          json.dumps(detail), vivant, score_passif,
          octets if vivant else None))
 
     db.journaliser("CAPTURE_VIVANTE", individu_id,
                    {"mouvement": mouvement, "images": len(fichiers),
                     "vivant": vivant, "amplitude": detail.get("amplitude")},
-                   acteur=agent, ip=requete.client.host if requete.client else None)
+                   acteur=poste["identifiant"], ip=requete.client.host if requete.client else None)
 
     reponse = {"capture_id": str(ligne_bd["id"]), "verdict": verdict,
                "vivant": vivant, "score_qualite": meilleur_score, **detail}
@@ -585,7 +612,7 @@ async def capturer_vivant(individu_id: str, requete: Request,
 
 
 @app.get(f"{B}/individus/{{individu_id}}/captures")
-def lister_captures(individu_id: str):
+def lister_captures(individu_id: str, poste: dict = Depends(auth.poste_courant)):
     """L'historique des captures, sans les images."""
     return db.interroger(
         """SELECT id, verdict, motif, score_qualite, mesures, visages_detectes,
@@ -613,12 +640,13 @@ M = "/v1/mock-identity-system"
 
 
 @app.get(f"{M}/keys.json")
-def esignet_keys():
+def esignet_keys(_: None = Depends(auth.verifier_origine_esignet)):
     return esignet.envelopper(esignet.certificats())
 
 
 @app.post(f"{M}/send-otp/{{relying_party}}/{{client_id}}")
-async def esignet_send_otp(relying_party: str, client_id: str, requete: Request):
+async def esignet_send_otp(relying_party: str, client_id: str, requete: Request,
+                           _: None = Depends(auth.verifier_origine_esignet)):
     corps = await requete.json()
     demande = corps.get("request", corps)
     resultat = esignet.envoyer_code(demande.get("transactionId"),
@@ -633,7 +661,8 @@ async def esignet_send_otp(relying_party: str, client_id: str, requete: Request)
 
 @app.post(f"{M}/kyc-auth/{{relying_party}}/{{client_id}}")
 @app.post(f"{M}/v2/kyc-auth/{{relying_party}}/{{client_id}}")
-async def esignet_kyc_auth(relying_party: str, client_id: str, requete: Request):
+async def esignet_kyc_auth(relying_party: str, client_id: str, requete: Request,
+                           _: None = Depends(auth.verifier_origine_esignet)):
     corps = await requete.json()
     demande = corps.get("request", corps)
     resultat = esignet.authentifier(relying_party, client_id, demande)
@@ -647,7 +676,8 @@ async def esignet_kyc_auth(relying_party: str, client_id: str, requete: Request)
 @app.post(f"{M}/kyc-exchange/{{relying_party}}/{{client_id}}")
 @app.post(f"{M}/v2/kyc-exchange/{{relying_party}}/{{client_id}}")
 @app.post(f"{M}/v3/kyc-exchange/{{relying_party}}/{{client_id}}")
-async def esignet_kyc_exchange(relying_party: str, client_id: str, requete: Request):
+async def esignet_kyc_exchange(relying_party: str, client_id: str, requete: Request,
+                               _: None = Depends(auth.verifier_origine_esignet)):
     corps = await requete.json()
     demande = corps.get("request", corps)
     resultat = esignet.echanger(relying_party, client_id, demande)

@@ -4,267 +4,2414 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Poste d'enrôlement — Registre national</title>
+
 <style>
 :root{
-  --vert:#087F58; --vert-clair:#12A374; --menthe:#3DDC97; --vert-fonce:#0B3D2C;
-  --encre:#10251D; --gris:#71827C; --bord:#E4EBE7; --fond:#F5F8F6;
-  --ambre:#854F0B; --ambre-clair:#FAEEDA; --rouge:#A32D2D; --rouge-clair:#FCEBEB;
-  --sarcelle:#0E5A68; --sarcelle-clair:#D2EEF2;
+  --green:#087f58;
+  --green-2:#0aa873;
+  --green-3:#37d69a;
+  --green-dark:#063b2b;
+  --ink:#10251d;
+  --muted:#71827c;
+  --line:#e3ebe7;
+  --bg:#f3f7f5;
+  --white:#fff;
+  --blue:#176b78;
+  --blue-bg:#e4f4f6;
+  --amber:#9a610b;
+  --amber-bg:#fff5df;
+  --red:#a32d2d;
+  --red-bg:#fff0f0;
+  --shadow:0 12px 35px rgba(16,37,29,.07);
+  --radius:18px;
 }
+
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--fond);color:var(--encre);line-height:1.55}
-header{background:linear-gradient(135deg,var(--vert-fonce),var(--vert));color:#fff;padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
-header h1{font-size:1.05rem;font-weight:600}
-header .sous{font-size:.78rem;opacity:.75}
-header .etat{font-size:.75rem;background:rgba(255,255,255,.15);padding:.3rem .7rem;border-radius:99px}
-main{max-width:1080px;margin:1.5rem auto;padding:0 1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-.carte{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:1.2rem}
-.carte h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.6px;color:var(--gris);font-weight:600;margin-bottom:.9rem}
-label{display:block;font-size:.8rem;font-weight:600;margin:.6rem 0 .25rem}
-input,select{width:100%;padding:.55rem .7rem;border:1px solid var(--bord);border-radius:8px;font-size:.9rem;font-family:inherit}
-input:focus,select:focus{outline:none;border-color:var(--vert-clair);box-shadow:0 0 0 3px rgba(18,163,116,.13)}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
-button{font-family:inherit;font-size:.88rem;font-weight:600;border:none;border-radius:8px;padding:.62rem 1.1rem;cursor:pointer;transition:.15s}
-button:disabled{opacity:.45;cursor:not-allowed}
-.primaire{background:var(--vert);color:#fff}
-.primaire:hover:not(:disabled){background:var(--vert-clair)}
-.secondaire{background:#fff;color:var(--encre);border:1px solid var(--bord)}
-.pleine{width:100%}
-video,canvas#apercu{width:100%;border-radius:10px;background:#000;display:block;aspect-ratio:4/3;object-fit:cover}
-.viseur{position:relative}
-.viseur .cadre{position:absolute;inset:12% 22%;border:2px dashed rgba(255,255,255,.55);border-radius:50%/60%;pointer-events:none}
-.etapes{list-style:none;font-size:.85rem}
-.etapes li{display:flex;align-items:flex-start;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--bord)}
-.etapes li:last-child{border-bottom:none}
-.pastille{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--bord);color:var(--gris);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;margin-top:1px}
-.pastille.ok{background:var(--vert);color:#fff}
-.pastille.ko{background:var(--rouge);color:#fff}
-.pastille.encours{background:var(--sarcelle);color:#fff}
-.etapes .txt{flex:1}
-.etapes .motif{font-size:.78rem;color:var(--gris);margin-top:.15rem}
-.avis{padding:.75rem .9rem;border-radius:8px;font-size:.85rem;margin-top:.9rem;display:none}
-.avis.ok{background:#E1F5EE;color:#04342C;border:1px solid var(--vert);display:block}
-.avis.ko{background:var(--rouge-clair);color:var(--rouge);border:1px solid var(--rouge);display:block}
-.avis.info{background:var(--sarcelle-clair);color:var(--sarcelle);border:1px solid var(--sarcelle);display:block}
-.avis.attente{background:var(--ambre-clair);color:var(--ambre);border:1px solid var(--ambre);display:block}
-.mesures{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:.5rem;margin-top:.7rem}
-.mesure{background:var(--fond);border-radius:8px;padding:.45rem .55rem;text-align:center}
-.mesure .n{font-size:1rem;font-weight:700}
-.mesure .l{font-size:.68rem;color:var(--gris);text-transform:uppercase;letter-spacing:.4px}
-.uin{background:linear-gradient(135deg,var(--vert-fonce),var(--vert));border-radius:12px;padding:1.1rem;text-align:center;margin-top:.9rem}
-.uin .l{color:rgba(255,255,255,.7);font-size:.7rem;text-transform:uppercase;letter-spacing:1px}
-.uin .n{color:var(--menthe);font-family:ui-monospace,Menlo,monospace;font-size:1.35rem;font-weight:800;letter-spacing:.18rem;margin-top:.3rem}
-.rappel{font-size:.78rem;color:var(--gris);margin-top:.7rem;padding-left:.8rem;border-left:2px solid var(--bord)}
+
+body{
+  min-height:100vh;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%,rgba(55,214,154,.10),transparent 28%),
+    var(--bg);
+  color:var(--ink);
+  line-height:1.5;
+}
+
+/* ================= HEADER ================= */
+
+header{
+  height:72px;
+  padding:0 30px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  color:#fff;
+  background:
+    linear-gradient(110deg,#052f23 0%,#087f58 58%,#099a6a 100%);
+  box-shadow:0 3px 20px rgba(0,0,0,.12);
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.logo{
+  width:39px;
+  height:39px;
+  border-radius:11px;
+  display:grid;
+  place-items:center;
+  font-size:.78rem;
+  font-weight:900;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.22);
+}
+
+header h1{
+  font-size:1rem;
+  font-weight:700;
+  letter-spacing:-.2px;
+}
+
+header .sous{
+  margin-top:1px;
+  font-size:.72rem;
+  color:rgba(255,255,255,.67);
+}
+
+.header-right{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.status{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:7px 11px;
+  border-radius:999px;
+  font-size:.72rem;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.12);
+}
+
+.status-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#48e5a7;
+  box-shadow:0 0 0 4px rgba(72,229,167,.12);
+}
+
+.agent{
+  padding:7px 11px;
+  border-radius:9px;
+  background:rgba(0,0,0,.15);
+  font-family:ui-monospace,monospace;
+  font-size:.72rem;
+}
+
+/* ================= LAYOUT ================= */
+
+.layout{
+  width:min(1450px,calc(100% - 40px));
+  margin:24px auto;
+  display:grid;
+  grid-template-columns:245px minmax(0,1fr);
+  gap:20px;
+}
+
+/* ================= SIDEBAR ================= */
+
+.sidebar{
+  position:relative;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px 17px;
+  box-shadow:var(--shadow);
+  min-height:calc(100vh - 120px);
+}
+
+.sidebar-title{
+  padding:0 8px 18px;
+  color:var(--muted);
+  font-size:.68rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+.steps{
+  list-style:none;
+  position:relative;
+}
+
+.steps:before{
+  content:"";
+  position:absolute;
+  left:17px;
+  top:21px;
+  bottom:21px;
+  width:1px;
+  background:#dfe8e4;
+}
+
+.step{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  padding:9px 7px;
+  margin-bottom:7px;
+  border-radius:12px;
+}
+
+.step.active{
+  background:#eff9f5;
+}
+
+.step-icon{
+  flex-shrink:0;
+  width:22px;
+  height:22px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#f1f4f3;
+  border:1px solid #dce5e1;
+  color:#8b9994;
+  font-size:.67rem;
+  font-weight:800;
+}
+
+.step.active .step-icon{
+  color:#fff;
+  background:var(--green);
+  border-color:var(--green);
+  box-shadow:0 0 0 4px rgba(8,127,88,.10);
+}
+
+.step.ok .step-icon{
+  color:#fff;
+  background:var(--green);
+  border-color:var(--green);
+}
+
+.step.ko .step-icon{
+  color:#fff;
+  background:var(--red);
+  border-color:var(--red);
+}
+
+.step.encours .step-icon{
+  color:#fff;
+  background:var(--blue);
+  border-color:var(--blue);
+}
+
+.step strong{
+  display:block;
+  font-size:.78rem;
+}
+
+.step small{
+  display:block;
+  margin-top:2px;
+  color:var(--muted);
+  font-size:.67rem;
+  line-height:1.35;
+}
+
+.sidebar-bottom{
+  position:absolute;
+  left:17px;
+  right:17px;
+  bottom:17px;
+  padding:12px;
+  display:flex;
+  gap:9px;
+  border-radius:12px;
+  background:#f5f8f6;
+  border:1px solid var(--line);
+}
+
+.sidebar-bottom .shield{
+  width:25px;
+  height:25px;
+  flex-shrink:0;
+  display:grid;
+  place-items:center;
+  border-radius:8px;
+  color:var(--green);
+  background:#e1f5ed;
+  font-size:.75rem;
+}
+
+.sidebar-bottom strong{
+  display:block;
+  font-size:.68rem;
+}
+
+.sidebar-bottom span{
+  display:block;
+  margin-top:2px;
+  color:var(--muted);
+  font-size:.62rem;
+  line-height:1.35;
+}
+
+/* ================= MAIN ================= */
+
+main{
+  min-width:0;
+}
+
+.page-head{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:20px;
+  margin:3px 3px 18px;
+}
+
+.eyebrow{
+  display:block;
+  color:var(--green);
+  font-size:.67rem;
+  font-weight:800;
+  letter-spacing:1.3px;
+  text-transform:uppercase;
+}
+
+.page-head h2{
+  margin-top:3px;
+  font-size:1.45rem;
+  letter-spacing:-.7px;
+}
+
+.page-head p{
+  margin-top:3px;
+  color:var(--muted);
+  font-size:.78rem;
+}
+
+.secure{
+  padding:7px 11px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:#fff;
+  color:var(--muted);
+  font-size:.68rem;
+  white-space:nowrap;
+}
+
+.secure i{
+  display:inline-block;
+  width:6px;
+  height:6px;
+  margin-right:5px;
+  border-radius:50%;
+  background:var(--green-2);
+}
+
+/* ================= GRID ================= */
+
+.content{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 300px;
+  gap:18px;
+}
+
+.card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:22px;
+}
+
+.card-title{
+  color:var(--muted);
+  font-size:.68rem;
+  font-weight:800;
+  letter-spacing:.9px;
+  text-transform:uppercase;
+  margin-bottom:17px;
+}
+
+h3{
+  font-size:1.1rem;
+  letter-spacing:-.3px;
+}
+
+/* ================= FORM ================= */
+
+.form-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+
+.field.wide{
+  grid-column:1/-1;
+}
+
+label span{
+  display:block;
+  margin-bottom:6px;
+  font-size:.72rem;
+  font-weight:700;
+}
+
+input,select{
+  width:100%;
+  height:43px;
+  padding:0 12px;
+  color:var(--ink);
+  background:#fbfcfc;
+  border:1px solid var(--line);
+  border-radius:10px;
+  outline:none;
+  font:inherit;
+  font-size:.82rem;
+  transition:.15s;
+}
+
+input:hover,select:hover{
+  border-color:#cbdad4;
+}
+
+input:focus,select:focus{
+  border-color:var(--green-2);
+  background:#fff;
+  box-shadow:0 0 0 4px rgba(10,168,115,.10);
+}
+
+.form-actions{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-top:20px;
+  padding-top:17px;
+  border-top:1px solid var(--line);
+}
+
+.security-note{
+  display:flex;
+  gap:9px;
+  align-items:center;
+}
+
+.security-note .icon{
+  width:31px;
+  height:31px;
+  display:grid;
+  place-items:center;
+  border-radius:9px;
+  color:var(--green);
+  background:#e6f6f0;
+}
+
+.security-note strong{
+  display:block;
+  font-size:.7rem;
+}
+
+.security-note small{
+  display:block;
+  margin-top:2px;
+  color:var(--muted);
+  font-size:.64rem;
+}
+
+button{
+  min-height:43px;
+  padding:0 17px;
+  border-radius:10px;
+  border:0;
+  font:inherit;
+  font-size:.78rem;
+  font-weight:750;
+  cursor:pointer;
+  transition:.15s;
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.primary{
+  color:#fff;
+  background:linear-gradient(135deg,var(--green),var(--green-2));
+  box-shadow:0 7px 17px rgba(8,127,88,.18);
+}
+
+.primary:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 9px 20px rgba(8,127,88,.25);
+}
+
+.secondary{
+  color:var(--ink);
+  background:#fff;
+  border:1px solid var(--line);
+}
+
+/* ================= CAMERA ================= */
+
+.capture-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:15px;
+  margin-bottom:15px;
+}
+
+.capture-head h3{
+  margin-top:-7px;
+  font-size:1.15rem;
+}
+
+.capture-head p{
+  margin-top:4px;
+  color:var(--muted);
+  font-size:.72rem;
+}
+
+.camera-state{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 9px;
+  border-radius:999px;
+  color:var(--green);
+  background:#eaf8f3;
+  font-size:.65rem;
+  font-weight:700;
+}
+
+.camera-state i{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--green-2);
+}
+
+.camera{
+  position:relative;
+  overflow:hidden;
+  aspect-ratio:4/3;
+  border-radius:15px;
+  background:#07120e;
+  border:1px solid #18342a;
+}
+
+video,canvas#apercu{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+}
+
+.camera-overlay{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+
+.camera-overlay:before,
+.camera-overlay:after{
+  content:"";
+  position:absolute;
+  width:32px;
+  height:32px;
+  border-color:rgba(255,255,255,.75);
+  border-style:solid;
+}
+
+.camera-overlay:before{
+  top:18px;
+  left:18px;
+  border-width:2px 0 0 2px;
+}
+
+.camera-overlay:after{
+  right:18px;
+  bottom:18px;
+  border-width:0 2px 2px 0;
+}
+
+.face-frame{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:35%;
+  height:60%;
+  transform:translate(-50%,-50%);
+  border:2px dashed rgba(255,255,255,.72);
+  border-radius:50% 50% 47% 47%;
+  box-shadow:0 0 0 999px rgba(0,0,0,.09);
+}
+
+.face-frame:after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:18%;
+  width:5px;
+  height:5px;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:#fff;
+  box-shadow:
+    -34px 10px 0 -1px rgba(255,255,255,.75),
+    34px 10px 0 -1px rgba(255,255,255,.75);
+}
+
+.camera-label{
+  position:absolute;
+  top:14px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:5px 9px;
+  border-radius:7px;
+  background:rgba(0,0,0,.35);
+  color:#fff;
+  font-size:.57rem;
+  font-weight:700;
+  letter-spacing:.7px;
+  backdrop-filter:blur(5px);
+}
+
+.camera-metrics{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-top:11px;
+}
+
+.camera-metric{
+  padding:9px 10px;
+  border-radius:9px;
+  background:#f6f9f7;
+  border:1px solid var(--line);
+  font-size:.65rem;
+}
+
+.camera-metric b{
+  color:var(--green);
+  margin-right:5px;
+}
+
+.camera-actions{
+  display:flex;
+  gap:10px;
+  margin-top:13px;
+}
+
+.camera-actions button{
+  flex:1;
+}
+
+.capture{
+  color:#fff;
+  background:linear-gradient(135deg,#087f58,#0caf78);
+}
+
+.capture:before{
+  content:"";
+  display:inline-block;
+  width:10px;
+  height:10px;
+  margin-right:7px;
+  border:2px solid currentColor;
+  border-radius:50%;
+  vertical-align:-1px;
+}
+
+/* ================= SUMMARY ================= */
+
+.summary .card-title{
+  margin-bottom:14px;
+}
+
+.person{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--line);
+}
+
+.avatar{
+  width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  border-radius:12px;
+  color:var(--green);
+  background:linear-gradient(135deg,#dff5ec,#effaf6);
+  font-weight:800;
+  font-size:.78rem;
+}
+
+.person strong{
+  display:block;
+  font-size:.8rem;
+}
+
+.person span{
+  display:block;
+  margin-top:2px;
+  color:var(--muted);
+  font-size:.65rem;
+}
+
+.data{
+  margin-top:4px;
+}
+
+.data-row{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:11px 0;
+  border-bottom:1px solid #edf1ef;
+}
+
+.data-row:last-child{
+  border-bottom:0;
+}
+
+.data-row span{
+  color:var(--muted);
+  font-size:.65rem;
+}
+
+.data-row strong{
+  text-align:right;
+  font-size:.67rem;
+}
+
+.summary-empty{
+  padding:30px 10px;
+  text-align:center;
+}
+
+.summary-empty .number{
+  width:46px;
+  height:46px;
+  display:grid;
+  place-items:center;
+  margin:0 auto 10px;
+  border-radius:14px;
+  background:#f1f5f3;
+  color:var(--muted);
+  font-size:.7rem;
+  font-weight:800;
+}
+
+.summary-empty strong{
+  display:block;
+  font-size:.75rem;
+}
+
+.summary-empty p{
+  margin-top:5px;
+  color:var(--muted);
+  font-size:.66rem;
+}
+
+.metrics-title{
+  margin-top:20px;
+  padding-top:18px;
+  border-top:1px solid var(--line);
+}
+
+.metrics{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+}
+
+.metric{
+  padding:9px;
+  border-radius:9px;
+  background:#f5f8f6;
+  text-align:center;
+}
+
+.metric strong{
+  display:block;
+  font-size:.88rem;
+}
+
+.metric span{
+  color:var(--muted);
+  font-size:.58rem;
+  text-transform:uppercase;
+}
+
+/* ================= ALERT ================= */
+
+.notice{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin-top:15px;
+  padding:12px;
+  border-radius:11px;
+  border:1px solid;
+}
+
+.notice-icon{
+  width:25px;
+  height:25px;
+  flex-shrink:0;
+  display:grid;
+  place-items:center;
+  border-radius:8px;
+  font-weight:900;
+}
+
+.notice strong{
+  display:block;
+  font-size:.73rem;
+}
+
+.notice span{
+  display:block;
+  margin-top:2px;
+  font-size:.66rem;
+}
+
+.notice.info{
+  color:var(--blue);
+  background:var(--blue-bg);
+  border-color:#bde1e6;
+}
+
+.notice.info .notice-icon{background:#cdebef}
+
+.notice.success{
+  color:#075b40;
+  background:#e5f7f0;
+  border-color:#a9dfcb;
+}
+
+.notice.success .notice-icon{background:#c7efdf}
+
+.notice.warning{
+  color:var(--amber);
+  background:var(--amber-bg);
+  border-color:#efd49a;
+}
+
+.notice.warning .notice-icon{background:#f9e9c3}
+
+.notice.error{
+  color:var(--red);
+  background:var(--red-bg);
+  border-color:#efc2c2;
+}
+
+.notice.error .notice-icon{background:#f9dcdc}
+
+/* ================= VERDICT ================= */
+
+.verdict{
+  text-align:center;
+  padding:18px 10px 5px;
+}
+
+.verdict-icon{
+  width:58px;
+  height:58px;
+  display:grid;
+  place-items:center;
+  margin:0 auto 13px;
+  border-radius:18px;
+  font-size:1.5rem;
+  font-weight:900;
+}
+
+.verdict.success .verdict-icon{
+  color:var(--green);
+  background:#e2f7ee;
+}
+
+.verdict.warning .verdict-icon{
+  color:var(--amber);
+  background:#fff0d0;
+}
+
+.verdict.danger .verdict-icon{
+  color:var(--red);
+  background:#fde2e2;
+}
+
+.verdict-label{
+  color:var(--muted);
+  font-size:.62rem;
+  font-weight:800;
+  letter-spacing:1.2px;
+}
+
+.verdict h3{
+  margin-top:4px;
+  font-size:1.4rem;
+}
+
+.verdict p{
+  max-width:540px;
+  margin:6px auto 17px;
+  color:var(--muted);
+  font-size:.74rem;
+}
+
+.verdict-stats{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  max-width:500px;
+  margin:auto;
+}
+
+.verdict-stat{
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:#fafcfa;
+}
+
+.verdict-stat strong{
+  display:block;
+  font-size:1rem;
+}
+
+.verdict-stat span{
+  color:var(--muted);
+  font-size:.6rem;
+}
+
+.uin{
+  max-width:500px;
+  margin:15px auto;
+  padding:20px;
+  color:#fff;
+  border-radius:15px;
+  background:linear-gradient(135deg,#063b2b,#087f58);
+  box-shadow:0 12px 25px rgba(8,127,88,.18);
+}
+
+.uin-label{
+  color:rgba(255,255,255,.65);
+  font-size:.6rem;
+  font-weight:700;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+
+.uin-number{
+  margin:6px 0 4px;
+  color:#55e7af;
+  font-family:ui-monospace,monospace;
+  font-size:1.45rem;
+  font-weight:900;
+  letter-spacing:.16em;
+}
+
+.uin small{
+  color:rgba(255,255,255,.58);
+  font-size:.6rem;
+}
+
+.match{
+  max-width:500px;
+  margin:15px auto;
+  padding:14px;
+  text-align:left;
+  border-radius:12px;
+  background:#fafafa;
+  border:1px solid var(--line);
+}
+
+.match span{
+  color:var(--muted);
+  font-size:.62rem;
+}
+
+.match strong{
+  display:block;
+  margin:3px 0 8px;
+  font-size:.8rem;
+}
+
+.match-bottom{
+  display:flex;
+  justify-content:space-between;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+}
+
+/* ================= FOOTER ================= */
+
+footer{
+  width:min(1450px,calc(100% - 40px));
+  margin:0 auto 20px;
+  display:flex;
+  justify-content:space-between;
+  color:#87958f;
+  font-size:.61rem;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media(max-width:1050px){
+  .layout{
+    grid-template-columns:210px minmax(0,1fr);
+  }
+
+  .content{
+    grid-template-columns:1fr;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+}
+
+@media(max-width:760px){
+  header{
+    height:auto;
+    min-height:68px;
+    padding:12px 15px;
+  }
+
+  .header-right .agent{
+    display:none;
+  }
+
+  .layout{
+    width:calc(100% - 20px);
+    margin:10px auto;
+    grid-template-columns:1fr;
+  }
+
+  .sidebar{
+    min-height:auto;
+    padding:12px;
+  }
+
+  .sidebar-title{
+    padding-bottom:10px;
+  }
+
+  .steps{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:4px;
+  }
+
+  .steps:before{
+    left:10%;
+    right:10%;
+    top:11px;
+    bottom:auto;
+    width:auto;
+    height:1px;
+  }
+
+  .step{
+    display:block;
+    text-align:center;
+    padding:4px;
+  }
+
+  .step-icon{
+    margin:auto;
+  }
+
+  .step strong{
+    margin-top:5px;
+    font-size:.57rem;
+  }
+
+  .step small{
+    display:none;
+  }
+
+  .sidebar-bottom{
+    display:none;
+  }
+
+  .page-head{
+    align-items:flex-start;
+    flex-direction:column;
+    margin-top:15px;
+  }
+
+  .content{
+    grid-template-columns:1fr;
+  }
+
+  .form-grid{
+    grid-template-columns:1fr;
+  }
+
+  .field.wide{
+    grid-column:auto;
+  }
+
+  .form-actions{
+    align-items:stretch;
+    flex-direction:column;
+  }
+
+  .camera-metrics{
+    grid-template-columns:1fr;
+  }
+
+  .summary{
+    display:block;
+  }
+
+  footer{
+    width:calc(100% - 20px);
+    flex-direction:column;
+    gap:4px;
+  }
+}
 </style>
 </head>
+
 <body>
+
 <header>
-  <div>
-    <h1>Poste d'enrôlement</h1>
-    <div class="sous">Registre national — l'identifiant est délivré ici, après biométrie</div>
+  <div class="brand">
+    <div class="logo">RN</div>
+    <div>
+      <h1>Registre national</h1>
+      <div class="sous">Poste d'enrôlement biométrique · 2026</div>
+    </div>
   </div>
-  <div class="etat" id="etat">vérification…</div>
+
+  <div class="header-right">
+    <div class="status">
+      <span class="status-dot"></span>
+      <span id="etat">Vérification…</span>
+    </div>
+    <div class="agent" id="agent-label">poste-1</div>
+  </div>
 </header>
 
-<main>
-  <!-- ── colonne gauche : état civil et capture ── -->
-  <div>
-    <div class="carte" id="carte-civil">
-      <h2>1 · État civil</h2>
-      <label>Nom *</label><input id="nom" placeholder="BARRY">
-      <label>Prénom *</label><input id="prenom" placeholder="Kadiatou">
-      <div class="duo">
-        <div><label>Date de naissance *</label><input id="naissance" type="date"></div>
-        <div><label>Sexe</label><select id="sexe"><option value="">—</option><option value="F">Féminin</option><option value="M">Masculin</option></select></div>
+<div class="layout">
+
+  <!-- ================= SIDEBAR ================= -->
+
+  <aside class="sidebar">
+    <div class="sidebar-title">Parcours d'enrôlement</div>
+
+    <ul class="steps">
+
+      <li class="step active" id="step-dossier">
+        <span class="step-icon">1</span>
+        <div>
+          <strong>État civil</strong>
+          <small data-m="dossier">Ouverture du dossier</small>
+        </div>
+      </li>
+
+      <li class="step" id="step-capture">
+        <span class="step-icon">2</span>
+        <div>
+          <strong>Capture</strong>
+          <small data-m="capture">Capture biométrique</small>
+        </div>
+      </li>
+
+      <li class="step" id="step-gabarit">
+        <span class="step-icon">3</span>
+        <div>
+          <strong>Gabarit</strong>
+          <small data-m="gabarit">Extraction biométrique</small>
+        </div>
+      </li>
+
+      <li class="step" id="step-dedup">
+        <span class="step-icon">4</span>
+        <div>
+          <strong>Déduplication</strong>
+          <small data-m="dedup">Contrôle 1:N</small>
+        </div>
+      </li>
+
+      <li class="step" id="step-uin">
+        <span class="step-icon">5</span>
+        <div>
+          <strong>Identifiant</strong>
+          <small data-m="uin">Délivrance nationale</small>
+        </div>
+      </li>
+
+    </ul>
+
+    <div class="sidebar-bottom">
+      <div class="shield">✓</div>
+      <div>
+        <strong>Données protégées</strong>
+        <span>La capture temporaire est supprimée après extraction du gabarit.</span>
       </div>
-      <label>Lieu de naissance</label><input id="lieu" placeholder="Labé">
-      <div class="duo">
-        <div><label>Téléphone</label><input id="tel" placeholder="+224…"></div>
-        <div><label>Courriel</label><input id="mail" placeholder="nom@exemple.gn"></div>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+
+  <main>
+
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Enrôlement</span>
+        <h2 id="titre-page">Nouveau dossier</h2>
+        <p id="sous-titre">Créez un dossier puis réalisez la capture biométrique.</p>
       </div>
-      <button class="primaire pleine" id="b-ouvrir" style="margin-top:1rem">Ouvrir le dossier</button>
-      <div class="rappel">Aucun identifiant n'est attribué à ce stade : il se mérite après la déduplication.</div>
+
+      <div class="secure">
+        <i></i>
+        Session sécurisée
+      </div>
     </div>
 
-    <div class="carte" id="carte-capture" style="margin-top:1.5rem;display:none">
-      <h2>2 · Capture du visage</h2>
-      <div class="viseur">
-        <video id="flux" autoplay playsinline muted></video>
-        <canvas id="apercu" style="display:none"></canvas>
-        <div class="cadre"></div>
-      </div>
-      <div style="display:flex;gap:.7rem;margin-top:.9rem">
-        <button class="primaire" id="b-photo" style="flex:1">Capturer</button>
-        <button class="secondaire" id="b-reprendre" style="display:none;flex:1">Reprendre</button>
-      </div>
-      <div class="rappel">Le contrôle d'usurpation passe avant celui de la qualité : un tirage papier bien éclairé obtient d'excellents scores de qualité.</div>
-    </div>
-  </div>
+    <div class="content">
 
-  <!-- ── colonne droite : déroulé et verdicts ── -->
-  <div>
-    <div class="carte">
-      <h2>Déroulé</h2>
-      <ul class="etapes" id="etapes">
-        <li><span class="pastille" data-e="dossier">1</span><span class="txt">Ouverture du dossier<div class="motif" data-m="dossier"></div></span></li>
-        <li><span class="pastille" data-e="capture">2</span><span class="txt">Capture et contrôles<div class="motif" data-m="capture"></div></span></li>
-        <li><span class="pastille" data-e="gabarit">3</span><span class="txt">Extraction du gabarit<div class="motif" data-m="gabarit"></div></span></li>
-        <li><span class="pastille" data-e="dedup">4</span><span class="txt">Déduplication 1:N<div class="motif" data-m="dedup"></div></span></li>
-        <li><span class="pastille" data-e="uin">5</span><span class="txt">Identifiant national<div class="motif" data-m="uin"></div></span></li>
-      </ul>
-      <div class="avis" id="avis"></div>
-      <div class="mesures" id="mesures"></div>
-      <div id="zone-uin"></div>
-      <button class="secondaire pleine" id="b-nouveau" style="margin-top:1rem;display:none">Nouvel enrôlement</button>
+      <!-- ================= ZONE PRINCIPALE ================= -->
+
+      <section>
+
+        <!-- ETAT CIVIL -->
+
+        <div class="card" id="carte-civil">
+
+          <div class="card-title">1 · Identité civile</div>
+
+          <div class="form-grid">
+
+            <label>
+              <span>Nom *</span>
+              <input id="nom" placeholder="BARRY" autocomplete="family-name">
+            </label>
+
+            <label>
+              <span>Prénom *</span>
+              <input id="prenom" placeholder="Kadiatou" autocomplete="given-name">
+            </label>
+
+            <label>
+              <span>Date de naissance *</span>
+              <input id="naissance" type="date">
+            </label>
+
+            <label>
+              <span>Sexe</span>
+              <select id="sexe">
+                <option value="">Non renseigné</option>
+                <option value="F">Féminin</option>
+                <option value="M">Masculin</option>
+              </select>
+            </label>
+
+            <label class="field wide">
+              <span>Lieu de naissance</span>
+              <input id="lieu" placeholder="Labé">
+            </label>
+
+            <label>
+              <span>Téléphone</span>
+              <input id="tel" placeholder="+224…">
+            </label>
+
+            <label>
+              <span>Courriel</span>
+              <input id="mail" type="email" placeholder="nom@exemple.gn">
+            </label>
+
+          </div>
+
+          <div class="form-actions">
+
+            <div class="security-note">
+              <div class="icon">✓</div>
+              <div>
+                <strong>Identifiant non attribué</strong>
+                <small>Il sera délivré uniquement après la déduplication biométrique.</small>
+              </div>
+            </div>
+
+            <button class="primary" id="b-ouvrir">
+              Ouvrir le dossier →
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- ================= CAPTURE ================= -->
+
+        <div class="card" id="carte-capture" style="display:none;margin-top:18px">
+
+          <div class="capture-head">
+
+            <div>
+              <div class="card-title">2 · Capture biométrique</div>
+              <h3>Positionnez le visage dans le cadre</h3>
+              <p>Regardez la caméra, gardez une expression neutre et évitez les contre-jours.</p>
+            </div>
+
+            <div class="camera-state">
+              <i></i>
+              <span id="camera-state">Caméra active</span>
+            </div>
+
+          </div>
+
+          <div class="camera">
+
+            <video id="flux" autoplay playsinline muted></video>
+
+            <canvas id="apercu" style="display:none"></canvas>
+
+            <div class="camera-overlay"></div>
+
+            <div class="camera-label">
+              ZONE DE CAPTURE
+            </div>
+
+            <div class="face-frame"></div>
+
+          </div>
+
+          <div class="camera-metrics">
+
+            <div class="camera-metric">
+              <b>✓</b>
+              Visage centré
+            </div>
+
+            <div class="camera-metric">
+              <b>✓</b>
+              Éclairage correct
+            </div>
+
+            <div class="camera-metric">
+              <b id="anti-icon">○</b>
+              <span id="anti-text">Anti-usurpation</span>
+            </div>
+
+          </div>
+
+          <div class="camera-actions">
+
+            <button class="capture" id="b-photo">
+              Capturer le visage
+            </button>
+
+            <button class="secondary" id="b-reprendre" style="display:none">
+              ↻ Reprendre
+            </button>
+
+          </div>
+
+          <div class="notice info">
+            <div class="notice-icon">i</div>
+            <div>
+              <strong>Capture temporaire</strong>
+              <span>
+                L’image est utilisée pour les contrôles puis supprimée après extraction du gabarit.
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ================= AVIS ================= -->
+
+        <div class="notice" id="avis" style="display:none"></div>
+
+        <!-- ================= VERDICT ================= -->
+
+        <div class="card" id="verdict" style="display:none;margin-top:18px"></div>
+
+      </section>
+
+      <!-- ================= RESUME ================= -->
+
+      <aside class="card summary">
+
+        <div class="card-title">Résumé du dossier</div>
+
+        <div id="resume-vide" class="summary-empty">
+
+          <div class="number">01</div>
+
+          <strong>En attente du dossier</strong>
+
+          <p>
+            Les informations du citoyen apparaîtront ici après ouverture.
+          </p>
+
+        </div>
+
+        <div id="resume-personne" style="display:none">
+
+          <div class="person">
+
+            <div class="avatar" id="avatar">
+              KB
+            </div>
+
+            <div>
+              <strong id="resume-nom">Kadiatou BARRY</strong>
+              <span id="resume-lieu">Lieu non renseigné</span>
+            </div>
+
+          </div>
+
+          <div class="data">
+
+            <div class="data-row">
+              <span>Date de naissance</span>
+              <strong id="resume-date">—</strong>
+            </div>
+
+            <div class="data-row">
+              <span>Sexe</span>
+              <strong id="resume-sexe">—</strong>
+            </div>
+
+            <div class="data-row">
+              <span>Téléphone</span>
+              <strong id="resume-tel">—</strong>
+            </div>
+
+          </div>
+
+        </div>
+
+        <div id="zone-mesures" style="display:none">
+
+          <div class="card-title metrics-title">
+            Mesures biométriques
+          </div>
+
+          <div class="metrics" id="mesures"></div>
+
+        </div>
+
+      </aside>
+
     </div>
-  </div>
-</main>
+
+  </main>
+
+</div>
+
+<footer>
+  <span>Registre national · Poste d'enrôlement</span>
+  <span id="footer-agent">Agent : poste-1 · Session locale</span>
+</footer>
+
 
 <script>
+
 const API = '/v1/registre';
-const AGENT = new URLSearchParams(location.search).get('agent') || 'poste-1';
-let dossier = null, photo = null, flux = null;
+const AGENT =
+  new URLSearchParams(location.search).get('agent') || 'poste-1';
+
+let dossier = null;
+let photo = null;
+let flux = null;
 
 const $ = s => document.querySelector(s);
-const jalon = (n, etat, motif) => {
-  const p = document.querySelector(`[data-e="${n}"]`);
-  p.className = 'pastille' + (etat ? ' ' + etat : '');
-  if (etat === 'ok') p.textContent = '✓';
-  else if (etat === 'ko') p.textContent = '✕';
-  else if (etat === 'encours') p.textContent = '…';
-  document.querySelector(`[data-m="${n}"]`).textContent = motif || '';
-};
-const avis = (type, texte) => { const a = $('#avis'); a.className = 'avis ' + type; a.textContent = texte; };
-const mesures = obj => {
-  $('#mesures').innerHTML = !obj ? '' : Object.entries(obj)
-    .map(([k, v]) => `<div class="mesure"><div class="n">${Math.round(v)}</div><div class="l">${k}</div></div>`).join('');
-};
 
-async function appel(chemin, options = {}) {
-  const r = await fetch(API + chemin, options);
-  let d = {}; try { d = await r.json(); } catch (e) {}
-  return { ok: r.ok, statut: r.status, d };
-}
 
-// ── état du service
-(async () => {
-  try {
-    const r = await fetch('/health'); const d = await r.json();
-    const b = d.biometrie || {};
-    $('#etat').textContent = b.gabarit
-      ? `${b.modele_gabarit} · anti-usurpation ${b.anti_usurpation ? 'active' : 'désactivée'}`
-      : 'modèle absent';
-  } catch (e) { $('#etat').textContent = 'service injoignable'; }
-})();
+/* =========================================================
+   OUTILS UI
+========================================================= */
 
-// ── 1. ouvrir le dossier
-$('#b-ouvrir').onclick = async () => {
-  const corps = {
-    nom: $('#nom').value.trim(), prenom: $('#prenom').value.trim(),
-    date_naissance: $('#naissance').value,
-    lieu_naissance: $('#lieu').value.trim() || null,
-    sexe: $('#sexe').value || null,
-    telephone: $('#tel').value.trim() || null,
-    email: $('#mail').value.trim() || null,
-  };
-  if (!corps.nom || !corps.prenom || !corps.date_naissance) {
-    avis('ko', 'Nom, prénom et date de naissance sont obligatoires.'); return;
+function setStep(n, state, motif = '') {
+
+  const step = $('#step-' + n);
+
+  if (!step) return;
+
+  step.className = 'step ' + (state || '');
+
+  const icon = step.querySelector('.step-icon');
+
+  if (state === 'ok') {
+    icon.textContent = '✓';
   }
-  jalon('dossier', 'encours');
-  const { ok, d } = await appel('/individus', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(corps),
-  });
-  if (!ok) { jalon('dossier', 'ko'); avis('ko', d.detail || 'Ouverture refusée'); return; }
-  dossier = d.id;
-  jalon('dossier', 'ok', `${corps.prenom} ${corps.nom}`);
-  avis('info', 'Dossier ouvert. Aucun identifiant à ce stade.');
-  $('#carte-civil').querySelectorAll('input,select,button').forEach(e => e.disabled = true);
-  $('#carte-capture').style.display = 'block';
-  demarrerCamera();
-};
+  else if (state === 'ko') {
+    icon.textContent = '×';
+  }
+  else if (state === 'encours') {
+    icon.textContent = '…';
+  }
+  else {
+    const index = {
+      dossier:1,
+      capture:2,
+      gabarit:3,
+      dedup:4,
+      uin:5
+    };
 
-// ── 2. caméra
-async function demarrerCamera() {
-  try {
-    flux = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 960 } });
-    $('#flux').srcObject = flux;
-  } catch (e) {
-    avis('ko', "Caméra inaccessible — autorisez l'accès, ou branchez une webcam.");
+    icon.textContent = index[n];
+  }
+
+  const text = step.querySelector(`[data-m="${n}"]`);
+
+  if (text) {
+    text.textContent = motif || ({
+      dossier:'Ouverture du dossier',
+      capture:'Capture biométrique',
+      gabarit:'Extraction biométrique',
+      dedup:'Contrôle 1:N',
+      uin:'Délivrance nationale'
+    }[n]);
   }
 }
-function arreterCamera() { if (flux) { flux.getTracks().forEach(t => t.stop()); flux = null; } }
 
-$('#b-photo').onclick = async () => {
-  const v = $('#flux'), c = $('#apercu');
-  // On capture à la résolution native : agrandir une image détruit la
-  // netteté au lieu d'en créer, et le contrôle de qualité la refuse.
-  c.width = v.videoWidth; c.height = v.videoHeight;
-  c.getContext('2d').drawImage(v, 0, 0);
-  photo = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
-  v.style.display = 'none'; c.style.display = 'block';
-  $('#b-photo').style.display = 'none'; $('#b-reprendre').style.display = 'block';
-  arreterCamera();
-  await envoyer();
-};
 
-$('#b-reprendre').onclick = () => {
-  $('#apercu').style.display = 'none'; $('#flux').style.display = 'block';
-  $('#b-reprendre').style.display = 'none'; $('#b-photo').style.display = 'block';
-  ['capture', 'gabarit', 'dedup', 'uin'].forEach(n => jalon(n, '', ''));
-  mesures(null); $('#avis').className = 'avis'; $('#zone-uin').innerHTML = '';
-  demarrerCamera();
-};
+function notice(type, title, text) {
 
-// ── 3 à 5 : contrôles, gabarit, déduplication
-async function envoyer() {
-  jalon('capture', 'encours');
-  const fd = new FormData(); fd.append('fichier', photo, 'capture.jpg');
-  const { ok, d } = await appel(`/individus/${dossier}/capture?agent=${encodeURIComponent(AGENT)}`,
-                                { method: 'POST', body: fd });
-  mesures(d.mesures);
-  if (!ok) {
-    jalon('capture', 'ko', d.motif || d.detail);
-    // Le motif est affiché en clair : sans lui, l'agent recommence à l'aveugle.
-    avis('ko', d.motif || 'Capture refusée. Reprenez la photo.');
+  const a = $('#avis');
+
+  a.style.display = 'flex';
+
+  a.className = 'notice ' + type;
+
+  let icon = 'i';
+
+  if (type === 'success') icon = '✓';
+  if (type === 'error') icon = '×';
+  if (type === 'warning') icon = '!';
+  
+  a.innerHTML = `
+    <div class="notice-icon">${icon}</div>
+    <div>
+      <strong>${title}</strong>
+      <span>${text}</span>
+    </div>
+  `;
+}
+
+
+function clearNotice() {
+
+  $('#avis').style.display = 'none';
+
+}
+
+
+function mesures(obj) {
+
+  const zone = $('#zone-mesures');
+  const box = $('#mesures');
+
+  if (!obj) {
+
+    zone.style.display = 'none';
+    box.innerHTML = '';
+
     return;
   }
-  jalon('capture', 'ok', `qualité ${d.score_qualite} · ${d.detecteur}`
-        + (d.verdict_passif === 'DOUTE' ? ' · vivacité douteuse' : ''));
 
-  jalon('gabarit', 'encours');
-  const g = await appel(`/individus/${dossier}/gabarit?agent=${encodeURIComponent(AGENT)}`, { method: 'POST' });
-  if (!g.ok) { jalon('gabarit', 'ko', g.d.detail); avis('ko', g.d.detail || 'Extraction impossible'); return; }
-  jalon('gabarit', 'ok', `${g.d.modele} · ${g.d.dimension} dimensions · image effacée`);
+  zone.style.display = 'block';
 
-  jalon('dedup', 'encours');
-  const r = await appel(`/individus/${dossier}/dedupliquer?agent=${encodeURIComponent(AGENT)}`, { method: 'POST' });
-  if (!r.ok) { jalon('dedup', 'ko', r.d.detail); avis('ko', r.d.detail || 'Déduplication impossible'); return; }
-  const v = r.d;
-  const proche = v.rapproche ? `${v.rapproche.prenom} ${v.rapproche.nom}` : '—';
-
-  if (v.decision === 'DOUBLON') {
-    jalon('dedup', 'ko', `doublon · distance ${v.distance} · ${proche}`);
-    jalon('uin', 'ko', 'aucun identifiant');
-    avis('ko', `Déjà enrôlé sous l'identité de ${proche}. Enrôlement refusé.`);
-  } else if (v.decision === 'LITIGE') {
-    jalon('dedup', 'encours', `litige · distance ${v.distance} · ${proche}`);
-    jalon('uin', 'encours', 'en attente de décision');
-    avis('attente', `Rapprochement incertain avec ${proche} (distance ${v.distance}). `
-        + `Un agent doit trancher avant toute délivrance.`);
-  } else {
-    jalon('dedup', 'ok', `aucun rapprochement · ${v.compares} comparés`);
-    jalon('uin', 'ok');
-    avis('ok', 'Enrôlement accepté.');
-    $('#zone-uin').innerHTML =
-      `<div class="uin"><div class="l">Identifiant national</div>`
-      + `<div class="n">${(v.uin.match(/.{1,4}/g) || []).join(' ')}</div></div>`;
-  }
-  $('#b-nouveau').style.display = 'block';
+  box.innerHTML =
+    Object.entries(obj)
+      .map(([k,v]) => `
+        <div class="metric">
+          <strong>${Math.round(v)}</strong>
+          <span>${k}</span>
+        </div>
+      `)
+      .join('');
 }
 
-$('#b-nouveau').onclick = () => location.reload();
+
+/* =========================================================
+   SERVICE
+========================================================= */
+
+(async () => {
+
+  try {
+
+    const r = await fetch('/health');
+    const d = await r.json();
+
+    const b = d.biometrie || {};
+
+    $('#etat').textContent =
+      b.gabarit
+        ? `${b.modele_gabarit} · anti-usurpation ${b.anti_usurpation ? 'active' : 'désactivée'}`
+        : 'Modèle absent';
+
+  }
+  catch(e) {
+
+    $('#etat').textContent = 'Service injoignable';
+
+    document.querySelector('.status-dot').style.background = '#e35b5b';
+
+  }
+
+})();
+
+
+$('#agent-label').textContent = AGENT;
+$('#footer-agent').textContent =
+  `Agent : ${AGENT} · Session locale`;
+
+
+/* =========================================================
+   APPEL API
+========================================================= */
+
+async function appel(chemin, options = {}) {
+
+  const r = await fetch(API + chemin, options);
+
+  let d = {};
+
+  try {
+    d = await r.json();
+  }
+  catch(e) {}
+
+  return {
+    ok:r.ok,
+    statut:r.status,
+    d
+  };
+}
+
+
+/* =========================================================
+   OUVERTURE DU DOSSIER
+========================================================= */
+
+$('#b-ouvrir').onclick = async () => {
+
+  const corps = {
+
+    nom: $('#nom').value.trim(),
+
+    prenom: $('#prenom').value.trim(),
+
+    date_naissance: $('#naissance').value,
+
+    lieu_naissance:
+      $('#lieu').value.trim() || null,
+
+    sexe:
+      $('#sexe').value || null,
+
+    telephone:
+      $('#tel').value.trim() || null,
+
+    email:
+      $('#mail').value.trim() || null
+
+  };
+
+
+  if (
+    !corps.nom ||
+    !corps.prenom ||
+    !corps.date_naissance
+  ) {
+
+    notice(
+      'error',
+      'Informations manquantes',
+      'Nom, prénom et date de naissance sont obligatoires.'
+    );
+
+    return;
+  }
+
+
+  $('#b-ouvrir').disabled = true;
+  $('#b-ouvrir').textContent = 'Ouverture…';
+
+  setStep('dossier','encours');
+
+  notice(
+    'info',
+    'Ouverture du dossier',
+    'Création du dossier d’enrôlement…'
+  );
+
+
+  const {ok,d} =
+    await appel('/individus', {
+
+      method:'POST',
+
+      headers:{
+        'Content-Type':'application/json'
+      },
+
+      body:JSON.stringify(corps)
+
+    });
+
+
+  if (!ok) {
+
+    $('#b-ouvrir').disabled = false;
+    $('#b-ouvrir').textContent =
+      'Ouvrir le dossier →';
+
+    setStep(
+      'dossier',
+      'ko',
+      d.detail || 'Ouverture refusée'
+    );
+
+    notice(
+      'error',
+      'Ouverture refusée',
+      d.detail || 'Impossible d’ouvrir le dossier.'
+    );
+
+    return;
+  }
+
+
+  dossier = d.id;
+
+  setStep(
+    'dossier',
+    'ok',
+    `${corps.prenom} ${corps.nom}`
+  );
+
+
+  $('#titre-page').textContent =
+    'Capture biométrique';
+
+  $('#sous-titre').textContent =
+    `Dossier ${String(dossier).slice(0,12)} · Vérification du visage`;
+
+
+  $('#carte-civil')
+    .querySelectorAll('input,select,button')
+    .forEach(e => e.disabled = true);
+
+
+  $('#resume-vide').style.display = 'none';
+
+  $('#resume-personne').style.display = 'block';
+
+
+  const initiales =
+    `${corps.prenom[0] || ''}${corps.nom[0] || ''}`
+      .toUpperCase();
+
+  $('#avatar').textContent = initiales;
+
+  $('#resume-nom').textContent =
+    `${corps.prenom} ${corps.nom}`;
+
+  $('#resume-lieu').textContent =
+    corps.lieu_naissance || 'Lieu non renseigné';
+
+  $('#resume-date').textContent =
+    corps.date_naissance || '—';
+
+  $('#resume-sexe').textContent =
+    corps.sexe === 'F'
+      ? 'Féminin'
+      : corps.sexe === 'M'
+        ? 'Masculin'
+        : '—';
+
+  $('#resume-tel').textContent =
+    corps.telephone || '—';
+
+
+  notice(
+    'info',
+    'Dossier ouvert',
+    'Aucun identifiant n’est encore attribué. Réalisez maintenant la capture biométrique.'
+  );
+
+
+  $('#carte-capture').style.display = 'block';
+
+  await demarrerCamera();
+
+};
+
+
+/* =========================================================
+   CAMERA
+========================================================= */
+
+async function demarrerCamera() {
+
+  try {
+
+    flux =
+      await navigator.mediaDevices.getUserMedia({
+
+        video:{
+          width:{ideal:1280},
+          height:{ideal:960},
+          facingMode:'user'
+        }
+
+      });
+
+
+    $('#flux').srcObject = flux;
+
+    $('#camera-state').textContent =
+      'Caméra active';
+
+  }
+  catch(e) {
+
+    $('#camera-state').textContent =
+      'Caméra indisponible';
+
+    notice(
+      'error',
+      'Caméra inaccessible',
+      'Autorisez l’accès à la caméra ou branchez une webcam.'
+    );
+
+  }
+
+}
+
+
+function arreterCamera() {
+
+  if (flux) {
+
+    flux.getTracks()
+      .forEach(t => t.stop());
+
+    flux = null;
+
+  }
+
+}
+
+
+/* =========================================================
+   CAPTURE
+========================================================= */
+
+$('#b-photo').onclick = async () => {
+
+  const v = $('#flux');
+  const c = $('#apercu');
+
+  if (!v.videoWidth) {
+
+    notice(
+      'error',
+      'Caméra non prête',
+      'Patientez quelques secondes puis réessayez.'
+    );
+
+    return;
+  }
+
+
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+
+  c.getContext('2d')
+    .drawImage(v,0,0);
+
+
+  photo =
+    await new Promise(resolve =>
+      c.toBlob(
+        resolve,
+        'image/jpeg',
+        .95
+      )
+    );
+
+
+  v.style.display = 'none';
+  c.style.display = 'block';
+
+  $('#b-photo').style.display = 'none';
+  $('#b-reprendre').style.display = 'block';
+
+  $('#anti-icon').textContent = '…';
+  $('#anti-text').textContent =
+    'Analyse anti-usurpation';
+
+  arreterCamera();
+
+  await envoyer();
+
+};
+
+
+/* =========================================================
+   REPRENDRE
+========================================================= */
+
+$('#b-reprendre').onclick = () => {
+
+  $('#apercu').style.display = 'none';
+  $('#flux').style.display = 'block';
+
+  $('#b-reprendre').style.display = 'none';
+  $('#b-photo').style.display = 'block';
+
+  $('#anti-icon').textContent = '○';
+  $('#anti-text').textContent =
+    'Anti-usurpation';
+
+  [
+    'capture',
+    'gabarit',
+    'dedup',
+    'uin'
+  ].forEach(n =>
+    setStep(n,'')
+  );
+
+  mesures(null);
+  clearNotice();
+
+  $('#verdict').style.display = 'none';
+
+  $('#titre-page').textContent =
+    'Capture biométrique';
+
+  demarrerCamera();
+
+};
+
+
+/* =========================================================
+   CAPTURE → GABARIT → DEDUP
+========================================================= */
+
+async function envoyer() {
+
+  setStep(
+    'capture',
+    'encours',
+    'Contrôle qualité et anti-usurpation…'
+  );
+
+
+  notice(
+    'info',
+    'Analyse biométrique',
+    'Contrôle qualité et anti-usurpation en cours…'
+  );
+
+
+  const fd = new FormData();
+
+  fd.append(
+    'fichier',
+    photo,
+    'capture.jpg'
+  );
+
+
+  const {ok,d} =
+    await appel(
+      `/individus/${dossier}/capture?agent=${encodeURIComponent(AGENT)}`,
+      {
+        method:'POST',
+        body:fd
+      }
+    );
+
+
+  mesures(d.mesures);
+
+
+  if (!ok) {
+
+    setStep(
+      'capture',
+      'ko',
+      d.motif || d.detail
+    );
+
+    notice(
+      'error',
+      'Capture refusée',
+      d.motif ||
+      'Reprenez la photo dans de meilleures conditions.'
+    );
+
+    return;
+  }
+
+
+  setStep(
+    'capture',
+    'ok',
+    `qualité ${d.score_qualite} · ${d.detecteur}` +
+    (
+      d.verdict_passif === 'DOUTE'
+        ? ' · vivacité douteuse'
+        : ''
+    )
+  );
+
+
+  $('#anti-icon').textContent = '✓';
+  $('#anti-text').textContent =
+    'Anti-usurpation contrôlée';
+
+
+  await extraireGabarit();
+
+}
+
+
+async function extraireGabarit() {
+
+  setStep(
+    'gabarit',
+    'encours',
+    'Extraction en cours…'
+  );
+
+
+  const g =
+    await appel(
+      `/individus/${dossier}/gabarit?agent=${encodeURIComponent(AGENT)}`,
+      {
+        method:'POST'
+      }
+    );
+
+
+  if (!g.ok) {
+
+    setStep(
+      'gabarit',
+      'ko',
+      g.d.detail
+    );
+
+    notice(
+      'error',
+      'Extraction impossible',
+      g.d.detail ||
+      'Le gabarit biométrique n’a pas pu être extrait.'
+    );
+
+    return;
+  }
+
+
+  setStep(
+    'gabarit',
+    'ok',
+    `${g.d.modele} · ${g.d.dimension} dimensions · image effacée`
+  );
+
+
+  await dedupliquer();
+
+}
+
+
+async function dedupliquer() {
+
+  setStep(
+    'dedup',
+    'encours',
+    'Recherche dans le registre national…'
+  );
+
+
+  notice(
+    'info',
+    'Déduplication 1:N',
+    'Recherche de rapprochements dans le registre national…'
+  );
+
+
+  const r =
+    await appel(
+      `/individus/${dossier}/dedupliquer?agent=${encodeURIComponent(AGENT)}`,
+      {
+        method:'POST'
+      }
+    );
+
+
+  if (!r.ok) {
+
+    setStep(
+      'dedup',
+      'ko',
+      r.d.detail
+    );
+
+    notice(
+      'error',
+      'Déduplication impossible',
+      r.d.detail ||
+      'Le contrôle 1:N n’a pas pu être terminé.'
+    );
+
+    return;
+  }
+
+
+  const v = r.d;
+
+  const proche =
+    v.rapproche
+      ? `${v.rapproche.prenom} ${v.rapproche.nom}`
+      : null;
+
+
+  /* ================= DOUBLON ================= */
+
+  if (v.decision === 'DOUBLON') {
+
+    setStep(
+      'dedup',
+      'ko',
+      `doublon · distance ${v.distance}`
+    );
+
+    setStep(
+      'uin',
+      'ko',
+      'aucun identifiant'
+    );
+
+
+    afficherVerdict('doublon',v,proche);
+
+    return;
+  }
+
+
+  /* ================= LITIGE ================= */
+
+  if (v.decision === 'LITIGE') {
+
+    setStep(
+      'dedup',
+      'encours',
+      `litige · distance ${v.distance}`
+    );
+
+    setStep(
+      'uin',
+      'encours',
+      'en attente de décision'
+    );
+
+
+    afficherVerdict('litige',v,proche);
+
+    return;
+  }
+
+
+  /* ================= ACCEPTE ================= */
+
+  setStep(
+    'dedup',
+    'ok',
+    `aucun rapprochement · ${v.compares} comparés`
+  );
+
+  setStep(
+    'uin',
+    'ok',
+    'identifiant délivré'
+  );
+
+
+  afficherVerdict(
+    'accepte',
+    v,
+    null
+  );
+
+}
+
+
+/* =========================================================
+   VERDICT
+========================================================= */
+
+function afficherVerdict(type,v,proche) {
+
+  const box = $('#verdict');
+
+  box.style.display = 'block';
+
+  $('#titre-page').textContent =
+    'Résultat du contrôle';
+
+  $('#sous-titre').textContent =
+    'Verdict final du processus biométrique';
+
+
+  if (type === 'accepte') {
+
+    const uin =
+      v.uin || '—';
+
+    const formatUin =
+      uin.match(/.{1,4}/g)?.join(' ') ||
+      uin;
+
+
+    box.innerHTML = `
+
+      <div class="verdict success">
+
+        <div class="verdict-icon">✓</div>
+
+        <div class="verdict-label">
+          VERDICT FINAL
+        </div>
+
+        <h3>
+          Enrôlement accepté
+        </h3>
+
+        <p>
+          Aucun rapprochement biométrique bloquant
+          n’a été trouvé dans le registre national.
+        </p>
+
+
+        <div class="verdict-stats">
+
+          <div class="verdict-stat">
+            <strong>${v.compares ?? '—'}</strong>
+            <span>Dossiers comparés</span>
+          </div>
+
+          <div class="verdict-stat">
+            <strong>${v.distance ?? '—'}</strong>
+            <span>Distance minimale</span>
+          </div>
+
+        </div>
+
+
+        <div class="uin">
+
+          <div class="uin-label">
+            Identifiant national
+          </div>
+
+          <div class="uin-number">
+            ${formatUin}
+          </div>
+
+          <small>
+            Identifiant délivré après validation biométrique
+          </small>
+
+        </div>
+
+
+        <button
+          class="primary"
+          style="width:100%;max-width:500px"
+          onclick="nouvelEnrolement()"
+        >
+          + Nouvel enrôlement
+        </button>
+
+      </div>
+    `;
+
+    notice(
+      'success',
+      'Enrôlement accepté',
+      'L’identifiant national a été délivré.'
+    );
+
+  }
+
+
+  if (type === 'litige') {
+
+    box.innerHTML = `
+
+      <div class="verdict warning">
+
+        <div class="verdict-icon">!</div>
+
+        <div class="verdict-label">
+          DÉCISION REQUISE
+        </div>
+
+        <h3>
+          Rapprochement incertain
+        </h3>
+
+        <p>
+          Un dossier existant présente une proximité
+          biométrique. Aucun identifiant ne sera délivré
+          avant décision.
+        </p>
+
+
+        <div class="match">
+
+          <span>
+            Personne rapprochée
+          </span>
+
+          <strong>
+            ${proche || 'Non déterminée'}
+          </strong>
+
+          <div class="match-bottom">
+            <span>Distance</span>
+            <strong>${v.distance ?? '—'}</strong>
+          </div>
+
+        </div>
+
+
+        <button
+          class="secondary"
+          style="width:100%;max-width:500px"
+          onclick="nouvelEnrolement()"
+        >
+          Retour / Nouvel enrôlement
+        </button>
+
+      </div>
+    `;
+
+    notice(
+      'warning',
+      'Rapprochement incertain',
+      `Un agent doit trancher avant toute délivrance${proche ? ` · personne rapprochée : ${proche}` : ''}.`
+    );
+
+  }
+
+
+  if (type === 'doublon') {
+
+    box.innerHTML = `
+
+      <div class="verdict danger">
+
+        <div class="verdict-icon">×</div>
+
+        <div class="verdict-label">
+          VERDICT FINAL
+        </div>
+
+        <h3>
+          Enrôlement refusé
+        </h3>
+
+        <p>
+          Ce visage correspond à un enrôlement existant.
+          Aucun nouvel identifiant n’a été délivré.
+        </p>
+
+
+        <div class="match">
+
+          <span>
+            Identité rapprochée
+          </span>
+
+          <strong>
+            ${proche || 'Enregistrement existant'}
+          </strong>
+
+          <div class="match-bottom">
+            <span>Distance</span>
+            <strong>${v.distance ?? '—'}</strong>
+          </div>
+
+        </div>
+
+
+        <button
+          class="secondary"
+          style="width:100%;max-width:500px"
+          onclick="nouvelEnrolement()"
+        >
+          Nouvel enrôlement
+        </button>
+
+      </div>
+    `;
+
+    notice(
+      'error',
+      'Enrôlement refusé',
+      `Ce visage correspond à un enrôlement existant${proche ? ` : ${proche}` : '.'}`
+    );
+
+  }
+
+
+  box.scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
+
+}
+
+
+/* =========================================================
+   NOUVEL ENROLEMENT
+========================================================= */
+
+function nouvelEnrolement() {
+
+  arreterCamera();
+
+  location.reload();
+
+}
+
 </script>
+
 </body>
 </html>

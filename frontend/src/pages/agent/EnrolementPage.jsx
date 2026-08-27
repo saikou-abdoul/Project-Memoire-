@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Icon from '../../components/Icon';
-import { Registre } from '../../api/registre';
-import { useAuth } from '../../context/AuthContext';
+import { Registre, jetonPoste } from '../../api/registre';
 import '../../styles/enrolement.css';
 
 // Les cinq jalons de l'enrôlement. Ils suivent l'ordre du service, et
@@ -23,8 +22,6 @@ const VIDE = {
 const formaterUin = (u) => (u ? (u.match(/.{1,4}/g) || []).join(' ') : '');
 
 export default function EnrolementPage() {
-  const { user } = useAuth();
-  const agent = user?.email || 'poste-1';
 
   const [identite, setIdentite] = useState(VIDE);
   const [dossier, setDossier] = useState(null);
@@ -36,6 +33,12 @@ export default function EnrolementPage() {
   const [camera, setCamera] = useState('inactive');
   const [fige, setFige] = useState(false);
   const [occupe, setOccupe] = useState(false);
+
+  // Session du poste, distincte de celle du guichet : ce sont deux
+  // autorités, et être agent ici n'autorise pas à enrôler là-bas.
+  const [session, setSession] = useState(() => !!jetonPoste());
+  const [creds, setCreds] = useState({ identifiant: 'poste-1', cle: '' });
+  const [erreurSession, setErreurSession] = useState(null);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -85,8 +88,9 @@ export default function EnrolementPage() {
     jalon('dossier', 'encours');
     const corps = Object.fromEntries(
       Object.entries(identite).map(([k, v]) => [k, v === '' ? null : v]));
-    const { ok, data } = await Registre.ouvrirDossier(corps);
+    const { ok, status, data } = await Registre.ouvrirDossier(corps);
     setOccupe(false);
+    if (status === 401) { Registre.fermerSession(); setSession(false); return; }
     if (!ok) {
       jalon('dossier', 'ko');
       setAvis({ type: 'ko', titre: 'Ouverture refusée', texte: data.detail || 'Erreur du registre' });
@@ -100,6 +104,16 @@ export default function EnrolementPage() {
   };
 
   // ── 2. capturer, puis enchaîner les contrôles
+  const connecterPoste = async (e) => {
+    e.preventDefault();
+    setOccupe(true); setErreurSession(null);
+    const { ok, data } = await Registre.ouvrirSession(creds.identifiant, creds.cle);
+    setOccupe(false);
+    if (!ok) { setErreurSession(data.detail || 'Identifiant ou clé incorrects'); return; }
+    setCreds({ ...creds, cle: '' });   // la clé ne reste pas en mémoire
+    setSession(true);
+  };
+
   const capturer = async () => {
     const v = videoRef.current, c = canvasRef.current;
     if (!v || !c || !v.videoWidth) return;
@@ -125,8 +139,9 @@ export default function EnrolementPage() {
     try {
       // Capture — détection, usurpation, qualité
       jalon('capture', 'encours');
-      const cap = await Registre.capturer(dossier, blob, agent);
+      const cap = await Registre.capturer(dossier, blob);
       setMesures(cap.data.mesures || null);
+      if (cap.status === 401) { Registre.fermerSession(); setSession(false); return; }
       if (!cap.ok) {
         jalon('capture', 'ko', cap.data.motif || cap.data.detail);
         // Le motif est affiché tel quel : sans lui, l'agent recommence
@@ -141,7 +156,7 @@ export default function EnrolementPage() {
 
       // Gabarit — et effacement de l'image
       jalon('gabarit', 'encours');
-      const gab = await Registre.extraire(dossier, agent);
+      const gab = await Registre.extraire(dossier);
       if (!gab.ok) {
         jalon('gabarit', 'ko', gab.data.detail);
         setAvis({ type: 'ko', titre: 'Extraction impossible', texte: gab.data.detail });
@@ -152,7 +167,7 @@ export default function EnrolementPage() {
 
       // Déduplication — la fonction qui donne son sens au registre
       jalon('dedup', 'encours');
-      const ded = await Registre.dedupliquer(dossier, agent);
+      const ded = await Registre.dedupliquer(dossier);
       if (!ded.ok) {
         jalon('dedup', 'ko', ded.data.detail);
         setAvis({ type: 'ko', titre: 'Déduplication impossible', texte: ded.data.detail });
@@ -198,6 +213,59 @@ export default function EnrolementPage() {
 
   const initiales = `${identite.prenom[0] || ''}${identite.nom[0] || ''}`.toUpperCase() || '—';
   const bio = service?.biometrie;
+
+  if (!session) {
+    return (
+      <div className="enr-layout" style={{ gridTemplateColumns: '1fr' }}>
+        <main style={{ maxWidth: 460, margin: '2rem auto', width: '100%' }}>
+          <div className="enr-entete">
+            <div>
+              <span className="enr-sur">Registre national</span>
+              <h2>Connexion du poste</h2>
+              <p>Le registre est une autorité distincte : votre session
+                 du guichet n'y donne pas accès.</p>
+            </div>
+          </div>
+          <form className="enr-carte" onSubmit={connecterPoste}>
+            <div className="enr-carte-titre">Identification du poste</div>
+            <label style={{ display: 'block', marginBottom: '.8rem' }}>
+              <span style={{ display: 'block', marginBottom: '.35rem', fontSize: '.72rem', fontWeight: 700 }}>
+                Identifiant du poste
+              </span>
+              <input value={creds.identifiant} autoComplete="username"
+                     onChange={(e) => setCreds({ ...creds, identifiant: e.target.value })} />
+            </label>
+            <label style={{ display: 'block' }}>
+              <span style={{ display: 'block', marginBottom: '.35rem', fontSize: '.72rem', fontWeight: 700 }}>
+                Clé du poste
+              </span>
+              <input type="password" value={creds.cle} autoComplete="current-password"
+                     placeholder="Fournie à l'installation du poste"
+                     onChange={(e) => setCreds({ ...creds, cle: e.target.value })} />
+            </label>
+            {erreurSession && (
+              <div className="enr-avis ko" style={{ marginTop: '.9rem' }}>
+                <div className="ic"><Icon name="x" size={13} /></div>
+                <div><strong>Connexion refusée</strong>{erreurSession}</div>
+              </div>
+            )}
+            <div className="enr-actions">
+              <div className="enr-note">
+                <div className="ic"><Icon name="lock" size={14} /></div>
+                <div>
+                  <strong>Session de huit heures</strong>
+                  <small>Le journal du registre enregistre ce poste, non l'agent du guichet.</small>
+                </div>
+              </div>
+              <button className="btn btn-primary" type="submit" disabled={occupe || !creds.cle}>
+                {occupe ? 'Connexion…' : <>Ouvrir la session <Icon name="send" size={15} /></>}
+              </button>
+            </div>
+          </form>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="enr-layout">
