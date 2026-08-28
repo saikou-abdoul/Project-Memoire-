@@ -50,6 +50,9 @@ services:
       PORT: 3001
       DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
       REDIS_URL: redis://:redis_password@redis:6379
+      REGISTRE_URL: ${REGISTRE_URL}
+      REGISTRE_SERVICE_ID: ${REGISTRE_SERVICE_ID}
+      REGISTRE_SERVICE_CLE: ${REGISTRE_SERVICE_CLE}
     ports:
       - "3001:3001"
     volumes:
@@ -151,6 +154,10 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3005
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
       DATABASE_URL: postgresql://registre:registre_password@registre-postgres:5432/registre_national
     ports:
       - "3005:3005"

@@ -38,6 +38,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
+import courriel
 import db
 
 REFERENCE_CLE = "registre-national"
@@ -152,9 +153,13 @@ def _masquer_telephone(valeur: str | None) -> str | None:
 
 
 def envoyer_code(transaction_id: str, individual_id: str, canaux: list) -> dict | None:
-    """Émet un code et le renvoie masqué. Rien n'est révélé à l'appelant."""
+    """Émet un code, l'envoie, et rend les coordonnées masquées.
+
+    L'appelant apprend qu'un message est parti et vers quoi, sans jamais
+    voir l'adresse complète ni le code.
+    """
     individu = db.une_ligne(
-        """SELECT uin, email, telephone FROM etat_civil.individu
+        """SELECT uin, nom, prenom, email, telephone FROM etat_civil.individu
            WHERE uin = %s AND statut = 'ENROLE'""", (individual_id,))
     if not individu:
         return None
@@ -165,13 +170,26 @@ def envoyer_code(transaction_id: str, individual_id: str, canaux: list) -> dict 
              (transaction_id, individual_id, code, canaux, expire_le)
            VALUES (%s, %s, %s, %s, NOW() + %s)""",
         (transaction_id, individual_id, code, json.dumps(canaux), DUREE_OTP))
-    db.journaliser("OTP_EMIS", None,
-                   {"individual_id": individual_id, "canaux": canaux})
 
-    # Le code est journalisé côté serveur pour la démonstration ; dans un
-    # déploiement réel il partirait par courriel ou par SMS et ne serait
-    # jamais écrit en clair.
-    print(f"[registre] code pour {individual_id} : {code}", flush=True)
+    minutes = int(DUREE_OTP.total_seconds() // 60)
+    envoye, motif = courriel.envoyer_code(
+        individu["email"], code,
+        f"{individu['prenom']} {individu['nom']}".strip(), minutes)
+
+    if envoye:
+        print(f"[registre] code envoyé à {_masquer_courriel(individu['email'])}",
+              flush=True)
+    else:
+        # Repli de démonstration : sans serveur de messagerie, le code est
+        # écrit dans le journal, faute de quoi le parcours serait
+        # infaisable. Dès qu'un envoi réussit, il cesse de l'être — un
+        # secret à usage unique n'a rien à faire dans un journal.
+        print(f"[registre] envoi impossible ({motif}) — code pour "
+              f"{individual_id} : {code}", flush=True)
+
+    db.journaliser("OTP_EMIS", None,
+                   {"individual_id": individual_id, "canaux": canaux,
+                    "envoye": envoye, "motif": motif})
 
     return {"transactionId": transaction_id,
             "maskedEmail": _masquer_courriel(individu["email"]),
