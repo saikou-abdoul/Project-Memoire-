@@ -224,6 +224,12 @@ peuvent donc pas rapprocher leurs fichiers à partir de cet identifiant.
 C'est la traduction technique de l'exigence énoncée au chapitre 1 : *rassembler
 les services sans rassembler les pouvoirs*.
 
+Ce tableau décrit le parcours **fédéré**, celui où un service interroge le
+registre par l'intermédiaire du fournisseur d'identité. Un citoyen qui saisit
+lui-même son identifiant sur le portail le lui communique évidemment : la
+protection porte sur ce que le service **apprend sans que le citoyen le donne**,
+non sur ce qu'il choisit de confier. Le § 4.3.2 revient sur cette distinction.
+
 ---
 
 ## 3.4 La conception du consentement

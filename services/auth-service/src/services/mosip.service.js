@@ -1,6 +1,8 @@
 const axios = require('axios');
 const crypto = require('crypto');
 
+const registreService = require('./registre.service');
+
 class MosipService {
   constructor() {
     this.baseUrl   = process.env.MOSIP_BASE_URL;
@@ -132,40 +134,32 @@ class MosipService {
   async _mockValidateOtp(uin, otp) {
     if (otp !== '123456') throw new Error('OTP incorrect (mock: utilisez 123456)');
 
-    // Chercher les vraies données du citoyen (pré-inscrit ou déjà enregistré)
-    const db = require('../config/database');
-    const { rows } = await db.query(
-      `SELECT nom, prenom, telephone, email FROM citoyens WHERE uin = $1
-       UNION ALL
-       SELECT nom, prenom, telephone, email FROM pre_inscriptions WHERE uin_assigne = $1
-       LIMIT 1`,
-      [uin]
-    );
-
-    if (rows.length && rows[0].nom) {
-      console.log(`[MOCK MOSIP] Identité réelle trouvée en DB pour UIN ${uin} : ${rows[0].prenom} ${rows[0].nom}`);
+    // L'identité est demandée au REGISTRE, seule autorité à la détenir.
+    //
+    // Elle était auparavant cherchée dans la base du guichet, laquelle ne
+    // la contient plus depuis que le registre délivre les identifiants :
+    // la recherche échouait et une identité de remplissage était renvoyée,
+    // d'où les comptes nommés « CITOYEN / UIN1234 ».
+    const identite = await registreService.identiteParUin(uin);
+    if (identite) {
+      console.log(`[MOSIP simulé] identité obtenue du registre pour ${uin} : `
+                + `${identite.prenom} ${identite.nom}`);
       return {
-        name:      rows[0].nom,
-        firstName: rows[0].prenom,
-        phone:     rows[0].telephone || '+224620000000',
-        email:     rows[0].email     || `${uin}@guichet.gn`,
-        dob:         '1990-01-01',
-        gender:      'M',
-        nationality: 'Guinéenne',   // attribut certifié par le registre MOSIP
+        name:        identite.nom,
+        firstName:   identite.prenom,
+        phone:       identite.telephone || null,
+        email:       identite.email || null,
+        dob:         identite.date_naissance || null,
+        gender:      identite.sexe || null,
+        nationality: 'Guinéenne',
       };
     }
 
-    // Citoyen inconnu de la DB (première inscription via OTP direct)
-    console.log(`[MOCK MOSIP] Aucun citoyen trouvé pour UIN ${uin} → identité générique`);
-    return {
-      name:        'CITOYEN',
-      firstName:   `UIN${uin.slice(-4)}`,
-      phone:       '+224620000000',
-      email:       `${uin}@guichet.gn`,
-      dob:         '1990-01-01',
-      gender:      'M',
-      nationality: 'Guinéenne',
-    };
+    // Aucune identité : le citoyen n'est pas enrôlé. On refuse plutôt que
+    // d'inventer — un compte de remplissage est pire qu'un refus, parce
+    // qu'il a l'air de fonctionner.
+    console.warn(`[MOSIP simulé] aucun citoyen enrôlé sous ${uin}`);
+    throw new Error('invalid_individual_id');
   }
 
   // Mock biométrique : simule la correspondance d'empreinte contre le

@@ -192,11 +192,15 @@ async function _creerSessionCitoyen(uin, identity, contexte) {
     `INSERT INTO citoyens (uin, nom, prenom, telephone, email, verified, nationalite, did, wallet_actif)
      VALUES ($1, $2, $3, $4, $5, true, $7, $6, true)
      ON CONFLICT (uin) DO UPDATE
-       SET nom        = COALESCE(citoyens.nom,         $2),
-           prenom     = COALESCE(citoyens.prenom,      $3),
-           telephone  = COALESCE(citoyens.telephone,   $4),
-           email      = COALESCE(citoyens.email,       $5),
-           nationalite = COALESCE(citoyens.nationalite, $7),
+       -- Le registre fait autorité sur l'état civil : ce qu'il renvoie
+       -- remplace ce que la plateforme avait retenu. L'inverse — garder
+       -- l'ancienne valeur — figeait les comptes créés avant qu'il
+       -- existe, avec leurs noms de remplissage.
+       SET nom        = COALESCE($2, citoyens.nom),
+           prenom     = COALESCE($3, citoyens.prenom),
+           telephone  = COALESCE($4, citoyens.telephone),
+           email      = COALESCE($5, citoyens.email),
+           nationalite = COALESCE($7, citoyens.nationalite),
            verified   = true,
            updated_at = NOW(),
            did        = COALESCE(citoyens.did, $6)

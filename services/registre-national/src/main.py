@@ -178,6 +178,34 @@ def creer_individu(demande: DemandeEnrolement, requete: Request,
     return {"id": str(ligne["id"]), "statut": ligne["statut"], "uin": None}
 
 
+@app.get(f"{B}/identite/{{uin}}")
+def identite_par_uin(uin: str, requete: Request,
+                     poste: dict = Depends(auth.poste_courant)):
+    """Rend l'identité civile attachée à un identifiant national.
+
+    Réservé aux services qui connaissent déjà l'UIN parce que le citoyen
+    le leur a présenté — le parcours de connexion directe par code à usage
+    unique, notamment. Un service qui passe par e-Signet n'en a pas besoin
+    et ne doit pas l'utiliser : il reçoit un pseudonyme, et c'est le but.
+
+    Chaque consultation est journalisée avec son demandeur : savoir qui a
+    interrogé le registre, et sur qui, fait partie de la traçabilité.
+    """
+    ligne = db.une_ligne(
+        """SELECT id, uin, nom, prenom, date_naissance, lieu_naissance, sexe,
+                  telephone, email, enrole_le
+           FROM etat_civil.individu WHERE uin = %s AND statut = 'ENROLE'""",
+        (uin,))
+    if not ligne:
+        raise HTTPException(404, "Aucun citoyen enrôlé sous cet identifiant")
+
+    db.journaliser("CONSULTATION_IDENTITE", ligne["id"],
+                   {"uin": uin, "demandeur": poste["identifiant"]},
+                   acteur=poste["identifiant"],
+                   ip=requete.client.host if requete.client else None)
+    return ligne
+
+
 @app.get(f"{B}/individus")
 def lister_individus(statut: str | None = None, limite: int = 50,
                      poste: dict = Depends(auth.poste_courant)):

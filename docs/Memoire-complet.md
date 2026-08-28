@@ -155,8 +155,9 @@ portal · verifiable credentials · OpenID Connect · interoperability · consen
 - Tableau 4.1 — Pile technique
 - Tableau 4.2 — Les services réalisés
 - Tableau 4.3 — Les moyens d'authentification
-- Tableau 4.4 — Les six étapes de l'enrôlement
-- Tableau 4.5 — Volume de code produit
+- Tableau 4.4 — Ce que la plateforme apprend, selon le parcours
+- Tableau 4.5 — Les six étapes de l'enrôlement
+- Tableau 4.6 — Volume de code produit
 - Tableau 5.1 — Le parcours OpenID Connect, éprouvé par API
 - Tableau 5.2 — Granularité du pseudonyme
 - Tableau 5.3 — Les trois rôles du modèle W3C
@@ -1275,6 +1276,12 @@ peuvent donc pas rapprocher leurs fichiers à partir de cet identifiant.
 C'est la traduction technique de l'exigence énoncée au chapitre 1 : *rassembler
 les services sans rassembler les pouvoirs*.
 
+Ce tableau décrit le parcours **fédéré**, celui où un service interroge le
+registre par l'intermédiaire du fournisseur d'identité. Un citoyen qui saisit
+lui-même son identifiant sur le portail le lui communique évidemment : la
+protection porte sur ce que le service **apprend sans que le citoyen le donne**,
+non sur ce qu'il choisit de confier. Le § 4.3.2 revient sur cette distinction.
+
 ---
 
 ## 3.4 La conception du consentement
@@ -1617,7 +1624,38 @@ où l'identité et les preuves qu'on en tire sont deux choses distinctes.
 | **MOSIP e-Signet** | citoyen | **OpenID Connect vers le logiciel MOSIP réel** |
 | Courriel et mot de passe | agent, administrateur | bcrypt et jeton de session |
 
-### 4.3.2 Une convergence assumée
+### 4.3.2 Deux modèles de confiance, et non un seul
+
+Les quatre parcours n'offrent pas la même confidentialité, et il faut le dire
+plutôt que le laisser découvrir.
+
+**Tableau 4.4 — Ce que la plateforme apprend, selon le parcours**
+
+| Parcours | La plateforme reçoit | Le citoyen a |
+|---|---|---|
+| Code à usage unique | l'identifiant national | saisi lui-même son identifiant |
+| Empreinte digitale | l'identifiant national | présenté lui-même son identifiant |
+| **MOSIP e-Signet** | **un pseudonyme sectoriel** | consenti attribut par attribut |
+
+Dans les deux premiers, le citoyen **communique son identifiant national à la
+plateforme** — il le saisit sur l'écran de connexion. La plateforme le connaît
+donc, parce qu'il le lui a donné.
+
+Dans le parcours e-Signet, elle ne le connaît pas du tout : elle reçoit un
+pseudonyme propre au partenaire, et le registre demeure seul à détenir le lien.
+
+Cette différence n'est pas un défaut de conception. Elle recouvre deux
+situations distinctes. Un citoyen qui se connecte au portail de son propre État
+choisit de s'y identifier ; une banque qui vérifie une attestation n'a aucune
+raison d'apprendre un numéro national, et ne l'apprend pas.
+
+Deux garanties encadrent néanmoins les parcours directs. La plateforme
+**n'invente jamais une identité** : elle la demande au registre et refuse la
+connexion si personne n'y est enrôlé sous cet identifiant. Et **chaque
+consultation du registre est journalisée avec son demandeur**, de sorte que
+l'accès à un état civil laisse une trace du côté de l'autorité qui le détient.
+
+### 4.3.3 Une convergence assumée
 
 Les quatre parcours aboutissent à **la même fonction**,
 `_creerSessionCitoyen()`. Quel que soit le moyen d'authentification, la suite est
@@ -1630,7 +1668,7 @@ parcours ne peut contourner une étape — un citoyen authentifié par empreinte
 reçoit exactement les mêmes garanties que par e-Signet — et elle réduit l'ajout
 d'un cinquième moyen à une trentaine de lignes.
 
-### 4.3.3 Le déploiement d'e-Signet
+### 4.3.4 Le déploiement d'e-Signet
 
 MOSIP étant modulaire, il n'était pas nécessaire — ni réaliste — de déployer la
 plateforme entière. J'ai retenu **e-Signet**, son service d'authentification
@@ -1648,7 +1686,7 @@ clés RSA a été générée : le service conserve la clé publique, la platefor
 ses requêtes avec la clé privée. C'est la méthode `private_key_jwt` [11], plus robuste
 qu'un secret partagé puisque aucun secret ne circule sur le réseau.
 
-### 4.3.4 Une difficulté révélatrice
+### 4.3.5 Une difficulté révélatrice
 
 Le premier parcours complet échouait à l'échange du code contre un jeton, sur un
 message trompeur : `invalid_client`. Le client était pourtant enregistré et
@@ -1945,7 +1983,7 @@ Le registre est un service distinct, écrit en Python avec sa propre base — un
 registre national relève, dans un déploiement réel, d'une autre autorité que le
 guichet.
 
-**Tableau 4.4 — Les six étapes de l'enrôlement**
+**Tableau 4.5 — Les six étapes de l'enrôlement**
 
 | # | Étape | Refus possible |
 |---|---|---|
@@ -2011,7 +2049,7 @@ composants un à un, et qu'un État peut n'en adopter que ce dont il a besoin.
 
 ## 4.12 Volumétrie et bilan
 
-**Tableau 4.5 — Volume de code produit**
+**Tableau 4.6 — Volume de code produit**
 
 | Composant | Lignes |
 |---|---|
