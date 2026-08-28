@@ -7,6 +7,7 @@ Reste l'anti-usurpation (étape 5) et le raccordement à e-Signet (étape 6).
 Ce service est distinct de la plateforme du guichet, et c'est délibéré :
 dans un déploiement réel, un registre national relève d'une autre autorité.
 """
+import asyncio
 import json
 import os
 import pathlib
@@ -29,6 +30,7 @@ import config
 import db
 import esignet
 import gabarit
+import purge
 import vivacite
 
 
@@ -37,7 +39,11 @@ async def cycle_de_vie(_: FastAPI):
     db.ouvrir()
     db.migrer()
     auth.amorcer()
+    # La purge tourne aussi longtemps que le service : une rétention qui
+    # dépend d'une intervention manuelle n'est pas une rétention.
+    tache = asyncio.create_task(purge.boucle())
     yield
+    tache.cancel()
     db.fermer()
 
 
@@ -396,6 +402,30 @@ def dedupliquer(individu_id: str, requete: Request, poste: dict = Depends(auth.p
     }
 
 
+@app.get(f"{B}/images-en-attente")
+def images_en_attente(poste: dict = Depends(auth.poste_courant)):
+    """Les images encore conservées, avec leur âge.
+
+    C'est la mesure à surveiller : elle doit rester basse. Une valeur qui
+    monte signale des enrôlements abandonnés, donc des photographies qui
+    dorment en attendant la purge.
+    """
+    lignes = purge.en_attente()
+    return {"retention_minutes": purge.RETENTION_MIN,
+            "intervalle_secondes": purge.INTERVALLE_S,
+            "en_attente": len(lignes), "captures": lignes}
+
+
+@app.post(f"{B}/purger")
+def declencher_purge(poste: dict = Depends(auth.poste_courant),
+                     retention_min: int | None = None):
+    """Déclenche la purge sans attendre le prochain passage."""
+    n = purge.purger(retention_min)
+    return {"effacees": n,
+            "retention_minutes": retention_min if retention_min is not None
+                                 else purge.RETENTION_MIN}
+
+
 @app.get(f"{B}/etalonnage")
 def etalonnage(poste: dict = Depends(auth.poste_courant)):
     """Toutes les distances deux à deux, pour régler les seuils par mesure.
@@ -475,8 +505,9 @@ def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(a
     # pouvoir prouver qu'une donnée a été effacée fait partie de la traçabilité.
     db.interroger(
         """UPDATE biometrie.capture
-           SET image_transitoire = NULL, image_effacee_le = NOW() WHERE id = %s""",
-        (capture["id"],))
+              SET image_transitoire = NULL, image_effacee_le = NOW(),
+                  image_effacee_motif = 'EXTRACTION'
+            WHERE id = %s""", (capture["id"],))
 
     db.journaliser("EXTRACTION", individu_id,
                    {"modele": gabarit.NOM_MODELE, "dimension": gabarit.DIMENSION,
