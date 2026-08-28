@@ -36,11 +36,15 @@ export default function EsignetCallbackPage() {
       if (!code)      return setErreur("Aucun code d'autorisation reçu d'e-Signet.");
 
       // Protection CSRF : le state renvoyé doit être celui qu'on a émis
-      const attendu = sessionStorage.getItem('esignet_state');
-      if (attendu && state && attendu !== state) {
-        return setErreur('Le paramètre « state » ne correspond pas — connexion interrompue par sécurité.');
+      const emis = JSON.parse(sessionStorage.getItem('esignet_states') || '[]');
+      if (emis.length && state && !emis.some((e) => e.s === state)) {
+        return setErreur(
+          "Le paramètre « state » ne correspond à aucune demande de cette session — "
+          + 'connexion interrompue par sécurité. Relancez la connexion depuis cet onglet.');
       }
-      sessionStorage.removeItem('esignet_state');
+      // L'état consommé est retiré : il ne doit pas resservir.
+      sessionStorage.setItem('esignet_states',
+        JSON.stringify(emis.filter((e) => e.s !== state)));
 
       const { ok, data } = await Auth.esignetCallback(code, state);
       if (!ok) return setErreur(data.message || "Échec de l'authentification e-Signet.");
