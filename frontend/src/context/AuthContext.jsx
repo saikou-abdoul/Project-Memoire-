@@ -28,7 +28,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.clear();
+    // On ne retire que la session : un localStorage.clear() effaçait aussi
+    // des préférences sans rapport, comme le thème (voir BoutonTheme), qui
+    // retombait alors sur la préférence système au prochain chargement.
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('role');
     setSession({ token: null, user: null, role: null });
   }, []);
 
