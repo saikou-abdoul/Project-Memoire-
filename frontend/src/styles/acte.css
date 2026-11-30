@@ -1,0 +1,491 @@
+/* ══════════════════════════════════════════════════════════════
+   L'ACTE DE NAISSANCE
+
+   Deux contraintes gouvernent cette feuille, et elles tirent en sens
+   inverse. À l'écran, l'acte doit se lire ; à l'impression, il doit
+   ressembler à un document officiel — cadre, sections encadrées, mentions
+   alignées. Un acte qu'un officier d'état civil ne reconnaît pas est un
+   acte qu'il refuse, quelle que soit la solidité de sa signature.
+
+   Le format de référence est A4 portrait, parce que c'est celui des
+   registres d'état civil.
+   ══════════════════════════════════════════════════════════════ */
+
+.acte-ecran {
+  min-height: 100vh;
+  background: #e9ecea;
+  padding: 1.5rem 1rem 3rem;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+}
+
+.acte-actions {
+  display: flex; gap: 0.6rem; width: 100%; max-width: 210mm;
+  justify-content: space-between;
+}
+
+.acte-revoque-bandeau {
+  width: 100%; max-width: 210mm;
+  background: #7f1d1d; color: #fff;
+  padding: 0.7rem 1rem; border-radius: 8px;
+  font-size: 0.88rem; font-weight: 600;
+}
+
+/* ── La feuille ─────────────────────────────────────────────── */
+.acte {
+  width: 210mm; max-width: 100%;
+  background: #fff;
+  /* Le fond guilloché de l'acte guinéen, approché par deux trames
+     croisées. Il ne protège de rien — la protection est la signature —
+     mais il signale au premier regard qu'on tient un document officiel. */
+  background-image:
+    repeating-linear-gradient(45deg,  rgba(124, 92, 168, 0.045) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(124, 92, 168, 0.045) 0 2px, transparent 2px 7px);
+  box-shadow: 0 2px 18px rgba(0, 0, 0, 0.12);
+  color: #1a1a1a;
+  font-family: 'Times New Roman', Times, Georgia, serif;
+}
+
+.acte.est-revoque { opacity: 0.55; }
+
+.acte-cadre {
+  position: relative;
+  margin: 8mm;
+  border: 3px double #6d4d9c;
+  padding: 7mm 7mm 5mm;
+  display: flex; flex-direction: column; gap: 3.5mm;
+}
+
+/* Le filigrane : l'emblème en transparence, derrière les mentions. Une
+   image, pas un fond CSS — les navigateurs n'impriment les fonds qu'à la
+   demande, alors qu'une image s'imprime toujours. */
+.acte-filigrane {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 62%; max-width: 100mm;
+  opacity: 0.40;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── En-tête ────────────────────────────────────────────────── */
+.acte-entete { text-align: center; position: relative; }
+
+.acte-refs {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 1mm;
+  font-size: 8.5pt; text-align: right;
+}
+.acte-refs span {
+  color: #6d4d9c; font-weight: 700; margin-right: 0.4em;
+}
+.acte-volet { font-style: italic; color: #555; font-size: 7.8pt; }
+
+.acte-armoiries { margin: 2mm 0 1mm; }
+.acte-drapeau {
+  display: inline-block; width: 34px; height: 24px; border-radius: 2px;
+  background: linear-gradient(to right, #CE1126 0 33.33%, #FCD116 33.33% 66.66%, #009460 66.66% 100%);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+
+.acte-entete h1 {
+  font-size: 21pt; font-weight: 700; margin: 1mm 0 0;
+  letter-spacing: 0.01em; line-height: 1.15;
+  display: flex; flex-direction: column; gap: 0.5mm;
+}
+.acte-entete h1 em {
+  font-size: 11pt; font-weight: 400; font-style: italic; color: #444;
+}
+.acte-republique {
+  font-size: 9.5pt; letter-spacing: 0.18em; text-transform: uppercase;
+  color: #6d4d9c; margin-top: 1.5mm; font-weight: 700;
+}
+
+/* ── En-tête du certificat de résidence — deux blocs, pas un bandeau
+   centré : l'autorité locale à gauche, la République à droite, comme sur
+   le certificat papier (Préfecture / Commune / District à gauche,
+   République de Guinée à droite). ── */
+.acte-entete-certificat {
+  display: flex; justify-content: space-between; align-items: flex-start;
+}
+.acte-entete-certificat-bloc {
+  display: flex; flex-direction: column; font-size: 9.5pt; line-height: 1.5;
+}
+.acte-entete-certificat-bloc strong { font-weight: 700; }
+.acte-entete-certificat-bloc span { color: #555; font-size: 8.5pt; }
+.acte-entete-certificat-droite { text-align: right; align-items: flex-end; }
+.acte-devise em { font-style: normal; font-weight: 700; }
+.acte-titre-certificat {
+  text-align: center; font-size: 19pt; font-weight: 700; margin: 2mm 0 0;
+}
+.acte-reference-certificat {
+  text-align: center; font-size: 7.5pt; color: #777; margin: 1mm 0 3mm;
+}
+
+/* Le corps du certificat : un paragraphe continu, jamais un tableau. */
+.acte-certificat-corps { font-size: 10pt; line-height: 1.6; text-align: justify; }
+.acte-certificat-corps p { margin: 0 0 2.5mm; }
+.acte-certificat-date { text-align: right !important; }
+
+/* ── Lieu ───────────────────────────────────────────────────── */
+.acte-lieu {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 4mm;
+  border: 1px solid #6d4d9c; padding: 2mm 3mm; font-size: 9.5pt;
+}
+/* Le mariage a trois mentions sur ce bandeau (région, préfecture, centre
+   d'état civil) plutôt que deux (région/préfecture, sous-préfecture). */
+.acte-lieu:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr 1fr; }
+.acte-lieu span {
+  color: #6d4d9c; font-weight: 700; font-size: 8pt;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  display: block;
+}
+
+/* ── Sections ───────────────────────────────────────────────── */
+.acte-section { border: 1px solid #6d4d9c; }
+.acte-section-titre {
+  background: #efeaf6; border-bottom: 1px solid #6d4d9c;
+  text-align: center; font-size: 8.5pt; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; color: #4a3270;
+  padding: 1.2mm 0;
+}
+.acte-section-corps {
+  display: grid; grid-template-columns: 1fr 1fr;
+  /* Les traits internes séparent les mentions comme sur le registre : sans
+     eux, deux valeurs voisines se lisent comme une seule. */
+  gap: 1px; background: #d8cee9;
+}
+.acte-ligne {
+  background: #fff; padding: 1.6mm 3mm;
+  display: flex; align-items: baseline; gap: 2mm; font-size: 9.5pt;
+  min-height: 8mm;
+}
+.acte-ligne span {
+  color: #5b4a75; font-size: 8pt; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.acte-ligne strong { font-weight: 700; }
+
+/* ── Sections « en formulaire » (acte de mariage) ──────────────
+   Un libellé, une valeur, une ligne — la forme de l'extrait manuscrit,
+   sans tableau ni fond coloré. Propre à cet acte : les autres gardent
+   .acte-section, ci-dessus. */
+.acte-section-formulaire { margin-top: 2mm; }
+.acte-section-formulaire-titre {
+  font-size: 8pt; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #6d4d9c;
+  border-bottom: 1px solid #d8cee9; padding-bottom: 0.8mm; margin-bottom: 1mm;
+}
+.acte-ligne-formulaire {
+  display: flex; gap: 2mm; font-size: 9pt; padding: 0.4mm 0;
+}
+.acte-ligne-formulaire span {
+  color: #5b4a75; font-weight: 700; flex: 0 0 38mm;
+}
+.acte-ligne-formulaire strong { font-weight: 400; }
+
+/* La formule de prononciation du mariage, comme sur l'extrait ONECI. */
+.acte-formule {
+  font-size: 8.5pt; font-style: italic; color: #555;
+  text-align: center; margin: 2mm 0 0;
+}
+/* La formule d'ouverture, avant les mentions des conjoints : texte normal
+   (pas italique), justifié comme sur l'acte papier. */
+.acte-formule-ouverture {
+  font-size: 8.3pt; font-style: normal; color: #1a1a1a;
+  text-align: justify; margin: 0 0 1mm;
+}
+
+/* Les conjoints n'ont pas de clé qui signe : une ligne vierge, comme sur
+   l'acte papier, plutôt qu'une signature cryptographique qu'ils n'ont pas. */
+.acte-signatures-conjoints {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm;
+  margin-top: 3mm; text-align: center;
+}
+.acte-signatures-conjoints span:last-child {
+  font-size: 7.5pt; color: #555; display: block; margin-top: 1mm;
+}
+.acte-trait-signature {
+  display: block; height: 7mm; border-bottom: 0.6pt solid #1a1a1a;
+}
+
+/* Le décès n'a qu'un seul signataire déclaratif (le déclarant), pas deux
+   comme le mariage (époux/épouse) : une seule colonne, alignée à gauche. */
+.acte-signature-declarant {
+  width: 42%; margin-top: 3mm; text-align: center;
+}
+.acte-signature-declarant span:last-child {
+  font-size: 7.5pt; color: #555; display: block; margin-top: 1mm;
+}
+
+/* ── Pied : signature et preuve ─────────────────────────────── */
+/* ── Le pied : signature, sceau, code ──────────────────────────
+   Code civil, art. 191 : la copie porte la date de délivrance en toutes
+   lettres, la signature et le sceau de l'autorité qui l'a délivrée. Les
+   trois sont côte à côte, dans l'ordre où on les lit sur un acte papier. */
+.acte-pied {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 5mm;
+  align-items: center; margin-top: 2mm; padding-top: 3mm;
+  border-top: 1px solid #d8cee9;
+}
+.acte-signature {
+  display: flex; flex-direction: column; gap: 2.2mm;
+  font-size: 8.5pt; color: #333;
+}
+.acte-registre { font-size: 8pt; color: #555; line-height: 1.45; }
+.acte-registre strong { color: #1a1a1a; font-weight: 600; }
+.acte-delivrance { font-size: 9pt; line-height: 1.45; color: #1a1a1a; }
+.acte-delivrance em { font-style: normal; font-weight: 700; }
+
+/* Le signataire : un filet à gauche, comme la marge où l'on signe. */
+.acte-signataire {
+  display: flex; flex-direction: column; gap: 0.7mm;
+  padding-left: 3mm; border-left: 2px solid #4a3270;
+}
+.acte-signataire .pour { font-size: 8pt; color: #555; }
+.acte-signataire strong { font-size: 11pt; color: #1a1a1a; letter-spacing: 0.2px; }
+.acte-signataire .qualite { font-size: 8pt; color: #444; }
+.acte-signature-manuscrite { display: block; height: 11mm; max-width: 32mm; margin: 0.5mm 0; object-fit: contain; object-position: left; }
+/* Le trait sous la signature, puis le titre du signataire */
+.acte-signature-titre {
+  display: block; width: 50mm; margin-top: 1mm; padding-top: 1mm;
+  border-top: 0.3mm solid currentColor; font-weight: 700;
+}
+.acte-signataire .signe { font-size: 7.8pt; color: #4a3270; margin-top: 0.8mm; }
+.acte-signataire .empreinte {
+  font-family: 'Courier New', monospace; font-size: 7.6pt;
+  color: #4a3270; letter-spacing: 0.3px;
+}
+.acte-signataire .cle {
+  font-family: 'Courier New', monospace; font-size: 6.8pt;
+  color: #777; overflow-wrap: anywhere;
+}
+/* Un document antérieur, sans signataire consigné, le montre au lieu de
+   le taire : un filet ambré, pas une signature inventée. */
+.acte-signataire.absent { border-left-color: #b45309; }
+.acte-signataire.absent .qualite { color: #92400e; }
+
+.acte-sceau { width: 32mm; height: 32mm; display: block; opacity: 0.92; }
+
+.acte-preuve {
+  display: flex; flex-direction: column; align-items: center; gap: 1.5mm;
+  text-align: center; width: 46mm;
+}
+/* 42 mm pour 117 modules : environ 0,36 mm par module. En deçà, un
+   téléphone ne décode plus un code de cette densité — et sur une
+   photocopie, moins encore. */
+.acte-preuve img {
+  width: 42mm; height: 42mm; display: block;
+  image-rendering: pixelated;   /* pas de lissage : il brouillerait les modules */
+}
+.acte-preuve p { font-size: 6.8pt; color: #444; margin: 0; line-height: 1.35; }
+.acte-qr-absent {
+  width: 42mm; height: 42mm; border: 1px dashed #999;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8pt; color: #777;
+}
+
+.acte-erreur {
+  background: #fff; padding: 2rem; border-radius: 12px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+  color: #7f1d1d; max-width: 420px;
+}
+
+/* ── Impression ─────────────────────────────────────────────── */
+@media print {
+  /* L'interface disparaît : un acte imprimé ne porte ni bouton ni
+     navigation, sans quoi il cesse d'être un document pour redevenir la
+     capture d'un écran. */
+  .acte-actions, .navbar, .app-navbar, .gov-footer, nav, header.navbar { display: none !important; }
+
+  .acte-ecran { background: #fff; padding: 0; min-height: auto; }
+  .acte {
+    width: 100%; box-shadow: none;
+    /* La trame est conservée à l'impression — c'est ce qui distingue
+       l'acte d'une simple page de texte. */
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .acte-cadre { margin: 0; }
+  @page { size: A4 portrait; margin: 10mm; }
+}
+
+@media (max-width: 620px) {
+  .acte-cadre { margin: 4mm; padding: 4mm; }
+  .acte-section-corps { grid-template-columns: 1fr; }
+  .acte-pied { grid-template-columns: 1fr; justify-items: center; }
+  .acte-signataire { align-self: stretch; }
+}
+
+/* ── Offre à scanner par un portefeuille ──────────────────────
+   Volontairement HORS de la feuille : ce code n'appartient pas à l'acte.
+   Le placer dessus laisserait croire qu'il s'imprime avec, alors qu'il
+   expire en cinq minutes et ne sert qu'une fois. */
+.acte-offre {
+  width: 210mm; max-width: 100%;
+  display: flex; gap: 1.2rem; align-items: center;
+  background: var(--surface, #fff); border: 1px solid var(--border, #dbe3dd);
+  border-radius: 12px; padding: 1.1rem 1.3rem;
+  font-family: var(--body, system-ui, sans-serif);
+}
+.acte-offre img {
+  width: 132px; height: 132px; flex-shrink: 0;
+  border-radius: 8px; background: #fff; padding: 6px;
+  border: 1px solid var(--border, #dbe3dd);
+  image-rendering: pixelated;
+}
+/* Le titre du bloc, et lui seul : la règle visait « Scannez avec votre
+   portefeuille » mais frappait aussi les mots mis en gras dans le texte,
+   qui partaient chacun à la ligne. Le sélecteur d'enfant direct les épargne,
+   puisqu'ils sont dans un paragraphe. */
+.acte-offre > div > strong { display: block; font-size: 0.98rem; margin-bottom: 0.35rem; }
+.acte-offre p { margin: 0 0 0.4rem; font-size: 0.83rem; color: var(--muted, #5c6e64); line-height: 1.5; }
+.acte-offre p:last-child { margin-bottom: 0; }
+.acte-offre p.expire { color: var(--danger, #a6392a); font-weight: 600; }
+
+/* ══════════════════════════════════════════════════════════════
+   LE PERMIS DE CONDUIRE — une carte, pas un certificat
+
+   Le permis réel est une carte plastifiée (ISO/IEC 7810 ID-1, ratio
+   85,6 × 53,98 mm), recto et verso. Rien de commun avec la mise en page
+   verticale des actes d'état civil ci-dessus : cadre arrondi, photo,
+   tableau de catégories — une famille de règles à part.
+   ══════════════════════════════════════════════════════════════ */
+.carte-permis-note {
+  width: 100%; max-width: 460px;
+  font-size: 0.8rem; color: var(--muted, #5c6e64); text-align: center;
+  font-family: var(--body, system-ui, sans-serif);
+}
+
+.carte-permis-paire {
+  display: flex; flex-direction: column; align-items: center; gap: 1.4rem;
+}
+
+/* La carte réelle (CEDEAO) est imprimée sur un fond guilloché vert pâle,
+   avec les mentions officielles (numéro de PC, référence) en rouge — pas
+   le violet des autres documents de ce projet, qui n'a aucune valeur de
+   sécurité ici et romprait la ressemblance avec la vraie carte. */
+.carte-permis {
+  width: 460px; max-width: 100%;
+  aspect-ratio: 85.6 / 53.98;
+  background-color: #eef7ee;
+  background-image:
+    repeating-linear-gradient(45deg,  rgba(31, 122, 61, 0.07) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(31, 122, 61, 0.07) 0 2px, transparent 2px 7px);
+  border: 1px solid #087F58;
+  border-radius: 14px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.14);
+  padding: 0.9rem 1rem;
+  display: flex; flex-direction: column;
+  font-family: 'Times New Roman', Times, Georgia, serif;
+  color: #1a1a1a;
+  position: relative;
+}
+
+.carte-permis-entete { display: flex; align-items: center; gap: 0.6rem; position: relative; z-index: 1; }
+.carte-permis-entete > div { flex: 1; }
+.carte-permis-logo { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+.carte-permis-drapeau { width: 30px; height: 20px; flex-shrink: 0; }
+.carte-permis-entete strong { display: block; font-size: 0.72rem; letter-spacing: 0.02em; color: #1a1a1a; }
+.carte-permis-entete .acte-devise { font-size: 0.62rem; }
+
+/* Le logo de la plateforme, au centre de la carte, en transparence — un
+   filigrane discret, jamais assez opaque pour couvrir une mention. */
+.carte-permis-filigrane {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34%;
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.carte-permis-titre {
+  text-align: center; font-size: 1.05rem; font-weight: 700; color: #1a1a1a;
+  margin: 0.3rem 0 0.5rem;
+}
+
+.carte-permis-corps { display: flex; gap: 0.8rem; flex: 1; }
+.carte-permis-photo {
+  width: 86px; height: 104px; flex-shrink: 0;
+  border: 1px solid rgba(8,127,88,0.45); border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; overflow: hidden;
+}
+.carte-permis-photo img { width: 100%; height: 100%; object-fit: cover; }
+.carte-permis-photo span { font-size: 0.7rem; color: #999; }
+
+.carte-permis-champs { display: flex; flex-direction: column; gap: 0.32rem; font-family: var(--body, system-ui, sans-serif); }
+.carte-permis-champs span { display: block; font-size: 0.6rem; color: #444; }
+.carte-permis-champs strong { font-size: 0.78rem; }
+/* Le numéro du permis, en rouge comme sur la carte réelle — la seule
+   mention qui l'est, pour qu'elle saute aux yeux. */
+.carte-permis-rouge { color: #CE1126 !important; }
+
+.carte-permis-pied {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-top: 0.5rem;
+}
+.carte-permis-signature { display: flex; flex-direction: column; gap: 0.3rem; font-family: var(--body, system-ui, sans-serif); }
+.carte-permis-signature span:first-child { font-size: 0.6rem; color: #444; }
+.carte-permis-trait { width: 110px; border-bottom: 1px solid rgba(8,127,88,0.45); }
+.carte-permis-qr { width: 52px; height: 52px; border-radius: 4px; }
+.carte-permis-delivrance {
+  font-size: 0.6rem; color: #444; margin: 0; text-align: right;
+  font-family: var(--body, system-ui, sans-serif);
+}
+
+/* ── Verso : catégories, validité, autorité signataire ────────── */
+.carte-permis-soustitre {
+  font-size: 0.82rem; font-weight: 700; color: #1a1a1a; margin: 0 0 0.4rem;
+}
+.carte-permis-categories {
+  /* Laisse la place, à droite, au bloc autorité (positionné en absolu
+     au-dessus) : une largeur à 100% ferait chevaucher sa colonne la plus
+     à droite (la case à cocher) avec la signature du directeur. */
+  width: 60%; border-collapse: collapse; font-size: 0.68rem;
+  font-family: var(--body, system-ui, sans-serif);
+}
+.carte-permis-categories td { padding: 0.12rem 0.2rem; color: #444; }
+.carte-permis-code { font-weight: 700; color: #1a1a1a; width: 1.4rem; }
+.carte-permis-case { text-align: center; width: 1.4rem; border: 1px solid rgba(8,127,88,0.45); }
+.carte-permis-categories tr.est-acquise td { color: #1a1a1a; font-weight: 600; }
+.carte-permis-categories tr.est-acquise .carte-permis-case { color: #087F58; font-weight: 700; }
+
+.carte-permis-dates {
+  /* Même largeur que le tableau des catégories : la colonne de droite
+     (sceau, signataire, QR) est positionnée en absolu au-dessus et ne
+     doit jamais chevaucher ces mentions. */
+  width: 60%;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem;
+  margin-top: 0.45rem; font-family: var(--body, system-ui, sans-serif);
+}
+.carte-permis-dates span { display: block; font-size: 0.58rem; color: #444; }
+.carte-permis-dates strong { font-size: 0.72rem; }
+
+.carte-permis-autorite {
+  position: absolute; right: 1rem; top: 0.8rem; width: 34%;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  font-family: var(--body, system-ui, sans-serif);
+}
+/* Le sceau de l'autorité signataire, plutôt que son nom en toutes lettres —
+   comme au pied des autres documents (<Sceau>, SignatureDelivrance.jsx). */
+.carte-permis-sceau { width: 54px; height: 54px; }
+.carte-permis-signataire { margin-top: 0.3rem; display: flex; flex-direction: column; align-items: center; }
+.carte-permis-signataire strong { font-size: 0.64rem; text-align: center; }
+.carte-permis-signataire span { font-size: 0.56rem; color: #444; text-align: center; }
+/* Le QR du permis porte, compressé, le portrait du titulaire : un code
+   nettement plus dense que celui des autres documents, qui doit donc être
+   rendu plus grand pour rester lisible par un téléphone (voir le plancher
+   de 120pt documenté dans acte.pdf.service.js pour l'équivalent PDF). */
+.carte-permis-autorite .carte-permis-qr { margin-top: 0.35rem; width: 120px; height: 120px; }
+
+.carte-permis-numero {
+  position: absolute; left: 1rem; bottom: 0.7rem;
+  font-size: 0.6rem; color: #CE1126; font-weight: 700; margin: 0;
+  font-family: var(--body, system-ui, sans-serif);
+}
+
+@media print {
+  .carte-permis-note, .acte-actions { display: none; }
+}
+
+@media print { .acte-offre { display: none !important; } }

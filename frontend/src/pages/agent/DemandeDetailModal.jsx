@@ -7,6 +7,22 @@ import Icon from '../../components/Icon';
 
 const TL_ICONS = { SOUMISSION: 'mail', VALIDE: 'check', REJETE: 'x', EN_COURS: 'refresh', COMMENTAIRE: 'message' };
 
+// Le formulaire citoyen imbrique certains champs ('declaration.enfant.nom',
+// 'declaration.transport.categorie'...), parfois sur plusieurs niveaux.
+// On déplie tout, sinon un champ objet se retrouve rendu tel quel en JSX
+// et React refuse — c'est l'inverse exact de l'imbrication faite au dépôt.
+function aplatir(obj, prefixe = '') {
+  return Object.entries(obj).reduce((acc, [cle, valeur]) => {
+    const nom = prefixe ? `${prefixe} ${cle}` : cle;
+    if (valeur && typeof valeur === 'object' && !Array.isArray(valeur)) {
+      Object.assign(acc, aplatir(valeur, nom));
+    } else {
+      acc[nom] = valeur;
+    }
+    return acc;
+  }, {});
+}
+
 export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }) {
   const { showToast } = useToast();
   const [data, setData] = useState(null);
@@ -39,13 +55,28 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
 
   const d = data?.demande;
   const h = data?.historique || [];
-  const traitable = d && (d.statut === 'EN_ATTENTE' || d.statut === 'EN_COURS');
+  // Les démarches de la mairie et du transport sont instruites et délivrées
+  // par eux : le guichet les transmet et en suit l'avancement, il ne les
+  // valide ni ne les rejette.
+  const traitable = d && !d.partenaire_code && (d.statut === 'EN_ATTENTE' || d.statut === 'EN_COURS');
 
   let meta = {}, fichiers = [];
   if (d) {
-    meta = { ...d.metadata };
-    fichiers = meta.fichiers || [];
-    delete meta.fichiers; delete meta.service_code;
+    const brut = { ...d.metadata };
+    fichiers = brut.fichiers || [];
+    delete brut.fichiers; delete brut.service_code;
+    // 'mairie' et 'transport' ne font que reprendre 'declaration' (parfois
+    // enrichi d'un ou deux champs calculés, ex. hors_delai) pour l'envoyer
+    // à l'autorité partenaire : on ne garde que ce qui n'y figure pas déjà,
+    // sinon chaque champ du formulaire s'affiche en double.
+    for (const cle of ['mairie', 'transport']) {
+      if (brut[cle] && typeof brut[cle] === 'object') {
+        const { declaration, ...reste } = brut[cle];
+        Object.assign(brut, reste);
+        delete brut[cle];
+      }
+    }
+    meta = aplatir(brut);
   }
   const champsMeta = Object.entries(meta).filter(([k]) => k !== 'notes');
 
@@ -54,7 +85,7 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
       <div className="modal-detail">
         <div className="modal-detail-header">
           <div>
-            <div className="modal-detail-title">{d ? `${d.service_libelle} — ${d.numero_suivi}` : 'Détail de la demande'}</div>
+            <div className="modal-detail-title">{d ? `${d.service_libelle} ${d.numero_suivi}` : 'Détail de la demande'}</div>
             <div className="modal-detail-sub">
               {d && <><Badge statut={d.statut} /> &nbsp;·&nbsp; Soumis le {formatDate(d.date_soumission)}</>}
             </div>
@@ -72,9 +103,9 @@ export default function DemandeDetailModal({ id, onClose, onValider, onRejeter }
                 <div className="detail-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="user" size={16} /> Citoyen</div>
                 <div className="meta-grid">
                   <div className="meta-item"><span className="meta-key">Nom complet</span><span className="meta-val">{d.prenom} {d.nom}</span></div>
-                  <div className="meta-item"><span className="meta-key">UIN MOSIP</span><span className="meta-val">{d.uin}</span></div>
-                  <div className="meta-item"><span className="meta-key">Téléphone</span><span className="meta-val">{d.telephone || '—'}</span></div>
-                  <div className="meta-item"><span className="meta-key">Email</span><span className="meta-val">{d.email || '—'}</span></div>
+                  <div className="meta-item"><span className="meta-key">UIN</span><span className="meta-val">{d.uin}</span></div>
+                  <div className="meta-item"><span className="meta-key">Téléphone</span><span className="meta-val">{d.telephone || '-'}</span></div>
+                  <div className="meta-item"><span className="meta-key">Email</span><span className="meta-val">{d.email || '-'}</span></div>
                 </div>
               </div>
 

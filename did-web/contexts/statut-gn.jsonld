@@ -1,0 +1,11 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "statut": "https://www.w3.org/ns/credentials/status#",
+    "BitstringStatusListCredential": "statut:BitstringStatusListCredential",
+    "BitstringStatusList": "statut:BitstringStatusList",
+    "statusPurpose": "statut:statusPurpose",
+    "encodedList": "statut:encodedList"
+  }
+}

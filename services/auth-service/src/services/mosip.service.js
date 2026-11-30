@@ -152,6 +152,9 @@ class MosipService {
         dob:         identite.date_naissance || null,
         gender:      identite.sexe || null,
         nationality: 'Guinéenne',
+        // Le portrait vient du registre, jamais du citoyen : c'est ce qui
+        // en fait une pièce d'identité et non un avatar.
+        photo:       identite.portrait || null,
       };
     }
 

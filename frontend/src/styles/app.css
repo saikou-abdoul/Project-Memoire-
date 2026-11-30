@@ -25,42 +25,43 @@
 /* En React la page active est rendue directement — pas besoin de .page.active */
 .page { display: block; }
 
-/* ── NAVBAR : zone utilisateur moderne ──────────────────────── */
-.navbar-actions { display: flex; align-items: center; gap: 0.85rem; }
+/* ── NAVBAR des espaces connectés (style de l'en-tête public, home.css) ── */
+.app-navbar { z-index: 900; }
+.navbar-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 
-.nav-user { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.6rem 0.25rem 0.3rem; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+.nav-user { display: flex; align-items: center; gap: 10px; }
 .nav-avatar {
   width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-  background: linear-gradient(135deg, #12A374, #3DDC97); color: #fff;
+  background: var(--gov-green-light); color: var(--gov-green-dark);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 0.82rem; letter-spacing: 0.5px;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+  font-weight: 700; font-size: 0.8rem; letter-spacing: 0.5px;
 }
-.nav-user-meta { display: flex; flex-direction: column; line-height: 1.15; }
-.nav-user-name { color: #fff; font-weight: 700; font-size: 0.85rem; }
-.nav-user-role { color: rgba(255,255,255,0.6); font-size: 0.7rem; }
+.nav-user-meta { display: flex; flex-direction: column; line-height: 1.2; }
+.nav-user-name { color: var(--gov-ink); font-weight: 600; font-size: 14px; }
+.nav-user-role { color: var(--gov-muted); font-size: 12px; }
 
 .btn-logout {
-  display: inline-flex; align-items: center; gap: 0.4rem;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff;
-  padding: 0.5rem 0.85rem; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
-  transition: background 0.2s, transform 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--gov-white); border: 1px solid var(--gov-green); color: var(--gov-green);
+  padding: 8px 14px; border-radius: var(--gov-radius); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600;
+  transition: background 0.15s;
 }
-.btn-logout:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+.btn-logout:hover { background: var(--gov-green-light); transform: none; }
 
 /* ── Cloche de notifications ────────────────────────────────── */
 .notif { position: relative; }
 .notif-btn {
-  position: relative; width: 40px; height: 40px; border-radius: 50%;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff;
+  position: relative; width: 40px; height: 40px; border-radius: var(--gov-radius);
+  background: var(--gov-white); border: 1px solid var(--gov-border); color: var(--gov-ink);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: background 0.2s, transform 0.15s;
+  transition: background 0.15s;
 }
-.notif-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+.notif-btn:hover { background: var(--gov-bg); }
 .notif-dot {
-  position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px;
+  position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px;
   background: var(--danger); color: #fff; border-radius: 999px; font-size: 0.62rem; font-weight: 800;
-  display: flex; align-items: center; justify-content: center; border: 2px solid #14304e;
+  display: flex; align-items: center; justify-content: center; border: 2px solid var(--gov-white);
 }
 
 .notif-panel {
@@ -82,7 +83,7 @@
 
 @media (max-width: 640px) {
   .nav-user-meta, .btn-logout-label { display: none; }
-  .nav-user { padding: 0.2rem; background: none; border: none; }
+  .btn-logout { padding: 0; width: 40px; height: 40px; justify-content: center; }
 }
 
 /* ── Sous-onglets méthode d'authentification (OTP / Empreinte) ── */
@@ -166,7 +167,7 @@
 .chat-fab {
   position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 4000;
   width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
-  background: linear-gradient(135deg, #087F58, #12A374); color: #fff;
+  background: linear-gradient(135deg, #087F58, #056344); color: #fff;
   font-size: 1.5rem; box-shadow: 0 6px 20px rgba(16, 37, 29, 0.4);
   transition: transform 0.15s;
 }
@@ -180,7 +181,7 @@
   border: 1px solid var(--border);
 }
 .chat-header {
-  background: linear-gradient(135deg, #0B3D2C, #087F58); color: #fff;
+  background: linear-gradient(135deg, #033021, #087F58); color: #fff;
   padding: 0.9rem 1rem; display: flex; justify-content: space-between; align-items: center;
 }
 .chat-title { font-weight: 700; font-size: 0.92rem; }
@@ -202,7 +203,7 @@
 
 .chat-suggestions { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.3rem; }
 .chat-suggestion {
-  text-align: left; background: #EEF4FB; border: 1px solid #B7E0CD; color: var(--primary);
+  text-align: left; background: #EEF4FB; border: 1px solid rgba(8,127,88,0.35); color: var(--primary);
   border-radius: 16px; padding: 0.45rem 0.8rem; font-size: 0.8rem; cursor: pointer; transition: background 0.15s;
 }
 .chat-suggestion:hover { background: #DCEBFA; }

@@ -1,299 +1,1400 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Demandes, PreInscriptions } from '../../api';
+import { Demandes } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/helpers';
 import Badge from '../../components/Badge';
 import Modal from '../../components/Modal';
 import Icon from '../../components/Icon';
+import { KpiCard, PanelHeader } from '../../components/TableauDeBord';
+import { PublicFooter } from '../../components/PublicLayout';
+import NotificationBell from '../../components/NotificationBell';
 import DemandeDetailModal from './DemandeDetailModal';
+import { etiquettePartenaire } from '../../data/partenaires';
+import CitoyensPage from './CitoyensPage';
+import VerificationPage from './VerificationPage';
+import ServicesAdminPage from './ServicesAdminPage';
+import PartenairesPage from './PartenairesPage';
+import '/src/styles/AgentPage.css';
 
-export default function AgentPage() {
-  const { user, role } = useAuth();
+// Pré-inscriptions, révocations et gestion des agents ne passent plus par
+// ici : l'enrôlement relève du registre national, les actes d'état civil
+// se révoquent à la mairie qui les signe. Le menu ne garde que ce que
+// l'agent et l'administrateur du guichet font réellement.
+const MENU_ITEMS = [
+  { key: 'dashboard',    label: 'Tableau de bord',       icon: 'barChart' },
+  { key: 'demandes',     label: 'Demandes',              icon: 'inbox' },
+  { key: 'statistiques', label: 'Statistiques',          icon: 'calendar' },
+  { key: 'verification', label: 'Vérification identité', icon: 'shield' },
+  { key: 'enrolement',   label: 'Enrôlement au registre', icon: 'fingerprint' },
+  // Accès au portail des comptes citoyens, pas leur identité — réservé à
+  // l'administrateur du guichet, pas à un agent de ministère.
+  { key: 'citoyens',     label: 'Comptes citoyens',       icon: 'users', adminOnly: true },
+  { key: 'services',     label: 'Catalogue des services', icon: 'folder', adminOnly: true },
+  { key: 'partenaires',  label: 'Partenaires',            icon: 'link', adminOnly: true },
+];
+
+// `section` : ce que la coquille affiche. Le tableau de bord par défaut ;
+// la vérification d'identité et les rubriques de l'administrateur gardent
+// ainsi la barre latérale et la barre du haut.
+const SECTIONS = {
+  dashboard: { titre: 'Tableau de bord' },
+  // Statistiques et demandes : chacune sa page, sous /agent ou /admin
+  // selon le rôle. Leurs données sont celles du tableau de bord.
+  statistiques: { titre: 'Statistiques', sousChemin: 'statistiques' },
+  demandes:     { titre: 'Demandes', sousChemin: 'demandes' },
+  verification: { titre: 'Vérification identité', page: VerificationPage, chemin: '/agent/verification' },
+  citoyens:  { titre: 'Comptes citoyens', page: CitoyensPage, chemin: '/admin/citoyens' },
+  services:  { titre: 'Catalogue des services', page: ServicesAdminPage, chemin: '/admin/services' },
+  partenaires: { titre: 'Partenaires', page: PartenairesPage, chemin: '/admin/partenaires' },
+};
+
+export default function AgentPage({ section = 'dashboard' }) {
+  const { user, role, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const accueil = role === 'ADMIN' ? '/admin' : '/agent';
+  const Page = SECTIONS[section].page;
+
+  // Dépliée sur grand écran ; sur tablette et mobile, le bouton ☰ l'ouvre.
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 900);
+  const [activeMenu, setActiveMenu] = useState(section);
 
   const [stats, setStats] = useState(null);
   const [demandes, setDemandes] = useState([]);
   const [filtre, setFiltre] = useState('');
-  const [badgePreinsc, setBadgePreinsc] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   const [detailId, setDetailId] = useState(null);
   const [validId, setValidId] = useState(null);
   const [rejetId, setRejetId] = useState(null);
 
   const loadStats = useCallback(async () => {
-    const { ok, data } = await Demandes.statistiquesDetails();
-    if (ok) setStats(data);
+    try {
+      const { ok, data } = await Demandes.statistiquesDetails();
+
+      if (ok) {
+        setStats(data);
+      }
+    } catch (error) {
+      console.error('Erreur statistiques:', error);
+    }
   }, []);
 
   const loadDemandes = useCallback(async (statut = '') => {
-    const { ok, data } = await Demandes.lister(statut ? `statut=${statut}` : '');
-    setDemandes(ok && data.demandes ? data.demandes : []);
+    try {
+      const { ok, data } = await Demandes.lister(
+        statut ? `statut=${statut}` : ''
+      );
+
+      setDemandes(
+        ok && data?.demandes
+          ? data.demandes
+          : []
+      );
+    } catch (error) {
+      console.error('Erreur demandes:', error);
+      setDemandes([]);
+    }
   }, []);
 
-  const loadBadge = useCallback(async () => {
-    const { ok, data } = await PreInscriptions.lister('EN_ATTENTE');
-    if (ok) setBadgePreinsc(data.preInscriptions?.length || 0);
-  }, []);
+  const refresh = useCallback(async () => {
+    setLoading(true);
+
+    await Promise.all([
+      loadStats(),
+      loadDemandes(filtre),
+    ]);
+
+    setLoading(false);
+  }, [
+    loadStats,
+    loadDemandes,
+    filtre,
+    role,
+  ]);
 
   useEffect(() => {
-    loadStats();
-    loadDemandes();
-    if (role === 'ADMIN') loadBadge();
-  }, [loadStats, loadDemandes, loadBadge, role]);
+    if (!Page) refresh();
+  }, [role]);
 
-  const refresh = () => { loadStats(); loadDemandes(filtre); if (role === 'ADMIN') loadBadge(); };
+  const onFiltre = async (value) => {
+    setFiltre(value);
+    await loadDemandes(value);
+  };
 
-  const onFiltre = (v) => { setFiltre(v); loadDemandes(v); };
+  const handleMenu = (key) => {
+    if (key !== 'enrolement') setActiveMenu(key);
+
+    // Le registre national est une autre autorité, avec sa propre session
+    // de poste : son écran s'ouvre dans un onglet à part, hors du guichet.
+    if (key === 'enrolement') {
+      window.open(`${window.location.pathname}#/registre/enrolement`, '_blank', 'noopener');
+      return;
+    }
+
+    if (SECTIONS[key]?.page) {
+      navigate(SECTIONS[key].chemin);
+      return;
+    }
+
+    if (key === 'dashboard') {
+      navigate(accueil);
+      return;
+    }
+
+    if (SECTIONS[key]?.sousChemin) {
+      navigate(`${accueil}/${SECTIONS[key].sousChemin}`);
+    }
+  };
 
   const g = stats?.global || {};
-  const total = parseInt(g.total) || 1;
+
+  const total = Math.max(
+    parseInt(g.total) || 0,
+    1
+  );
+
+  const nomAgent = user
+    ? `${user.prenom || ''} ${user.nom || ''}`.trim()
+    : '';
+
+  const displayName =
+    nomAgent ||
+    user?.email ||
+    'Agent';
 
   return (
-    <div id="page-agent" className="page active">
-      <div className="container">
-        {/* En-tête */}
-        <div className="card" style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.8rem' }}>
+    <div className="agent-dashboard">
+
+      {/* =====================================================
+          SIDEBAR
+      ===================================================== */}
+
+      <aside
+        className={`agent-sidebar ${
+          sidebarOpen ? 'open mobile-open' : 'collapsed'
+        }`}
+      >
+
+        <div className="agent-brand">
+
+          <img className="agent-brand-image" src="/logo1-256.jpeg" alt="" width="40" height="40" />
+
+          {sidebarOpen && (
             <div>
-              <h2 style={{ color: 'var(--primary)', marginBottom: '0.2rem', fontSize: '1.2rem' }}>
-                Bonjour, {user ? `${user.prenom || ''} ${user.nom || user.email || ''}`.trim() : 'Agent'}
-                <span style={{ fontSize: '0.72rem', background: 'var(--primary-light)', color: '#fff', padding: '0.2rem 0.6rem', borderRadius: 4, marginLeft: '0.5rem', verticalAlign: 'middle' }}>{role}</span>
-              </h2>
-              {user?.ministere && <p style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--muted)', fontSize: '0.88rem' }}><Icon name="landmark" size={15} /> {user.ministere}</p>}
+              <strong>Guichet Unique</strong>
+              <span>République de Guinée</span>
             </div>
-            <button className="btn btn-outline btn-sm" onClick={refresh}><Icon name="refresh" size={15} /> Actualiser</button>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('/agent/verification')}>
-              <Icon name="shield" size={15} /> Vérifier une identité
+          )}
+
+        </div>
+
+        {sidebarOpen && (
+          <div className="agent-profile">
+
+            <div className="agent-avatar">
+              {user?.prenom?.charAt(0)?.toUpperCase() ||
+                user?.email?.charAt(0)?.toUpperCase() ||
+                'A'}
+            </div>
+
+            <div className="agent-profile-info">
+              <strong>{displayName}</strong>
+
+              <span>
+                <i className="online-dot" />
+                {role === 'ADMIN' ? 'Administrateur' : 'Agent'}
+              </span>
+            </div>
+
+          </div>
+        )}
+
+        {sidebarOpen && (
+          <div className="agent-search">
+
+            <Icon name="search" size={16} />
+
+            <input
+              placeholder="Rechercher..."
+            />
+
+          </div>
+        )}
+
+        <div className="agent-nav-title">
+          {sidebarOpen && 'NAVIGATION PRINCIPALE'}
+        </div>
+
+        <nav className="agent-nav">
+
+          {MENU_ITEMS.filter((item) => !item.adminOnly || role === 'ADMIN').map((item) => (
+            <button
+              key={item.key}
+              className={`agent-nav-item ${
+                activeMenu === item.key
+                  ? 'active'
+                  : ''
+              }`}
+              onClick={() =>
+                handleMenu(item.key)
+              }
+              title={!sidebarOpen ? item.label : ''}
+            >
+              <Icon
+                name={item.icon}
+                size={18}
+              />
+
+              {sidebarOpen && (
+                <span>{item.label}</span>
+              )}
             </button>
-            {role === 'ADMIN' && (
-              <>
-                <button className="btn btn-primary btn-sm" onClick={() => navigate('/admin/agents')}><Icon name="users" size={15} /> Gérer les agents</button>
-                <button className="btn btn-outline btn-sm" onClick={() => navigate('/admin/preinscriptions')}>
-                  <Icon name="sparkles" size={15} /> Pré-inscriptions {badgePreinsc > 0 && <span style={{ background: 'var(--danger)', color: '#fff', borderRadius: 10, padding: '0.1rem 0.4rem', fontSize: '0.7rem', marginLeft: '0.3rem' }}>{badgePreinsc}</span>}
-                </button>
-              </>
+          ))}
+
+        </nav>
+
+        <div className="agent-sidebar-bottom">
+
+          <button
+            className="agent-nav-item agent-deconnexion"
+            onClick={logout}
+            title={!sidebarOpen ? 'Déconnexion' : ''}
+          >
+            <Icon
+              name="logout"
+              size={18}
+            />
+
+            {sidebarOpen && (
+              <span>Déconnexion</span>
             )}
-          </div>
+          </button>
+
         </div>
 
-        {/* KPIs */}
-        <div className="kpi-grid">
-          <div className="kpi-card total">
-            <div className="kpi-value">{g.total ?? '—'}</div>
-            <div className="kpi-label">Total demandes</div>
-            {g.delai_moyen_heures && <div className="kpi-delai">Délai moyen : {g.delai_moyen_heures}h</div>}
-            <div className="kpi-icon"><Icon name="clipboard" size={24} /></div>
-          </div>
-          <div className="kpi-card attente"><div className="kpi-value">{g.en_attente ?? '—'}</div><div className="kpi-label">En attente</div><div className="kpi-icon"><Icon name="history" size={24} /></div></div>
-          <div className="kpi-card cours"><div className="kpi-value">{g.en_cours ?? '—'}</div><div className="kpi-label">En cours</div><div className="kpi-icon"><Icon name="refresh" size={24} /></div></div>
-          <div className="kpi-card valide"><div className="kpi-value">{g.valide ?? '—'}</div><div className="kpi-label">Validées</div><div className="kpi-icon"><Icon name="check" size={24} /></div></div>
-          <div className="kpi-card rejete"><div className="kpi-value">{g.rejete ?? '—'}</div><div className="kpi-label">Rejetées</div><div className="kpi-icon"><Icon name="x" size={24} /></div></div>
-        </div>
+      </aside>
 
-        {/* Graphiques */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-title"><Icon name="barChart" size={18} /> Par service</div>
-            <div className="service-bars">
-              {stats?.parService?.length ? stats.parService.map((s, i) => {
-                const pct = Math.round((parseInt(s.total) / total) * 100);
-                return (
-                  <div className="service-bar-row" key={i}>
-                    <span className="service-bar-label" title={s.service}>{s.service}</span>
-                    <div className="service-bar-track"><div className="service-bar-fill" style={{ width: `${pct}%` }}></div></div>
-                    <span className="service-bar-count">{s.total}</span>
-                  </div>
-                );
-              }) : <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucune donnée</p>}
+
+      {/* =====================================================
+          CONTENU PRINCIPAL
+      ===================================================== */}
+
+      <main
+        className={`agent-main ${
+          sidebarOpen ? '' : 'sidebar-collapsed'
+        }`}
+      >
+
+        {/* TOPBAR */}
+
+        <header className="agent-topbar">
+
+          <button
+            className="agent-menu-toggle"
+            onClick={() =>
+              setSidebarOpen((value) => !value)
+            }
+          >
+            <Icon
+              name="menu"
+              size={21}
+            />
+          </button>
+
+
+          <div className="agent-topbar-title">
+            <strong>{SECTIONS[section].titre}</strong>
+            <span>
+              {role === 'ADMIN' ? 'Administration du guichet' : 'Espace agent'}
+              {user?.ministere ? ` - ${user.ministere}` : ''}
+            </span>
+          </div>
+
+          <div className="agent-topbar-droite">
+            <NotificationBell />
+          </div>
+
+
+        </header>
+
+
+        {/* PAGE */}
+
+        <div className="agent-content">
+
+          {/* BREADCRUMB */}
+
+          <div className="agent-breadcrumb">
+
+            <span>
+              <Icon
+                name="home"
+                size={14}
+              />
+              Accueil
+            </span>
+
+            <Icon
+              name="chevronRight"
+              size={13}
+            />
+
+            <strong>
+              {SECTIONS[section].titre}
+            </strong>
+
+          </div>
+
+          {Page ? <Page /> : (<>
+
+          {/* HERO */}
+
+          <section className="agent-welcome">
+
+            <div>
+              <div className="agent-eyebrow">
+                {section === 'dashboard' ? 'ESPACE PROFESSIONNEL' : 'ACTIVITÉ DU GUICHET'}
+              </div>
+
+              <h1>
+                {section === 'statistiques' ? 'Statistiques'
+                  : section === 'demandes' ? 'Demandes'
+                  : <>Bonjour, {user?.prenom || 'Agent'}</>}
+              </h1>
+
+              <p>
+                {section === 'statistiques' ? 'L’activité des sept derniers jours et la répartition des demandes par service.'
+                  : section === 'demandes' ? 'Les demandes déposées par les citoyens : consultez, filtrez et traitez-les.'
+                  : 'Voici un aperçu de l’activité administrative de votre espace.'}
+              </p>
             </div>
-          </div>
 
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="card-title"><Icon name="calendar" size={18} /> Soumissions 7 derniers jours</div>
-            <div className="chart-7j">
-              {stats?.parJour?.length ? (() => {
-                const maxVal = Math.max(...stats.parJour.map((j) => parseInt(j.total)), 1);
-                return stats.parJour.map((j, i) => {
-                  const h = Math.max(Math.round((parseInt(j.total) / maxVal) * 100), 4);
-                  const day = new Date(j.jour).toLocaleDateString('fr-GN', { weekday: 'short' });
-                  return (
-                    <div className="chart-bar-wrap" key={i}>
-                      <span className="chart-val">{j.total}</span>
-                      <div className="chart-bar" style={{ height: `${h}%` }} title={`${j.jour} : ${j.total} demandes`}></div>
-                      <span className="chart-label">{day}</span>
-                    </div>
-                  );
-                });
-              })() : <p style={{ color: 'var(--muted)', fontSize: '0.82rem', padding: '1rem' }}>Aucune activité cette semaine</p>}
-            </div>
-          </div>
-        </div>
+            <button
+              className="agent-refresh-button"
+              onClick={refresh}
+              disabled={loading}
+            >
+              <Icon
+                name="refresh"
+                size={16}
+              />
 
-        {/* Tableau des demandes */}
-        <div className="card">
-          <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}><Icon name="inbox" size={18} /> Demandes</span>
-            <select value={filtre} onChange={(e) => onFiltre(e.target.value)}
-              style={{ padding: '0.4rem 0.7rem', border: '1.5px solid var(--border)', borderRadius: 6, fontSize: '0.82rem' }}>
-              <option value="">Toutes</option>
-              <option value="EN_ATTENTE">⏳ En attente</option>
-              <option value="EN_COURS">🔄 En cours</option>
-              <option value="VALIDE">✅ Validées</option>
-              <option value="REJETE">❌ Rejetées</option>
-            </select>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>N° Suivi</th><th>Citoyen</th><th>Service</th><th>Statut</th><th>Soumis le</th><th>Actions rapides</th></tr></thead>
-              <tbody>
-                {demandes.length === 0 ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--muted)', padding: '2.5rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: 'var(--border)' }}><Icon name="inbox" size={32} /></div>
-                    Aucune demande{filtre ? ' avec ce statut' : ''}
-                  </td></tr>
-                ) : demandes.map((d) => {
-                  const traitable = d.statut === 'EN_ATTENTE' || d.statut === 'EN_COURS';
-                  const hasFichiers = d.metadata?.fichiers?.length > 0;
-                  return (
-                    <tr className="demande-row" key={d.id} onClick={() => setDetailId(d.id)}>
-                      <td><code style={{ fontSize: '0.78rem', color: 'var(--primary)' }}>{d.numero_suivi}</code> {hasFichiers && <span title="Contient des fichiers" style={{ color: 'var(--muted)', verticalAlign: 'middle' }}><Icon name="paperclip" size={13} /></span>}</td>
-                      <td>
-                        <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{d.nom} {d.prenom}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{d.telephone || ''}</div>
-                      </td>
-                      <td style={{ fontSize: '0.85rem' }}>{d.service}</td>
-                      <td><Badge statut={d.statut} /></td>
-                      <td style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{formatDate(d.date_soumission)}</td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        {traitable ? (
-                          <div style={{ display: 'flex', gap: '0.4rem' }}>
-                            <button className="btn btn-success btn-sm" title="Valider" onClick={() => setValidId(d.id)}><Icon name="check" size={15} /></button>
-                            <button className="btn btn-danger btn-sm" title="Rejeter" onClick={() => setRejetId(d.id)}><Icon name="x" size={15} /></button>
-                            <button className="btn btn-outline btn-sm" title="Voir" onClick={() => setDetailId(d.id)}><Icon name="eye" size={15} /></button>
+              {loading
+                ? 'Actualisation…'
+                : 'Actualiser'}
+            </button>
+
+          </section>
+
+
+          {/* =================================================
+              KPI
+          ================================================= */}
+
+          {section === 'dashboard' && (
+          <section className="agent-kpi-grid">
+
+            <KpiCard
+              label="Total demandes"
+              value={g.total ?? '-'}
+              icon="clipboard"
+              color="blue"
+              description={
+                g.delai_moyen_heures
+                  ? `Délai moyen : ${g.delai_moyen_heures}h`
+                  : 'Toutes les demandes'
+              }
+            />
+
+            <KpiCard
+              label="En attente"
+              value={g.en_attente ?? '-'}
+              icon="history"
+              color="yellow"
+              description="À traiter"
+            />
+
+            <KpiCard
+              label="À la mairie"
+              value={g.transmise ?? '-'}
+              icon="landmark"
+              color="blue"
+              description="Actes de naissance transmis"
+            />
+
+            <KpiCard
+              label="En cours"
+              value={g.en_cours ?? '-'}
+              icon="refresh"
+              color="purple"
+              description="Traitement en cours"
+            />
+
+            <KpiCard
+              label="Validées"
+              value={g.valide ?? '-'}
+              icon="check"
+              color="green"
+              description="Demandes acceptées"
+            />
+
+            <KpiCard
+              label="Rejetées"
+              value={g.rejete ?? '-'}
+              icon="x"
+              color="red"
+              description="Demandes rejetées"
+            />
+
+          </section>
+          )}
+
+
+          {/* =================================================
+              GRAPHIQUES
+          ================================================= */}
+
+          {section === 'statistiques' && (
+          <section className="agent-chart-grid" id="agent-statistiques">
+
+            {/* Activité */}
+
+            <div className="agent-panel chart-panel">
+
+              <PanelHeader
+                icon="calendar"
+                title="Activité des demandes"
+                subtitle="7 derniers jours"
+              />
+
+              <div className="bar-chart">
+
+                {stats?.parJour?.length ? (
+                  (() => {
+                    const maxVal = Math.max(
+                      ...stats.parJour.map(
+                        (j) =>
+                          parseInt(j.total) || 0
+                      ),
+                      1
+                    );
+
+                    return stats.parJour.map(
+                      (j, index) => {
+
+                        const value =
+                          parseInt(j.total) || 0;
+
+                        const height =
+                          Math.max(
+                            (value / maxVal) *
+                              100,
+                            5
+                          );
+
+                        const day =
+                          new Date(
+                            j.jour
+                          ).toLocaleDateString(
+                            'fr-FR',
+                            {
+                              weekday:
+                                'short',
+                            }
+                          );
+
+                        return (
+                          <div
+                            className="bar-column"
+                            key={index}
+                          >
+
+                            <span className="bar-value">
+                              {value}
+                            </span>
+
+                            <div className="bar-track">
+
+                              <div
+                                className="bar-fill"
+                                style={{
+                                  height:
+                                    `${height}%`,
+                                }}
+                              />
+
+                            </div>
+
+                            <span className="bar-label">
+                              {day}
+                            </span>
+
                           </div>
-                        ) : (
-                          <button className="btn btn-outline btn-sm" onClick={() => setDetailId(d.id)}><Icon name="eye" size={15} /> Voir</button>
-                        )}
+                        );
+                      }
+                    );
+                  })()
+                ) : (
+                  <EmptyState
+                    text="Aucune activité cette semaine"
+                  />
+                )}
+
+              </div>
+
+            </div>
+
+
+            {/* SERVICES */}
+
+            <div className="agent-panel">
+
+              <PanelHeader
+                icon="barChart"
+                title="Demandes par service"
+                subtitle="Répartition actuelle"
+              />
+
+              <div className="service-list">
+
+                {stats?.parService?.length ? (
+                  stats.parService.map(
+                    (service, index) => {
+
+                      const value =
+                        parseInt(
+                          service.total
+                        ) || 0;
+
+                      const percent =
+                        Math.round(
+                          (value / total) *
+                            100
+                        );
+
+                      return (
+                        <div
+                          className="service-item"
+                          key={index}
+                        >
+
+                          <div className="service-top">
+
+                            <span>
+                              {service.service}
+                            </span>
+
+                            <strong>
+                              {value}
+                            </strong>
+
+                          </div>
+
+                          <div className="service-progress">
+
+                            <div
+                              style={{
+                                width:
+                                  `${Math.min(
+                                    percent,
+                                    100
+                                  )}%`,
+                              }}
+                            />
+
+                          </div>
+
+                          <small>
+                            {percent}% des demandes
+                          </small>
+
+                        </div>
+                      );
+                    }
+                  )
+                ) : (
+                  <EmptyState
+                    text="Aucune donnée disponible"
+                  />
+                )}
+
+              </div>
+
+            </div>
+
+          </section>
+          )}
+
+
+          {/* =================================================
+              DEMANDES
+          ================================================= */}
+
+          {section === 'demandes' && (
+          <section
+            className="agent-panel demandes-panel"
+            id="agent-demandes"
+          >
+
+            <div className="demandes-header">
+
+              <PanelHeader
+                icon="inbox"
+                title="Demandes récentes"
+                subtitle={`${demandes.length} demande${
+                  demandes.length > 1
+                    ? 's'
+                    : ''
+                } affichée${
+                  demandes.length > 1
+                    ? 's'
+                    : ''
+                }`}
+              />
+
+              <div className="demandes-filter">
+
+                <select
+                  value={filtre}
+                  onChange={(e) =>
+                    onFiltre(e.target.value)
+                  }
+                >
+                  <option value="">
+                    Toutes les demandes
+                  </option>
+
+                  <option value="EN_ATTENTE">
+                    En attente
+                  </option>
+
+                  <option value="TRANSMISE">
+                    Transmises à la mairie
+                  </option>
+
+                  <option value="EN_COURS">
+                    En cours
+                  </option>
+
+                  <option value="VALIDE">
+                    Validées
+                  </option>
+
+                  <option value="REJETE">
+                    Rejetées
+                  </option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+
+            <div className="agent-table-wrap">
+
+              <table className="agent-table">
+
+                <thead>
+
+                  <tr>
+                    <th>N° SUIVI</th>
+                    <th>CITOYEN</th>
+                    <th>SERVICE</th>
+                    <th>STATUT</th>
+                    <th>SOUMIS LE</th>
+                    <th>ACTIONS</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  {demandes.length === 0 ? (
+                    <tr>
+
+                      <td
+                        colSpan={6}
+                        className="table-empty"
+                      >
+
+                        <Icon
+                          name="inbox"
+                          size={40}
+                        />
+
+                        <strong>
+                          Aucune demande
+                        </strong>
+
+                        <span>
+                          {filtre
+                            ? 'Aucune demande ne correspond à ce filtre.'
+                            : 'Les nouvelles demandes apparaîtront ici.'}
+                        </span>
+
                       </td>
+
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    demandes.map((d) => {
+
+                      // Les démarches de la mairie et du transport sont
+                      // instruites et délivrées par eux : le guichet les
+                      // suit, il ne les tranche pas.
+                      const partenaire =
+                        etiquettePartenaire(d.partenaire_code, d.partenaire_libelle);
+
+                      const traitable =
+                        !partenaire &&
+                        (d.statut ===
+                          'EN_ATTENTE' ||
+                        d.statut ===
+                          'EN_COURS');
+
+                      const hasFichiers =
+                        d.metadata
+                          ?.fichiers
+                          ?.length > 0;
+
+                      return (
+                        <tr
+                          key={d.id}
+                          onClick={() =>
+                            setDetailId(d.id)
+                          }
+                        >
+
+                          <td>
+
+                            <code className="tracking-number">
+                              {d.numero_suivi}
+                            </code>
+
+                            {hasFichiers && (
+                              <Icon
+                                name="paperclip"
+                                size={13}
+                              />
+                            )}
+
+                          </td>
+
+                          <td>
+
+                            <div className="citoyen-cell">
+
+                              <div className="citoyen-avatar">
+                                {(
+                                  d.prenom ||
+                                  d.nom ||
+                                  'C'
+                                )
+                                  .charAt(0)
+                                  .toUpperCase()}
+                              </div>
+
+                              <div>
+
+                                <strong>
+                                  {d.nom}{' '}
+                                  {d.prenom}
+                                </strong>
+
+                                <span>
+                                  {d.telephone ||
+                                    '-'}
+                                </span>
+
+                              </div>
+
+                            </div>
+
+                          </td>
+
+                          <td>
+                            <span className="service-name">
+                              {d.service}
+                            </span>
+                          </td>
+
+                          <td>
+                            <Badge
+                              statut={d.statut}
+                            />
+                          </td>
+
+                          <td>
+                            <span className="date-cell">
+                              {formatDate(
+                                d.date_soumission
+                              )}
+                            </span>
+                          </td>
+
+                          <td
+                            onClick={(e) =>
+                              e.stopPropagation()
+                            }
+                          >
+
+                            <div className="action-buttons">
+
+                              {partenaire && (
+                                <span
+                                  className={partenaire.classe}
+                                  title={partenaire.titre}
+                                >
+                                  <Icon name={partenaire.icone} size={12} />
+                                  {partenaire.libelle}
+                                </span>
+                              )}
+
+                              {traitable && (
+                                <>
+                                  <button
+                                    className="table-action success"
+                                    title="Valider"
+                                    onClick={() =>
+                                      setValidId(
+                                        d.id
+                                      )
+                                    }
+                                  >
+                                    <Icon
+                                      name="check"
+                                      size={15}
+                                    />
+                                  </button>
+
+                                  <button
+                                    className="table-action danger"
+                                    title="Rejeter"
+                                    onClick={() =>
+                                      setRejetId(
+                                        d.id
+                                      )
+                                    }
+                                  >
+                                    <Icon
+                                      name="x"
+                                      size={15}
+                                    />
+                                  </button>
+                                </>
+                              )}
+
+                              <button
+                                className="table-action"
+                                title="Voir"
+                                onClick={() =>
+                                  setDetailId(
+                                    d.id
+                                  )
+                                }
+                              >
+                                <Icon
+                                  name="eye"
+                                  size={15}
+                                />
+                              </button>
+
+                            </div>
+
+                          </td>
+
+                        </tr>
+                      );
+                    })
+                  )}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </section>
+          )}
+
+          </>)}
+
+
+          {/* =================================================
+              FOOTER
+          ================================================= */}
+
+          <footer className="agent-footer">
+
+            <span>
+              © {new Date().getFullYear()}
+              {' '}Guichet Unique - République
+              de Guinée
+            </span>
+
+            <span>
+              <Icon
+                name="shield"
+                size={13}
+              />
+              Plateforme sécurisée
+            </span>
+
+          </footer>
+
         </div>
-      </div>
+
+        <PublicFooter espace={accueil} />
+
+      </main>
+
+
+      {/* =====================================================
+          MODALES
+      ===================================================== */}
 
       {detailId && (
-        <DemandeDetailModal id={detailId} onClose={() => setDetailId(null)}
-          onValider={(id) => setValidId(id)} onRejeter={(id) => setRejetId(id)} />
+        <DemandeDetailModal
+          id={detailId}
+          onClose={() =>
+            setDetailId(null)
+          }
+          onValider={(id) =>
+            setValidId(id)
+          }
+          onRejeter={(id) =>
+            setRejetId(id)
+          }
+        />
       )}
 
       {validId && (
-        <ValidationModal id={validId} onClose={() => setValidId(null)}
-          onDone={(msg) => { setValidId(null); showToast('success', msg); refresh(); }} />
+        <ValidationModal
+          id={validId}
+          onClose={() =>
+            setValidId(null)
+          }
+          onDone={(msg) => {
+            setValidId(null);
+            showToast(
+              'success',
+              msg
+            );
+            refresh();
+          }}
+        />
       )}
 
       {rejetId && (
-        <RejetModal id={rejetId} onClose={() => setRejetId(null)}
-          onDone={() => { setRejetId(null); showToast('error', 'Demande rejetée'); refresh(); }} />
+        <RejetModal
+          id={rejetId}
+          onClose={() =>
+            setRejetId(null)
+          }
+          onDone={() => {
+            setRejetId(null);
+            showToast(
+              'error',
+              'Demande rejetée'
+            );
+            refresh();
+          }}
+        />
       )}
+
     </div>
   );
 }
 
-// ── Modal validation avec upload optionnel ────────────────────
-function ValidationModal({ id, onClose, onDone }) {
+
+/* ============================================================
+   KPI CARD
+============================================================ */
+
+
+
+/* ============================================================
+   PANEL HEADER
+============================================================ */
+
+/* ============================================================
+   EMPTY STATE
+============================================================ */
+
+function EmptyState({ text }) {
+  return (
+    <div className="agent-empty">
+      <Icon
+        name="inbox"
+        size={30}
+      />
+      <span>{text}</span>
+    </div>
+  );
+}
+
+
+/* ============================================================
+   MODAL VALIDATION
+============================================================ */
+
+function ValidationModal({
+  id,
+  onClose,
+  onDone,
+}) {
   const { showToast } = useToast();
-  const [file, setFile] = useState(null);
-  const [busy, setBusy] = useState(false);
+
+  const [file, setFile] =
+    useState(null);
+
+  const [busy, setBusy] =
+    useState(false);
 
   const confirmer = async () => {
     setBusy(true);
+
     try {
-      const fd = new FormData();
-      fd.append('action', 'VALIDER');
-      if (file) fd.append('document_final', file, file.name);
-      const result = await Demandes.traiterAvecDoc(id, fd);
-      if (result.ok) {
-        const docDispo = !!result.data.demande?.document_final;
-        onDone(docDispo
-          ? 'Demande validée — document disponible pour le citoyen'
-          : 'Demande validée — le citoyen sera invité à retirer son document au guichet');
-      } else {
-        showToast('error', result.data.message);
+      const fd =
+        new FormData();
+
+      fd.append(
+        'action',
+        'VALIDER'
+      );
+
+      if (file) {
+        fd.append(
+          'document_final',
+          file,
+          file.name
+        );
       }
-    } finally { setBusy(false); }
+
+      const result =
+        await Demandes.traiterAvecDoc(
+          id,
+          fd
+        );
+
+      if (result.ok) {
+        const docDispo =
+          !!result.data?.demande
+            ?.document_final;
+
+        onDone(
+          docDispo
+            ? 'Demande validée - document disponible pour le citoyen'
+            : 'Demande validée - le citoyen sera invité à retirer son document au guichet'
+        );
+      } else {
+        showToast(
+          'error',
+          result.data?.message ||
+            'Une erreur est survenue'
+        );
+      }
+
+    } catch (error) {
+      console.error(error);
+
+      showToast(
+        'error',
+        'Impossible de valider la demande'
+      );
+
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <Modal open onClose={onClose} maxWidth={460}>
-      <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--success)' }}><Icon name="check" size={18} /> Valider la demande</div>
-      <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
-        <div className="notice-icon"><Icon name="lightbulb" size={20} /></div>
+    <Modal
+      open
+      onClose={onClose}
+      maxWidth={460}
+    >
+
+      <div className="modal-modern-title">
+        <div className="modal-success-icon">
+          <Icon
+            name="check"
+            size={19}
+          />
+        </div>
+
         <div>
-          <div className="notice-title">Document officiel</div>
-          <div className="notice-body">
-            Pour les documents <strong>numériques</strong> (attestation, certificat), joignez le PDF signé.<br />
-            Pour les documents <strong>physiques</strong> (CNI, passeport), laissez vide.
-          </div>
+          <strong>
+            Valider la demande
+          </strong>
+
+          <span>
+            Finaliser le traitement
+          </span>
         </div>
       </div>
 
-      <div className="upload-zone" style={file ? { borderColor: 'var(--success)' } : {}} onClick={() => document.getElementById('valid-doc-input').click()}>
-        <input type="file" id="valid-doc-input" accept=".pdf" style={{ display: 'none' }} onChange={(e) => setFile(e.target.files?.[0] || null)} />
-        <div className="upload-placeholder">
-          {file ? (
-            <>
-              <span style={{ color: 'var(--success)' }}><Icon name="scroll" size={22} /></span>
-              <span style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--success)' }}>{file.name}</span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{(file.size / 1024).toFixed(0)} Ko — Cliquez pour changer</span>
-            </>
-          ) : (
-            <>
-              <span style={{ color: 'var(--muted)' }}><Icon name="scroll" size={24} /></span>
-              <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Cliquez pour joindre le document officiel (PDF)</span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>Optionnel pour les documents physiques</span>
-            </>
-          )}
+      <div className="modern-notice">
+
+        <Icon
+          name="lightbulb"
+          size={20}
+        />
+
+        <div>
+          <strong>
+            Document officiel
+          </strong>
+
+          <p>
+            Pour les documents numériques,
+            joignez le PDF signé.
+            Pour les documents physiques,
+            laissez ce champ vide.
+          </p>
         </div>
+
       </div>
 
-      <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end', marginTop: '1.2rem' }}>
-        <button className="btn btn-outline" onClick={onClose} disabled={busy}>Annuler</button>
-        <button className="btn btn-success" onClick={confirmer} disabled={busy}>{busy ? 'Validation…' : <><Icon name="check" size={15} /> Confirmer la validation</>}</button>
+      <div
+        className={`modern-upload ${
+          file ? 'has-file' : ''
+        }`}
+        onClick={() =>
+          document
+            .getElementById(
+              'valid-doc-input'
+            )
+            ?.click()
+        }
+      >
+
+        <input
+          type="file"
+          id="valid-doc-input"
+          accept=".pdf"
+          hidden
+          onChange={(e) =>
+            setFile(
+              e.target.files?.[0] ||
+                null
+            )
+          }
+        />
+
+        <Icon
+          name="scroll"
+          size={28}
+        />
+
+        {file ? (
+          <>
+            <strong>
+              {file.name}
+            </strong>
+
+            <span>
+              {(
+                file.size / 1024
+              ).toFixed(0)} Ko
+            </span>
+          </>
+        ) : (
+          <>
+            <strong>
+              Joindre le document officiel
+            </strong>
+
+            <span>
+              PDF uniquement · Optionnel
+            </span>
+          </>
+        )}
+
       </div>
+
+      <div className="modal-actions">
+
+        <button
+          className="btn btn-outline"
+          onClick={onClose}
+          disabled={busy}
+        >
+          Annuler
+        </button>
+
+        <button
+          className="btn btn-success"
+          onClick={confirmer}
+          disabled={busy}
+        >
+          {busy
+            ? 'Validation…'
+            : (
+              <>
+                <Icon
+                  name="check"
+                  size={15}
+                />
+                Confirmer
+              </>
+            )}
+        </button>
+
+      </div>
+
     </Modal>
   );
 }
 
-// ── Modal rejet ───────────────────────────────────────────────
-function RejetModal({ id, onClose, onDone }) {
-  const { showToast } = useToast();
-  const [motif, setMotif] = useState('');
+
+/* ============================================================
+   MODAL REJET
+============================================================ */
+
+function RejetModal({
+  id,
+  onClose,
+  onDone,
+}) {
+  const { showToast } =
+    useToast();
+
+  const [motif, setMotif] =
+    useState('');
+
+  const [busy, setBusy] =
+    useState(false);
 
   const confirmer = async () => {
-    if (!motif.trim()) { showToast('error', 'Veuillez saisir un motif de rejet'); return; }
-    const { ok, data } = await Demandes.traiter(id, 'REJETER', motif.trim());
-    if (ok) onDone();
-    else showToast('error', data.message);
+
+    if (!motif.trim()) {
+      showToast(
+        'error',
+        'Veuillez saisir un motif de rejet'
+      );
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+
+      const {
+        ok,
+        data,
+      } =
+        await Demandes.traiter(
+          id,
+          'REJETER',
+          motif.trim()
+        );
+
+      if (ok) {
+        onDone();
+      } else {
+        showToast(
+          'error',
+          data?.message ||
+            'Impossible de rejeter la demande'
+        );
+      }
+
+    } catch (error) {
+
+      console.error(error);
+
+      showToast(
+        'error',
+        'Une erreur est survenue'
+      );
+
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <Modal open onClose={onClose} maxWidth={420}>
-      <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="x" size={18} /> Motif de rejet</div>
-      <div className="form-group">
-        <label>Expliquez le motif du rejet *</label>
-        <textarea rows={4} placeholder="Ex : Document manquant, informations incorrectes…" style={{ resize: 'vertical' }}
-          value={motif} onChange={(e) => setMotif(e.target.value)} />
+    <Modal
+      open
+      onClose={onClose}
+      maxWidth={440}
+    >
+
+      <div className="modal-modern-title">
+
+        <div className="modal-danger-icon">
+          <Icon
+            name="x"
+            size={19}
+          />
+        </div>
+
+        <div>
+          <strong>
+            Rejeter la demande
+          </strong>
+
+          <span>
+            Motif obligatoire
+          </span>
+        </div>
+
       </div>
-      <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-        <button className="btn btn-outline" onClick={onClose}>Annuler</button>
-        <button className="btn btn-danger" onClick={confirmer}>Confirmer le rejet</button>
+
+      <div className="form-group modern-form-group">
+
+        <label>
+          Motif du rejet *
+        </label>
+
+        <textarea
+          rows={5}
+          placeholder="Expliquez clairement pourquoi cette demande est rejetée..."
+          value={motif}
+          onChange={(e) =>
+            setMotif(
+              e.target.value
+            )
+          }
+        />
+
       </div>
+
+      <div className="modal-actions">
+
+        <button
+          className="btn btn-outline"
+          onClick={onClose}
+          disabled={busy}
+        >
+          Annuler
+        </button>
+
+        <button
+          className="btn btn-danger"
+          onClick={confirmer}
+          disabled={busy}
+        >
+          {busy
+            ? 'Traitement…'
+            : (
+              <>
+                <Icon
+                  name="x"
+                  size={15}
+                />
+                Confirmer le rejet
+              </>
+            )}
+        </button>
+
+      </div>
+
     </Modal>
   );
 }
+

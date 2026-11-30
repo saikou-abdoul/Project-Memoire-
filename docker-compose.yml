@@ -47,6 +47,11 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      # La clé de la mairie et celle du transport sont dans .env, que ce
+      # service reçoit en entier : on les y efface. Elles n'appartiennent
+      # qu'à mairie-service (lot 4) et transport-service.
+      SSI_MAIRIE_CLE: ""
+      SSI_TRANSPORT_CLE: ""
       PORT: 3001
       DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
       REDIS_URL: redis://:redis_password@redis:6379
@@ -76,9 +81,31 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      # Pour faire signer les attestations par le service qui détient la clé
+      AUTH_SERVICE_URL: http://auth-service:3001
+      # La clé de la mairie et celle du transport sont dans .env, que ce
+      # service reçoit en entier : on les y efface. Elles n'appartiennent
+      # qu'à mairie-service (lot 4) et transport-service.
+      SSI_MAIRIE_CLE: ""
+      SSI_TRANSPORT_CLE: ""
       PORT: 3002
+      # Partenariat avec la mairie : une clé par sens, jamais transmise —
+      # chaque message est signé (HMAC), et c'est la signature qui voyage.
+      MAIRIE_API_URL: http://mairie-service:3006/api/mairie
+      CLE_GUICHET_VERS_MAIRIE: ${CLE_GUICHET_VERS_MAIRIE:-}
+      CLE_MAIRIE_VERS_GUICHET: ${CLE_MAIRIE_VERS_GUICHET:-}
+      # Même partenariat, avec le ministère des Transports (centres SIGPC).
+      TRANSPORT_API_URL: http://transport-service:3007/api/transport
+      CLE_GUICHET_VERS_TRANSPORT: ${CLE_GUICHET_VERS_TRANSPORT:-}
+      CLE_TRANSPORT_VERS_GUICHET: ${CLE_TRANSPORT_VERS_GUICHET:-}
       DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
       REDIS_URL: redis://:redis_password@redis:6379
+    volumes:
+      # Les pièces déposées par les citoyens. Sans volume, elles vivaient
+      # dans le conteneur et disparaissaient à chaque reconstruction — alors
+      # que la mairie vient les lire, et en vérifie l'empreinte, pendant
+      # toute l'instruction.
+      - demandes_uploads:/app/uploads
     ports:
       - "3002:3002"
     depends_on:
@@ -96,6 +123,11 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      # La clé de la mairie et celle du transport sont dans .env, que ce
+      # service reçoit en entier : on les y efface. Elles n'appartiennent
+      # qu'à mairie-service (lot 4) et transport-service.
+      SSI_MAIRIE_CLE: ""
+      SSI_TRANSPORT_CLE: ""
       PORT: 3003
       DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
       REDIS_URL: redis://:redis_password@redis:6379
@@ -115,6 +147,13 @@ services:
     env_file: .env
     environment:
       PORT: 3000
+      # La clé de la mairie et celle du transport sont dans .env, que ce
+      # service reçoit en entier : on les y efface. Elles n'appartiennent
+      # qu'à mairie-service (lot 4) et transport-service.
+      SSI_MAIRIE_CLE: ""
+      SSI_TRANSPORT_CLE: ""
+      MAIRIE_SERVICE_URL: http://mairie-service:3006
+      TRANSPORT_SERVICE_URL: http://transport-service:3007
       AUTH_SERVICE_URL: http://auth-service:3001
       DEMANDES_SERVICE_URL: http://demandes-service:3002
       NOTIFICATION_SERVICE_URL: http://notification-service:3003
@@ -124,6 +163,22 @@ services:
       - auth-service
       - demandes-service
       - notification-service
+
+  # ─── TLS — terminé ici, une seule fois, devant la passerelle ─
+  # Certificat local (mkcert) : accepté sans avertissement par le
+  # navigateur une fois "mkcert -install" exécuté sur la machine hôte.
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: guichet_nginx
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    ports:
+      - "8080:80"
+      - "8443:443"
+    depends_on:
+      - api-gateway
 
   # ─── REGISTRE NATIONAL ───────────────────────────────────────
   # Base distincte, et c'est délibéré : un registre national relève
@@ -165,6 +220,127 @@ services:
       registre-postgres:
         condition: service_healthy
 
+  # ─── MAIRIE DE CONAKRY — état civil ─────────────────────────
+  # Autorité partenaire du guichet, et non l'un de ses modules : base à
+  # part, comptes à part, point d'entrée à part. Sa base ne contient aucune
+  # table de personnes — voir docs/Etude-Plateforme-Mairie.md.
+  mairie-postgres:
+    image: postgres:16-alpine
+    container_name: mairie_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mairie
+      POSTGRES_PASSWORD: mairie_password
+      POSTGRES_DB: etat_civil_conakry
+    ports:
+      - "5437:5432"
+    volumes:
+      - mairie_data:/var/lib/postgresql/data
+      - ./services/mairie-service/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mairie -d etat_civil_conakry"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mairie-service:
+    build:
+      context: ./services/mairie-service
+      dockerfile: Dockerfile
+    container_name: mairie_service
+    restart: unless-stopped
+    environment:
+      PORT: 3006
+      DATABASE_URL: postgresql://mairie:mairie_password@mairie-postgres:5432/etat_civil_conakry
+      # Secret des sessions de la MAIRIE — distinct de celui du guichet.
+      # Absent : le service tire un secret éphémère et le signale.
+      MAIRIE_JWT_SECRET: ${MAIRIE_JWT_SECRET:-}
+      # 4000 : l'application ; 5180 : le serveur de développement (aperçu).
+      MAIRIE_ORIGINES: ${MAIRIE_ORIGINES:-http://localhost:4000,http://localhost:5180}
+      # Les mêmes deux clés que le guichet, dans l'autre rôle : la mairie
+      # vérifie les dépôts et signe ses événements.
+      GUICHET_EVENEMENTS_URL: http://demandes-service:3002/api/demandes/partenaires/mairie/evenements
+      CLE_GUICHET_VERS_MAIRIE: ${CLE_GUICHET_VERS_MAIRIE:-}
+      CLE_MAIRIE_VERS_GUICHET: ${CLE_MAIRIE_VERS_GUICHET:-}
+      # La mairie lit le registre sous SA propre identité de poste, pas sous
+      # celle du guichet : la variable du .env porte donc un autre nom que
+      # REGISTRE_SERVICE_CLE, qui est la clé du guichet.
+      REGISTRE_URL: http://registre-national:3005
+      REGISTRE_SERVICE_ID: service-mairie-conakry
+      REGISTRE_SERVICE_CLE: ${MAIRIE_REGISTRE_CLE:-}
+      # La clé de signature de la mairie — ici, et nulle part ailleurs.
+      # Même clé qu'avant le lot 4, donc même DID : rien à republier.
+      DID_WEB_DOMAINE: ${DID_WEB_DOMAINE:-}
+      SSI_MAIRIE_CLE: ${SSI_MAIRIE_CLE:-}
+      # L'adresse de la liste de révocation, telle que les actes la portent.
+      MAIRIE_STATUT_URL: ${MAIRIE_STATUT_URL:-http://host.docker.internal:3000/mairie/statut/1}
+    ports:
+      - "3006:3006"
+    depends_on:
+      mairie-postgres:
+        condition: service_healthy
+
+  # ─── MINISTÈRE DES TRANSPORTS — centres SIGPC ───────────────
+  # Autorité partenaire du guichet, distincte de la mairie : propre base,
+  # propres agents (AGENT_SIGPC, RESPONSABLE_SIGPC), propre clé de
+  # signature (did:web:<domaine>:transport-guinee).
+  transport-postgres:
+    image: postgres:16-alpine
+    container_name: transport_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: transport
+      POSTGRES_PASSWORD: transport_password
+      POSTGRES_DB: permis_conduire_conakry
+    ports:
+      - "5439:5432"
+    volumes:
+      - transport_data:/var/lib/postgresql/data
+      - ./services/transport-service/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transport -d permis_conduire_conakry"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  transport-service:
+    build:
+      context: ./services/transport-service
+      dockerfile: Dockerfile
+    container_name: transport_service
+    restart: unless-stopped
+    environment:
+      PORT: 3007
+      DATABASE_URL: postgresql://transport:transport_password@transport-postgres:5432/permis_conduire_conakry
+      # Secret des sessions du TRANSPORT — distinct de celui du guichet et
+      # de la mairie. Absent : le service tire un secret éphémère et le
+      # signale.
+      TRANSPORT_JWT_SECRET: ${TRANSPORT_JWT_SECRET:-}
+      TRANSPORT_ORIGINES: ${TRANSPORT_ORIGINES:-http://localhost:4000,http://localhost:5180}
+      # Les mêmes deux clés que le guichet, dans l'autre rôle : le centre
+      # SIGPC vérifie les dépôts et signe ses événements.
+      GUICHET_EVENEMENTS_URL: http://demandes-service:3002/api/demandes/partenaires/transport/evenements
+      CLE_GUICHET_VERS_TRANSPORT: ${CLE_GUICHET_VERS_TRANSPORT:-}
+      CLE_TRANSPORT_VERS_GUICHET: ${CLE_TRANSPORT_VERS_GUICHET:-}
+      # Le transport lit le registre sous SA propre identité de poste, pas
+      # sous celle de la mairie ou du guichet.
+      REGISTRE_URL: http://registre-national:3005
+      REGISTRE_SERVICE_ID: service-transport-conakry
+      REGISTRE_SERVICE_CLE: ${TRANSPORT_REGISTRE_CLE:-}
+      # La clé de signature du transport — ici, et nulle part ailleurs.
+      DID_WEB_DOMAINE: ${DID_WEB_DOMAINE:-}
+      SSI_TRANSPORT_CLE: ${SSI_TRANSPORT_CLE:-}
+      # L'adresse de la liste de révocation, telle que les permis la portent.
+      TRANSPORT_STATUT_URL: ${TRANSPORT_STATUT_URL:-http://host.docker.internal:3000/transport/statut/1}
+    ports:
+      - "3007:3007"
+    depends_on:
+      transport-postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
+  demandes_uploads:
   registre_data:
+  mairie_data:
+  transport_data:

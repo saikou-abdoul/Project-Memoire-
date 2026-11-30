@@ -39,7 +39,7 @@ export default function EsignetCallbackPage() {
       const emis = JSON.parse(sessionStorage.getItem('esignet_states') || '[]');
       if (emis.length && state && !emis.some((e) => e.s === state)) {
         return setErreur(
-          "Le paramètre « state » ne correspond à aucune demande de cette session — "
+          "Le paramètre « state » ne correspond à aucune demande de cette session - "
           + 'connexion interrompue par sécurité. Relancez la connexion depuis cet onglet.');
       }
       // L'état consommé est retiré : il ne doit pas resservir.
@@ -70,7 +70,7 @@ export default function EsignetCallbackPage() {
           <div className="spinner" style={{ margin: '0 auto' }} />
           <h2 style={{ marginTop: '1.2rem' }}>Authentification en cours…</h2>
           <p style={{ color: 'var(--gris-texte, #666)', marginTop: '0.5rem' }}>
-            Vérification de votre identité auprès de MOSIP e-Signet.
+            Vérification de votre identité auprès du service e-Signet.
           </p>
         </div>
       )}

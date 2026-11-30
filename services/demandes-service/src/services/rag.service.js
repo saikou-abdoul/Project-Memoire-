@@ -20,7 +20,7 @@ const axios = require('axios');
 // Si GROQ_API_KEY est défini → génération neuronale (Groq, compatible OpenAI).
 // Sinon → repli automatique sur la génération par gabarit (hors-ligne).
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_MODEL   = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL   = process.env.GROQ_MODEL || 'qwen/qwen3.8-27b';
 const GROQ_URL     = 'https://api.groq.com/openai/v1/chat/completions';
 
 // ── Outils linguistiques (français) ───────────────────────────
@@ -180,7 +180,7 @@ function genererReponse(question, resultats, corpus = []) {
              get('documents').liste.map((d) => `• ${d}`).join('\n');
   } else if (intention === 'etapes' && get('etapes')) {
     answer = `Voici les étapes pour « ${service_libelle} » :\n` +
-             get('etapes').liste.map((e, i) => `${i + 1}. ${e.titre} — ${e.description}`).join('\n');
+             get('etapes').liste.map((e, i) => `${i + 1}. ${e.titre} - ${e.description}`).join('\n');
   } else if ((intention === 'cout' || intention === 'delai') && get('infos')) {
     answer = `Pour « ${service_libelle} » : ${get('infos').texte.replace(service_libelle, '').trim()}.`;
   } else if (meilleur.type === 'faq' && meilleur.service_code === dominant.meta.service_code) {
@@ -194,7 +194,7 @@ function genererReponse(question, resultats, corpus = []) {
   }
 
   // Sources citées (services référencés dans les top chunks)
-  const sources = [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))];
+  const sources = [...new Set(resultats.map((r) => `${r.chunk.service_libelle} - ${r.chunk.ministere}`))];
   const confidence = resultats[0].score >= 3 ? 'élevée' : resultats[0].score >= 1.5 ? 'moyenne' : 'faible';
 
   return { answer, sources, confidence, service_code: dominant.meta.service_code };
@@ -316,7 +316,7 @@ async function genererReponseLLM(question, resultats, history = [], role = 'CITO
   // ont réellement été récupérés (côté agent, la réponse est opérationnelle).
   // `estAgent` est déjà défini en haut de la fonction.
   const sources = (!estAgent && resultats.length)
-    ? [...new Set(resultats.map((r) => `${r.chunk.service_libelle} — ${r.chunk.ministere}`))]
+    ? [...new Set(resultats.map((r) => `${r.chunk.service_libelle} - ${r.chunk.ministere}`))]
     : [];
   return { answer, sources, confidence: 'LLM (Groq)', generateur: GROQ_MODEL };
 }

@@ -1,0 +1,22 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/suites/ed25519-2018/v1"
+  ],
+  "id": "did:web:gudustech.com:mairie-conakry",
+  "verificationMethod": [
+    {
+      "id": "did:web:gudustech.com:mairie-conakry#key-1",
+      "type": "Ed25519VerificationKey2018",
+      "controller": "did:web:gudustech.com:mairie-conakry",
+      "publicKeyBase58": "9R6sL1z94rqxCWVTpN1DJTqbBQ9LuPSfxyoxGYNgx6Vq",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfQoRyaTryYk4Gph2p7lM1Zj534PxLYvSKvfYari95KQ=\n-----END PUBLIC KEY-----"
+    }
+  ],
+  "authentication": [
+    "did:web:gudustech.com:mairie-conakry#key-1"
+  ],
+  "assertionMethod": [
+    "did:web:gudustech.com:mairie-conakry#key-1"
+  ]
+}

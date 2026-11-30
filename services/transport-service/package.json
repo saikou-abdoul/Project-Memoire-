@@ -1,0 +1,34 @@
+{
+  "name": "transport-service",
+  "version": "1.0.0",
+  "description": "Ministère des Transports — centres SIGPC : instruction et signature des permis de conduire biométriques, partenaire du Guichet Unique",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js"
+  },
+  "dependencies": {
+    "@veramo/core": "^7.0.0",
+    "@veramo/credential-jwt": "^7.0.0",
+    "@veramo/credential-ld": "^7.0.0",
+    "@veramo/credential-w3c": "^7.0.0",
+    "@veramo/did-manager": "^7.0.0",
+    "@veramo/did-provider-web": "^7.0.0",
+    "@veramo/did-resolver": "^7.0.0",
+    "@veramo/key-manager": "^7.0.0",
+    "@veramo/kms-local": "^7.0.0",
+    "bcrypt": "^5.1.1",
+    "did-resolver": "^5.0.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "pg": "^8.12.0",
+    "web-did-resolver": "^2.0.32"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  }
+}

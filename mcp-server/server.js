@@ -53,7 +53,7 @@ server.tool(
     if (!rows.length) return texte('Aucun citoyen trouvé dans le RNPP.');
     return texte(
       `${rows.length} citoyen(s) trouvé(s) :\n` +
-      rows.map((c) => `• ${c.prenom} ${c.nom} — UIN ${c.uin} — ${c.nationalite} — ${c.verified ? 'vérifié ✅' : 'non vérifié'} — DID ${c.did || '—'}`).join('\n')
+      rows.map((c) => `• ${c.prenom} ${c.nom} - UIN ${c.uin} - ${c.nationalite} - ${c.verified ? 'vérifié ✅' : 'non vérifié'} - DID ${c.did || '-'}`).join('\n')
     );
   }
 );
@@ -72,7 +72,7 @@ server.tool(
     return texte(
       `✅ Identité confirmée pour UIN ${uin} :\n` +
       `Nom : ${c.prenom} ${c.nom}\nNationalité : ${c.nationalite}\n` +
-      `Statut : ${c.verified ? 'vérifiée par MOSIP' : 'non vérifiée'}\nDID : ${c.did || '—'}`
+      `Statut : ${c.verified ? 'vérifiée par MOSIP' : 'non vérifiée'}\nDID : ${c.did || '-'}`
     );
   }
 );
@@ -104,7 +104,7 @@ server.tool('lister_services', {}, async () => {
   );
   return texte(
     'Catalogue des services administratifs :\n' +
-    rows.map((s) => `• ${s.libelle} (${s.code}) — ${s.ministere} — ${s.cout} — délai ${s.delai_traitement} j`).join('\n')
+    rows.map((s) => `• ${s.libelle} (${s.code}) - ${s.ministere} - ${s.cout} - délai ${s.delai_traitement} j`).join('\n')
   );
 });
 
@@ -122,8 +122,8 @@ server.tool(
     const s = rows[0];
     const docs = (s.documents_requis || []).map((d) => `  - ${d}`).join('\n');
     return texte(
-      `${s.libelle} — ${s.ministere}\n\n${s.description_longue || ''}\n\n` +
-      `Coût : ${s.cout} · Délai : ${s.delai_traitement} jours · Validité : ${s.validite || '—'}\n` +
+      `${s.libelle} - ${s.ministere}\n\n${s.description_longue || ''}\n\n` +
+      `Coût : ${s.cout} · Délai : ${s.delai_traitement} jours · Validité : ${s.validite || '-'}\n` +
       `Documents requis :\n${docs}`
     );
   }
@@ -132,7 +132,7 @@ server.tool(
 // ── Outil 6 : suivre une demande ──────────────────────────────
 server.tool(
   'suivre_demande',
-  { numero_suivi: z.string().describe('Numéro de suivi (ex : GU-XXXX-XXXX)') },
+  { numero_suivi: z.string().describe('Numéro de suivi (ex : GUXXXXXXXX)') },
   async ({ numero_suivi }) => {
     const { rows } = await pool.query(
       `SELECT d.numero_suivi, d.statut, d.date_soumission, d.date_traitement,
@@ -148,7 +148,7 @@ server.tool(
     return texte(
       `Demande ${d.numero_suivi}\nService : ${d.service}\nDemandeur : ${d.prenom} ${d.nom}\n` +
       `Statut : ${d.statut}\nSoumise le : ${d.date_soumission}\n` +
-      `Traitée le : ${d.date_traitement || '— (en cours)'}`
+      `Traitée le : ${d.date_traitement || '- (en cours)'}`
     );
   }
 );

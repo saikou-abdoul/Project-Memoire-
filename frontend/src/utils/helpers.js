@@ -1,12 +1,13 @@
 // ── Utilitaires partagés ──────────────────────────────────────
 
 export function formatDate(dt) {
-  if (!dt) return '—';
+  if (!dt) return '-';
   return new Date(dt).toLocaleString('fr-GN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export const STATUT_MAP = {
   EN_ATTENTE: ['badge-attente', '⏳ En attente'],
+  TRANSMISE:  ['badge-cours',   '🏛️ Transmise à la mairie'],
   EN_COURS:   ['badge-cours',   '🔄 En cours'],
   VALIDE:     ['badge-valide',  '✅ Validé'],
   REJETE:     ['badge-rejete',  '❌ Rejeté'],
@@ -32,6 +33,21 @@ export function labelAction(action) {
 }
 
 export function formatUin(uin) {
-  if (!uin) return '—';
-  return uin.match(/.{1,4}/g)?.join(' · ') || '—';
+  if (!uin) return '-';
+  return uin.match(/.{1,4}/g)?.join(' · ') || '-';
+}
+
+// Les libellés déjà enregistrés en base citent encore MOSIP (émetteur de
+// l'attestation, historique des accès). La plateforme s'appuie désormais sur
+// son propre registre : on les réécrit à l'affichage.
+const LIBELLES_REGISTRE = {
+  'Registre Biométrique National — MOSIP / République de Guinée':
+    'Registre Biométrique National - République de Guinée',
+  'MOSIP Identity Service — IIIT Bangalore': 'Registre Biométrique National',
+};
+
+export function sansMosip(texte) {
+  if (!texte) return texte || '';
+  if (LIBELLES_REGISTRE[texte]) return LIBELLES_REGISTRE[texte];
+  return texte.replace(/\s*\bMOSIP\b\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }

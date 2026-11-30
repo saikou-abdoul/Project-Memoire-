@@ -13,13 +13,13 @@
 .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
 .kpi-card.total::before    { background: var(--primary); }
 .kpi-card.attente::before  { background: var(--warning); }
-.kpi-card.cours::before    { background: #12A374; }
+.kpi-card.cours::before    { background: var(--primary); }
 .kpi-card.valide::before   { background: var(--success); }
 .kpi-card.rejete::before   { background: var(--danger); }
 .kpi-value  { font-size: 2.3rem; font-weight: 900; line-height: 1; margin-bottom: 0.3rem; letter-spacing: -1px; }
 .kpi-card.total   .kpi-value { color: var(--primary); }
 .kpi-card.attente .kpi-value { color: var(--warning); }
-.kpi-card.cours   .kpi-value { color: #12A374; }
+.kpi-card.cours   .kpi-value { color: var(--primary); }
 .kpi-card.valide  .kpi-value { color: var(--success); }
 .kpi-card.rejete  .kpi-value { color: var(--danger); }
 .kpi-label  { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -31,8 +31,8 @@
 }
 .kpi-card.total   .kpi-icon { background: rgba(16,37,29,0.10);  color: var(--primary); }
 .kpi-card.attente .kpi-icon { background: rgba(243,156,18,0.12); color: var(--warning); }
-.kpi-card.cours   .kpi-icon { background: rgba(18,163,116,0.12); color: #12A374; }
-.kpi-card.valide  .kpi-icon { background: rgba(39,174,96,0.12);  color: var(--success); }
+.kpi-card.cours   .kpi-icon { background: rgba(8,127,88,0.12); color: var(--primary); }
+.kpi-card.valide  .kpi-icon { background: rgba(8,127,88,0.12);  color: var(--success); }
 .kpi-card.rejete  .kpi-icon { background: rgba(231,76,60,0.12);  color: var(--danger); }
 
 /* ── BARRE DE PROGRESSION PAR SERVICE ───────────────────────── */
@@ -46,7 +46,7 @@
 /* ── GRAPHIQUE 7 JOURS ───────────────────────────────────────── */
 .chart-7j { display: flex; align-items: flex-end; gap: 8px; height: 90px; padding: 0.5rem 0; }
 .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-.chart-bar { width: 100%; background: linear-gradient(180deg, #12A374, #087F58); border-radius: 6px 6px 0 0; min-height: 4px; transition: height 0.4s ease, filter 0.2s; }
+.chart-bar { width: 100%; background: linear-gradient(180deg, #087F58, #056344); border-radius: 6px 6px 0 0; min-height: 4px; transition: height 0.4s ease, filter 0.2s; }
 .chart-bar:hover { filter: brightness(1.1); }
 .chart-label { font-size: 0.65rem; color: var(--muted); text-align: center; }
 .chart-val   { font-size: 0.7rem; font-weight: 700; color: var(--primary); }
@@ -91,7 +91,7 @@
 .tl-item:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--border); }
 .tl-dot   { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; z-index: 1; }
 .tl-dot.soumission { background: #E0F4F7; color: #0E7490; }
-.tl-dot.valide     { background: #E8F5E9; color: var(--success); }
+.tl-dot.valide     { background: #E6F4EE; color: var(--success); }
 .tl-dot.rejete     { background: #FFEBEE; color: var(--danger); }
 .tl-dot.cours      { background: #FFF8E1; color: var(--warning); }
 .tl-content { flex: 1; padding-top: 0.1rem; }
@@ -110,11 +110,11 @@
   border: 1.5px solid var(--border); background: var(--card); box-shadow: var(--shadow);
   animation: fade-in 0.3s ease;
 }
-.vc-verif.ok { border-color: #A8DCBD; }
+.vc-verif.ok { border-color: rgba(8,127,88,0.35); }
 .vc-verif.ko { border-color: #F1B0AA; }
 
 .vc-verif-head { display: flex; align-items: center; gap: 0.9rem; padding: 1.2rem 1.4rem; color: #fff; }
-.vc-verif.ok .vc-verif-head { background: linear-gradient(135deg, #1f9d57, #27AE60); }
+.vc-verif.ok .vc-verif-head { background: linear-gradient(135deg, #087F58, #056344); }
 .vc-verif.ko .vc-verif-head { background: linear-gradient(135deg, #c0392b, #E74C3C); }
 .vc-verif-ic    { display: flex; flex-shrink: 0; }
 .vc-verif-title { font-size: 1.1rem; font-weight: 800; }
@@ -144,3 +144,4 @@
   .modal-detail { margin: 0.5rem; }
   .vc-verif-tech span { min-width: 100%; }
 }
+

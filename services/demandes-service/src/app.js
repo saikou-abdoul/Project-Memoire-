@@ -8,7 +8,10 @@ const app = express();
 
 app.use(helmet());
 app.use(morgan('dev'));
-app.use(express.json());
+// Les octets reçus sont conservés : les événements de la mairie sont signés,
+// et une signature se vérifie sur ce qui a été signé, non sur un JSON
+// ré-sérialisé qui pourrait différer de l'original.
+app.use(express.json({ verify: (req, res, octets) => { req.corpsBrut = octets.toString('utf8'); } }));
 
 app.use('/api/demandes', demandesRoutes);
 
@@ -18,6 +21,11 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.DEMANDES_PORT || process.env.PORT || 3002;
-app.listen(PORT, () => console.log(`Demandes-service démarré sur le port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Demandes-service démarré sur le port ${PORT}`);
+  // Les demandes d'acte de naissance partent vers la mairie ; celles qu'une
+  // coupure a retenues sont reprises à chaque passage.
+  require('./services/transmission').demarrer();
+});
 
 module.exports = app;

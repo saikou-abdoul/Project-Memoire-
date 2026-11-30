@@ -1,0 +1,49 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "gn": "https://gudustech.com/contexts/documents-gn#",
+    "statut": "https://www.w3.org/ns/credentials/status#",
+    "ActeNaissance": "gn:ActeNaissance",
+    "CarteIdentiteNationale": "gn:CarteIdentiteNationale",
+    "PasseportBiometrique": "gn:PasseportBiometrique",
+    "AttestationResidence": "gn:AttestationResidence",
+    "PermisConduire": "gn:PermisConduire",
+    "BitstringStatusListEntry": "statut:BitstringStatusListEntry",
+    "statusPurpose": "statut:statusPurpose",
+    "statusListIndex": "statut:statusListIndex",
+    "statusListCredential": {
+      "@id": "statut:statusListCredential",
+      "@type": "@id"
+    },
+    "nom": "gn:nom",
+    "prenom": "gn:prenom",
+    "sexe": "gn:sexe",
+    "date_naissance": "gn:date_naissance",
+    "heure_naissance": "gn:heure_naissance",
+    "lieu_naissance": "gn:lieu_naissance",
+    "sous_prefecture_naissance": "gn:sous_prefecture_naissance",
+    "prefecture_naissance": "gn:prefecture_naissance",
+    "region_naissance": "gn:region_naissance",
+    "nationalite": "gn:nationalite",
+    "profession": "gn:profession",
+    "lien_parente": "gn:lien_parente",
+    "uin": "gn:uin",
+    "numero_acte": "gn:numero_acte",
+    "numero_document": "gn:numero_document",
+    "officier_etat_civil": "gn:officier_etat_civil",
+    "adresse": "gn:adresse",
+    "categories": "gn:categories",
+    "pere": "gn:pere",
+    "mere": "gn:mere",
+    "declarant": "gn:declarant",
+    "face": {
+      "@id": "gn:face",
+      "@type": "@id"
+    },
+    "delivre_par": "gn:delivre_par",
+    "qualite": "gn:qualite",
+    "acte_dresse_le": "gn:acte_dresse_le",
+    "etabli_par": "gn:etabli_par"
+  }
+}

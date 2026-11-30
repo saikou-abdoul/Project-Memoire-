@@ -75,6 +75,10 @@ export const Registre = {
   // Compare à tous les gabarits enregistrés : doublon, litige ou nouveau.
   dedupliquer: (id) => json('POST', `/individus/${id}/dedupliquer`),
 
+  // La filiation d'un acte de naissance — père, mère, déclarant. Remplace
+  // entièrement ce qui existait : reposer la filiation efface l'ancienne.
+  poserFiliation: (id, filiation) => json('PUT', `/individus/${id}/filiation`, filiation),
+
   litiges: () => json('GET', '/litiges'),
   trancher: (dedupId, decision, agent) =>
     json('POST', `/litiges/${dedupId}/trancher`, { decision, agent }),

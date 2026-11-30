@@ -30,6 +30,7 @@ function buildMessage(type, data) {
     VALIDE:     `[Guichet Unique Guinée] ✅ Votre demande "${data.service}" (N° ${data.numero}) a été VALIDÉE. ${retraitMsg}`,
     REJETE:     `[Guichet Unique Guinée] ❌ Votre demande "${data.service}" (N° ${data.numero}) a été rejetée. Motif : ${data.motif || 'Non précisé'}. Vous pouvez soumettre une nouvelle demande.`,
     EN_COURS:   `[Guichet Unique Guinée] Votre demande "${data.service}" (N° ${data.numero}) est en cours de traitement.`,
+    TRANSMISE:  `[Guichet Unique Guinée] Votre demande "${data.service}" (N° ${data.numero}) a été transmise à la Mairie de Conakry, qui l'instruit. Vous serez notifié(e) de sa décision.`,
   };
   return messages[type] || `[Guichet Unique Guinée] Mise à jour sur votre demande N° ${data.numero}.`;
 }

@@ -4,7 +4,7 @@
 
 /* ── CARTE D'IDENTITÉ NUMÉRIQUE ──────────────────────────────── */
 .id-card {
-  background: linear-gradient(135deg, #0B3D2C 0%, #087F58 50%, #12A374 100%);
+  background: linear-gradient(135deg, #033021 0%, #087F58 50%, #056344 100%);
   border-radius: 16px;
   padding: 1.6rem;
   color: #fff;
@@ -61,7 +61,7 @@
 }
 .mosip-dot {
   width: 6px; height: 6px;
-  background: #4CAF50;
+  background: #087F58;
   border-radius: 50%;
   animation: pulse-dot 2s infinite;
 }
@@ -70,16 +70,75 @@
   50%       { opacity: 0.5; transform: scale(0.8); }
 }
 
+/* Clé et échéance, masquées par défaut (en haut de la carte) */
+.id-secret {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 1.2rem -0.4rem -0.4rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.18);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.id-secret-row   { display: flex; align-items: center; gap: 1.2rem; }
+.id-secret-row + .id-secret-row { padding-top: 0.6rem; border-top: 1px solid rgba(255,255,255,0.12); }
+.id-secret-field { display: flex; flex-direction: column; min-width: 0; }
+.id-secret-grow  { flex: 1; }
+.id-secret-value {
+  font-family: 'Courier New', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05rem;
+  word-break: break-all;
+}
+/* Une signature JWS fait plusieurs centaines de caractères : une ligne
+   suffit, la valeur complète se copie. */
+.id-secret-sig {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  word-break: normal;
+}
+.id-secret-actions { display: flex; gap: 0.35rem; }
+
+.id-secret-actions button {
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  cursor: pointer;
+}
+.id-secret-actions button:hover { background: rgba(255,255,255,0.2); }
+@media (max-width: 520px) {
+  .id-secret-row:first-child { flex-wrap: wrap; }
+  .id-secret-row:first-child .id-secret-grow { flex-basis: 100%; }
+}
+
 /* Infos identité */
 .id-card-body   { display: flex; gap: 1.2rem; align-items: flex-start; }
 .id-avatar      {
-  width: 64px; height: 64px;
-  border-radius: 50%;
+  /* Format 4:5, celui de la photographie d'identité, et non le cercle du
+     profil : la différence de forme dit à elle seule qu'on regarde une
+     pièce officielle et non un compte. */
+  width: 72px; height: 90px;
+  border-radius: 8px;
+  overflow: hidden;
   background: rgba(255,255,255,0.15);
-  border: 2px solid rgba(255,255,255,0.3);
+  border: 2px solid rgba(255,255,255,0.35);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.22);
   display: flex; align-items: center; justify-content: center;
   font-size: 1.6rem;
   flex-shrink: 0;
+}
+.id-avatar img  {
+  width: 100%; height: 100%;
+  object-fit: cover;      /* le cadrage est déjà fait par le registre */
+  display: block;
 }
 .id-info        { flex: 1; }
 .id-nom         { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 0.2rem; }
@@ -103,7 +162,7 @@
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.2rem;
-  color: #3DDC97;
+  color: #E6F4EE;
 }
 .id-verified-seal {
   display: flex;
@@ -142,7 +201,7 @@
 .ssi-row:last-child { border-bottom: none; }
 .ssi-key   { font-size: 0.85rem; color: var(--text); }
 .ssi-val   { font-size: 0.82rem; font-weight: 600; color: var(--primary); }
-.ssi-status-ok  { background: #E8F5E9; color: var(--success); padding: 0.15rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+.ssi-status-ok  { background: #E6F4EE; color: var(--success); padding: 0.15rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
 .ssi-status-pend{ background: #FFF8E1; color: var(--warning); padding: 0.15rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
 
 /* ── WALLET SOUS-ONGLETS ─────────────────────────────────────── */
@@ -161,7 +220,7 @@
   overflow: hidden; margin-bottom: 0.8rem; border: 1.5px solid var(--border);
 }
 .vc-header {
-  background: linear-gradient(90deg, #087F58, #12A374);
+  background: linear-gradient(90deg, #087F58, #056344);
   padding: 0.8rem 1.2rem; display: flex; justify-content: space-between; align-items: center;
 }
 .vc-type  { color: #fff; font-weight: 700; font-size: 0.88rem; }
@@ -170,7 +229,7 @@
 .vc-emetteur { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.3rem; }
 .vc-note {
   font-size: 0.73rem; color: #5a6a7a;
-  background: #EEF4FB; border-left: 3px solid #12A374;
+  background: #EEF4FB; border-left: 3px solid #087F58;
   border-radius: 0 6px 6px 0; padding: 0.4rem 0.7rem;
   margin-bottom: 0.7rem; line-height: 1.45;
 }
@@ -273,4 +332,82 @@
   .id-fields      { grid-template-columns: 1fr; }
   .verified-attrs { grid-template-columns: 1fr; }
   .id-card-body   { flex-direction: column; }
+}
+
+/* ── Saisie de la filiation (écran agent) ─────────────────────
+   Un acte de naissance porte trois personnes en plus de l'enfant. Le
+   formulaire les sépare visuellement : présentés en une seule grille, les
+   champs du père et de la mère se confondent à la relecture. */
+.filiation-saisie {
+  display: flex; flex-direction: column; gap: 1rem;
+  margin: 1rem 0; padding: 1rem;
+  background: var(--surface-alt, #f4f7f5);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.filiation-titre {
+  font-weight: 700; font-size: 0.95rem;
+  display: flex; flex-direction: column; gap: 0.15rem;
+}
+.filiation-titre span {
+  font-weight: 400; font-size: 0.76rem; color: var(--muted);
+}
+.filiation-sous-titre {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--primary);
+  margin-bottom: 0.45rem; padding-top: 0.2rem;
+  border-top: 1px solid var(--border); padding-top: 0.7rem;
+}
+.filiation-grille {
+  display: grid; gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.filiation-champ { display: flex; flex-direction: column; gap: 0.2rem; }
+.filiation-champ span {
+  font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--muted);
+}
+.filiation-champ input {
+  padding: 0.45rem 0.6rem; font-size: 0.86rem;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: #fff; color: inherit; width: 100%;
+}
+.filiation-champ input:focus {
+  outline: 2px solid var(--primary); outline-offset: -1px;
+}
+.filiation-note {
+  font-size: 0.76rem; color: var(--muted); margin: 0; line-height: 1.5;
+}
+
+/* ── Connexion par le portefeuille ────────────────────────────
+   Le code apparaît sous les boutons, dans le flux de la page : l'ouvrir
+   dans une fenêtre le couperait du geste qui vient de le demander. */
+.connexion-portefeuille {
+  margin-top: 0.9rem; padding: 1rem;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-alt, #f4f7f5);
+  display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
+}
+.connexion-portefeuille img {
+  width: 200px; height: 200px; background: #fff; padding: 8px;
+  border: 1px solid var(--border); border-radius: 10px;
+  image-rendering: pixelated;   /* le lissage brouillerait les modules */
+}
+.cp-consigne {
+  font-size: 0.8rem; color: var(--muted); text-align: center;
+  margin: 0; line-height: 1.5; max-width: 34ch;
+}
+.cp-delai { font-size: 0.76rem; color: var(--muted); margin: 0; }
+.cp-delai.expire { color: var(--danger, #b91c1c); font-weight: 600; }
+
+/* ── Emporter l'attestation / portefeuille mobile, côte à côte ── */
+.wallet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.wallet-actions .wallet-action { margin: 0; }
+@media (max-width: 760px) {
+  .wallet-actions { grid-template-columns: 1fr; }
 }

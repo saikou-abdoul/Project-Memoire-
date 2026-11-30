@@ -1,22 +1,23 @@
 {
-  "@context": [
-    "https://www.w3.org/ns/did/v1",
-    "https://w3id.org/security/suites/ed25519-2018/v1"
-  ],
-  "id": "did:web:gudustech.com",
-  "verificationMethod": [
-    {
-      "id": "did:web:gudustech.com#key-1",
-      "type": "Ed25519VerificationKey2018",
-      "controller": "did:web:gudustech.com",
-      "publicKeyBase58": "4F47kpfCB2ogiQZrfVVCSNDxbws141k4qa9uzv8xZKTP",
-      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAMCy3Rj3tpudd35jX+rYXmduOtbiCXimd3P31Al3qdxI=\n-----END PUBLIC KEY-----"
-    }
-  ],
-  "authentication": [
-    "did:web:gudustech.com#key-1"
-  ],
-  "assertionMethod": [
-    "did:web:gudustech.com#key-1"
-  ]
+    "@context": [
+        "https://www.w3.org/ns/did/v1",
+        "https://w3id.org/security/suites/ed25519-2018/v1"
+    ],
+    "id": "did:web:gudustech.com",
+    "verificationMethod": [
+        {
+            "id": "did:web:gudustech.com#key-1",
+            "type": "Ed25519VerificationKey2018",
+            "controller": "did:web:gudustech.com",
+            "publicKeyBase58": "DrDSTNoh1UmNfpDDs9TRop45Bg1tohdpG6zPzBZemNeF",
+            "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAvufEdxHQAnTHAF1x2vWboLDcXC+PH6+SvNkwiEAQQ5Q=\n-----END PUBLIC KEY-----\n"
+        }
+    ],
+    "authentication": [
+        "did:web:gudustech.com#key-1"
+    ],
+    "assertionMethod": [
+        "did:web:gudustech.com#key-1"
+    ]
 }
+

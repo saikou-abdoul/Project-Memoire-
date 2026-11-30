@@ -1,0 +1,603 @@
+/* ══════════════════════════════════════════════════════════════
+   L'ESPACE DE LA MAIRIE
+
+   Même identité visuelle que le guichet (vert, logo, cartes blanches) :
+   c'est le nom « Mairie de Conakry », dans la barre latérale et le fil
+   d'Ariane, qui dit à l'officier au nom de qui il signe.
+   ══════════════════════════════════════════════════════════════ */
+:root {
+  --mairie: #087F58;        /* = --gov-green (home.css) */
+  --mairie-fonce: #056344;  /* = --gov-green-dark */
+  --mairie-clair: #E6F4EE;  /* = --gov-green-light */
+  --mairie-encre: #111827;  /* titres, comme sur le guichet */
+}
+
+/* ── Connexion ─────────────────────────────────────────────── */
+/* Écran partagé : la façade de la mairie à gauche, le formulaire à droite. */
+.mairie-connexion {
+  display: grid;
+  grid-template-columns: 45% 1fr;
+  min-height: 100vh;
+  background: #F3F5F8;
+}
+.mairie-connexion-photo {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #E6F4EE 0%, rgba(8,127,88,0.18) 100%);
+}
+
+/* Cercle blanc derrière le logo */
+.mairie-connexion-photo::before {
+  content: '';
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 20px 60px rgba(31, 138, 100, 0.15);
+  z-index: 0;
+}
+
+.mairie-connexion-photo img {
+  position: relative;    /* ⬅️ passe au-dessus du cercle */
+  z-index: 1;
+  width: 300px;
+  max-width: 55%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 24px rgba(31, 138, 100, 0.3));
+}
+.mairie-connexion-panneau {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  padding: 5rem 1.5rem 3rem;
+}
+.mairie-connexion-retour {
+  position: absolute; top: 2rem; left: 2.5rem;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0; border: 0; background: none;
+  color: var(--mairie-encre); font: inherit; font-size: 0.85rem; font-weight: 600;
+  cursor: pointer;
+}
+.mairie-connexion-retour:hover { text-decoration: underline; }
+
+.mairie-connexion-carte {
+  width: 100%; max-width: 480px;
+  padding: 2.4rem 2.4rem 2.6rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(17, 24, 39, 0.10);
+}
+.mairie-connexion-carte h1 {
+  margin: 0 0 0.4rem;
+  font-size: 1.75rem; font-weight: 800; color: var(--mairie-encre);
+}
+.mairie-sous-titre { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0 0 1.6rem; }
+
+.mairie-champ { display: block; margin-bottom: 1.2rem; }
+.mairie-champ > span {
+  display: block; margin-bottom: 0.45rem;
+  font-size: 0.88rem; font-weight: 600; color: var(--mairie-encre);
+}
+.mairie-saisie {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0 1rem;
+  border: 1px solid #DDE3EA; border-radius: 10px;
+  color: #8A96A5;
+  transition: border-color 0.15s;
+}
+.mairie-saisie:focus-within { border-color: var(--mairie); }
+.mairie-saisie input {
+  flex: 1; min-width: 0;
+  padding: 0.8rem 0;
+  border: 0; outline: none; background: none; box-shadow: none;
+  color: var(--text); font: inherit; font-size: 0.92rem;
+}
+
+.mairie-lien {
+  padding: 0; border: 0; background: none;
+  color: var(--mairie); font: inherit; font-size: 0.83rem; font-weight: 600;
+  cursor: pointer;
+}
+.mairie-lien:hover { text-decoration: underline; }
+.mairie-oubli { display: flex; justify-content: flex-end; margin: -0.3rem 0 1.2rem; }
+.mairie-oubli-aide {
+  margin: -0.6rem 0 1.2rem; padding: 0.6rem 0.8rem;
+  border-radius: 8px; background: var(--mairie-clair);
+  color: var(--mairie); font-size: 0.8rem; line-height: 1.45;
+}
+.mairie-connexion-carte .mairie-btn {
+  width: 100%; padding: 0.85rem; border-radius: 10px;
+  font-size: 0.95rem; box-shadow: none;
+}
+.mairie-connexion-carte .mairie-btn:hover:not(:disabled) { transform: none; }
+
+@media (max-width: 860px) {
+  .mairie-connexion { grid-template-columns: 1fr; }
+  .mairie-connexion-photo {
+    height: 180px;
+    padding: 1.5rem 1rem;
+  }
+  .mairie-connexion-photo img {
+    width: 130px;         /* ⬅️ petit sur mobile */
+    max-width: 40%;
+  }
+  /* Cache le cercle blanc sur mobile (pas de place) */
+  .mairie-connexion-photo::before {
+    width: 220px;
+    height: 220px;
+  }
+  .mairie-connexion-panneau { padding: 4rem 1rem 2rem; }
+  .mairie-connexion-retour { top: 1.2rem; left: 1rem; }
+  .mairie-connexion-carte { padding: 1.8rem 1.4rem; }
+}
+
+/* ── Coquille : barre latérale + barre du haut ─────────────── */
+.mairie-coquille { min-height: 100vh; background: #F3F5F8; }
+
+.mairie-laterale {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 120;
+  width: 260px;
+  display: flex; flex-direction: column;
+  background: #fff;
+  border-right: 1px solid #E3E8EF;
+}
+.mairie-marque {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 1.2rem 1.3rem;
+  border-bottom: 1px solid #E3E8EF;
+}
+/* Les armoiries de la République : affichées entières, sans découpe */
+.mairie-marque-logo {
+  display: block; flex-shrink: 0;
+  width: 52px; height: auto;
+  object-fit: contain;
+}
+.mairie-marque div:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+.mairie-marque strong { font-size: 0.95rem; color: var(--mairie-encre); }
+.mairie-marque span { font-size: 0.75rem; color: var(--muted); }
+
+.mairie-menu { display: flex; flex-direction: column; gap: 0.45rem; padding: 1.2rem 1rem; }
+.mairie-menu a,
+.mairie-menu button {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.75rem 0.95rem; border: 0; border-radius: 10px;
+  background: none; color: var(--mairie-encre);
+  font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left;
+  text-decoration: none; cursor: pointer;
+  transition: background 0.15s;
+}
+.mairie-menu a:hover { background: #F3F5F8; }
+.mairie-menu a.actif {
+  background: var(--mairie); color: #fff;
+  box-shadow: 0 6px 16px rgba(31, 138, 100, 0.22);
+}
+.mairie-menu-bas { margin-top: auto; border-top: 1px solid #E3E8EF; }
+.mairie-deconnexion { color: #C53030 !important; }
+.mairie-deconnexion:hover { background: #FDECEC !important; }
+
+.mairie-principal { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+.mairie-barre {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.9rem 2rem;
+  background: #fff;
+  border-bottom: 1px solid #E3E8EF;
+}
+.mairie-barre-titre { flex: 1; min-width: 0; }
+.mairie-ariane { display: flex; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+.mairie-ariane span + span::before { content: '/'; margin: 0 0.4rem; opacity: 0.7; }
+.mairie-barre h1 { margin: 0.15rem 0 0; font-size: 1.55rem; font-weight: 800; color: var(--mairie-encre); }
+.mairie-burger {
+  display: none; place-items: center;
+  width: 40px; height: 40px; border: 1px solid #E3E8EF; border-radius: 10px;
+  background: #fff; color: var(--mairie-encre); cursor: pointer;
+}
+.mairie-agent {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #E3E8EF; border-radius: 12px;
+}
+.mairie-agent-avatar {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--mairie-clair); color: var(--mairie);
+}
+.mairie-agent div:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+.mairie-agent strong { font-size: 0.88rem; color: var(--mairie-encre); }
+.mairie-agent span { font-size: 0.72rem; color: var(--muted); }
+.mairie-voile { display: none; }
+
+/* ── Page ──────────────────────────────────────────────────── */
+.mairie-page { width: 100%; max-width: 1280px; padding: 1.8rem 2rem 3rem; }
+.mairie-titre {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;
+}
+.mairie-titre h1 { font-size: 1.2rem; color: var(--mairie-encre); margin-bottom: 0.3rem; }
+.mairie-titre p { color: var(--muted); font-size: 0.87rem; max-width: 70ch; line-height: 1.5; }
+.mairie-retour {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.6rem;
+  color: var(--mairie); font-size: 0.85rem; font-weight: 600; text-decoration: none;
+}
+.mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; }
+.petit { font-size: 0.75rem; word-break: break-all; }
+
+.mairie-btn { background: var(--mairie); border-color: var(--mairie); }
+.mairie-btn:hover:not(:disabled) { background: var(--mairie-fonce); }
+.mairie-page .btn-primary { background: var(--mairie); }
+
+/* ── Filtres et tables ─────────────────────────────────────── */
+.mairie-filtres { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.mairie-filtres button {
+  border: 1px solid var(--border); background: #fff; color: var(--text);
+  padding: 0.4rem 0.85rem; border-radius: 999px; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+}
+.mairie-filtres button.actif { background: var(--mairie); border-color: var(--mairie); color: #fff; }
+.mairie-carte-table { padding: 0; overflow: hidden; margin-bottom: 1rem; border: 0; border-radius: 16px; box-shadow: 0 4px 18px rgba(17, 24, 39, 0.06); }
+.mairie-h2-table { display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; padding: 1rem 1.2rem 0.6rem; color: var(--mairie-encre); }
+.mairie-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.mairie-table th {
+  text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted); background: #F7F9FC; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--border);
+}
+.mairie-table td { padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.mairie-table tbody tr[tabindex] { cursor: pointer; }
+.mairie-table tbody tr[tabindex]:hover, .mairie-table tbody tr[tabindex]:focus { background: var(--mairie-clair); outline: none; }
+.mairie-table tr.inactif td { opacity: 0.55; }
+.mairie-table.compacte { font-size: 0.8rem; margin-top: 0.3rem; }
+.mairie-table.compacte td, .mairie-table.compacte th { padding: 0.4rem 0.5rem; }
+.mairie-vide { padding: 2.5rem 1rem; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.mairie-motif { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+.mairie-erreur { font-size: 0.75rem; color: var(--danger); max-width: 380px; word-break: break-word; }
+
+/* ── Étiquettes d'état ─────────────────────────────────────── */
+.mairie-statut, .mairie-controle {
+  display: inline-block; padding: 0.22rem 0.6rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+}
+.s-recu        { background: #EEF1F5; color: #4A5568; }
+.s-instruction { background: #E6EEFB; color: #2B5CA8; }
+.s-signer      { background: #FFF4DB; color: #9A6B00; }
+.s-signe       { background: #E6F4EE; color: #056344; }
+.s-delivre     { background: #E6F4EE; color: #056344; }
+.s-rejete      { background: #FDE8E6; color: #B03A2E; }
+.c-confirme  { background: #E6F4EE; color: #056344; }
+.c-verifier  { background: #FFF4DB; color: #9A6B00; }
+.c-non-fonde { background: #FDE8E6; color: #B03A2E; }
+.c-aucun     { background: #EEF1F5; color: #718096; }
+
+/* ── Détail d'un dossier ───────────────────────────────────── */
+.mairie-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+@media (max-width: 1000px) { .mairie-grille { grid-template-columns: 1fr; } }
+.mairie-carte {
+  padding: 1.6rem 1.8rem; margin-bottom: 1.4rem;
+  background: #fff; border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.06);
+}
+.mairie-grille .mairie-carte { margin-bottom: 0; }
+.mairie-carte-large { grid-column: 1 / -1; }
+.mairie-carte h2 {
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  font-size: 1.05rem; font-weight: 800; color: var(--mairie-encre); margin-bottom: 1.1rem;
+}
+.mairie-carte h2 svg { color: var(--mairie); }
+.mairie-carte h2 small { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.mairie-carte-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.mairie-carte-entete h2 { margin-bottom: 1.1rem; }
+
+/* Champs en lecture : libellé au-dessus, valeur dessous */
+.mairie-champs-lecture { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem 2rem; }
+.mairie-champ-lecture { display: flex; flex-direction: column; gap: 0.3rem; }
+.mairie-champ-lecture span { font-size: 0.82rem; color: var(--muted); }
+.mairie-champ-lecture strong { font-size: 0.92rem; font-weight: 600; color: var(--text); }
+
+.mairie-sous-titre-carte { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 1rem 0 0.3rem; }
+
+/* Les deux conjoints, côte à côte : aucun des deux n'est « le » demandeur. */
+.mairie-deux-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.4rem; }
+@media (max-width: 560px) { .mairie-deux-colonnes { grid-template-columns: 1fr; } }
+.mairie-ligne {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.5rem 0; border-bottom: 1px solid #EEF1F5; font-size: 0.88rem;
+}
+.mairie-ligne:last-of-type { border-bottom: 0; }
+.mairie-ligne span { color: var(--muted); flex-shrink: 0; }
+.mairie-ligne strong { font-weight: 600; text-align: right; }
+.mairie-note { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin-top: 0.6rem; }
+.mairie-note.marge { margin: 0 1.2rem 0.6rem; }
+.mairie-raison { margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.5; }
+.mairie-oui { color: #056344; font-weight: 700; display: inline-flex; align-items: center; gap: 0.2rem; }
+.mairie-non { color: #9A6B00; font-weight: 700; cursor: help; }
+
+/* Pièces : une ligne encadrée par pièce, bouton « Voir » à droite */
+.mairie-pieces { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; padding: 0; margin: 0; }
+.mairie-pieces li {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #E8ECF2; border-radius: 12px;
+}
+.mairie-pieces li div { display: flex; flex-direction: column; min-width: 0; }
+.mairie-pieces li strong { font-size: 0.88rem; font-weight: 600; overflow-wrap: anywhere; }
+.mairie-pieces li span { font-size: 0.75rem; color: var(--muted); }
+.mairie-pieces .btn { flex-shrink: 0; border-radius: 8px; }
+
+.mairie-decision { border: 2px solid var(--mairie-clair); }
+
+/* Barre d'actions en bas de page */
+.mairie-barre-actions {
+  display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.7rem;
+  margin-top: 1.6rem;
+}
+.mairie-barre-actions .btn {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.75rem 1.4rem; border-radius: 10px; font-weight: 600;
+}
+.mairie-page .btn-light { background: #fff; border: 1px solid #DDE3EA; color: var(--mairie-encre); }
+.mairie-page .btn-light:hover { background: #F3F5F8; }
+
+.mairie-boutons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem; }
+.mairie-boutons.droite { justify-content: flex-end; }
+.mairie-journal { list-style: none; border-left: 2px solid var(--mairie-clair); padding-left: 0.9rem; }
+.mairie-journal li { position: relative; padding: 0 0 0.8rem; font-size: 0.83rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.mairie-journal li::before {
+  content: ''; position: absolute; left: -1.28rem; top: 0.3rem;
+  width: 10px; height: 10px; border-radius: 50%; background: var(--mairie);
+}
+.mairie-journal span { color: var(--muted); font-size: 0.75rem; }
+.mairie-journal em { color: var(--text); font-style: normal; background: #F7F9FC; padding: 0.3rem 0.5rem; border-radius: 6px; margin-top: 0.2rem; }
+
+/* ── Dialogues ─────────────────────────────────────────────── */
+.mairie-dialogue h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.1rem; color: var(--mairie-encre); margin-bottom: 0.6rem; }
+.mairie-dialogue p { font-size: 0.88rem; line-height: 1.5; margin-bottom: 0.7rem; }
+.mairie-dialogue textarea {
+  width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.7rem;
+  font: inherit; font-size: 0.9rem; resize: vertical;
+}
+.mairie-apercu { background: var(--mairie-clair); border-radius: 10px; padding: 0.4rem 0.9rem; margin-bottom: 0.6rem; }
+
+/* ── Formulaire de compte ──────────────────────────────────── */
+.mairie-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 1rem; }
+.mairie-formulaire input, .mairie-formulaire select { width: 100%; }
+
+@media (max-width: 900px) {
+  .mairie-laterale { transform: translateX(-100%); transition: transform 0.2s; }
+  .mairie-laterale.ouverte { transform: none; box-shadow: 8px 0 30px rgba(17,24,39,0.15); }
+  .mairie-voile { display: block; position: fixed; inset: 0; z-index: 110; background: rgba(17,24,39,0.35); }
+  .mairie-principal { margin-left: 0; }
+  .mairie-burger { display: grid; }
+  .mairie-barre { padding: 0.8rem 1rem; }
+  .mairie-barre h1 { font-size: 1.2rem; }
+  .mairie-page { padding: 1.2rem 1rem 2.5rem; }
+  .mairie-agent div:last-child { display: none; }
+  .mairie-agent { padding: 0.3rem; border: 0; }
+}
+@media (max-width: 640px) {
+  .mairie-carte { padding: 1.2rem; }
+  .mairie-ligne { flex-direction: column; gap: 0.1rem; }
+  .mairie-ligne strong { text-align: left; }
+  .mairie-barre-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TABLEAU DE BORD
+   Les chiffres portent la couleur du TEXTE, jamais celle d'une série ; les
+   couleurs d'état (contrôle de l'art. 209) vont toujours avec leur libellé.
+   ══════════════════════════════════════════════════════════════ */
+.tdb-priorite {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--mairie-fonce) 0%, var(--mairie) 100%);
+  color: #fff; border-radius: var(--radius); padding: 1.4rem 1.6rem; margin-bottom: 1.4rem;
+}
+.tdb-priorite-titre { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.85); font-weight: 700; }
+.tdb-priorite-chiffre { font-size: 3.4rem; font-weight: 800; line-height: 1.05; margin-top: 0.2rem; }
+.tdb-priorite-libelle { font-size: 1.05rem; font-weight: 600; }
+.tdb-priorite p { font-size: 0.84rem; opacity: 0.8; margin-top: 0.4rem; max-width: 60ch; line-height: 1.5; }
+.tdb-priorite-bouton {
+  background: #fff; color: var(--mairie); font-weight: 700;
+  display: inline-flex; align-items: center; gap: 0.3rem;
+}
+.tdb-priorite-bouton:hover { background: var(--mairie-clair); }
+
+.tdb-section { font-size: 0.95rem; color: var(--mairie-encre); margin: 0.2rem 0 0.7rem; }
+.tdb-tuiles {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.9rem; margin-bottom: 1.4rem;
+}
+.tdb-tuile {
+  position: relative; overflow: hidden;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); padding: 1rem 1.1rem; text-align: left; font: inherit; color: var(--text);
+}
+.tdb-tuile::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 4px; height: 100%;
+  background: var(--border);
+}
+.tdb-tuile.cliquable { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.tdb-tuile.cliquable:hover, .tdb-tuile.cliquable:focus-visible {
+  border-color: var(--mairie); box-shadow: var(--shadow); transform: translateY(-1px); outline: none;
+}
+.tdb-tuile-tete { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.82rem; }
+.tdb-tuile-icone {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+  background: var(--mairie-clair); color: var(--mairie);
+}
+.tdb-tuile-valeur { font-size: 1.9rem; font-weight: 800; color: var(--mairie-encre); margin-top: 0.35rem; line-height: 1.1; }
+.tdb-tuile-detail { font-size: 0.74rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.4; }
+
+.tdb-grille-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 900px) { .tdb-grille-2 { grid-template-columns: 1fr; } }
+.tdb-sous { margin: -0.4rem 0 0.9rem; }
+
+/* Répartition du contrôle : segments séparés d'un liseré de 2 px. */
+.tdb-barre { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; background: var(--border); }
+.tdb-barre span { min-width: 6px; }
+.tdb-legende { list-style: none; margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.tdb-legende li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+.tdb-legende strong { margin-left: auto; color: var(--text); }
+.tdb-legende em { font-style: normal; color: var(--muted); font-size: 0.78rem; min-width: 3.2em; text-align: right; }
+.tdb-pastille { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* Dossiers reçus par jour. */
+.tdb-histo { position: relative; }
+.tdb-histo svg { width: 100%; height: auto; display: block; }
+.tdb-histo-total { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; }
+.tdb-grille { stroke: var(--border); stroke-width: 1; }
+.tdb-axe { font-size: 10px; fill: var(--muted); }
+.tdb-colonne { fill: var(--mairie); }
+.tdb-colonne.active { fill: var(--mairie-fonce); }
+.tdb-infobulle {
+  position: absolute; top: 1.4rem; transform: translateX(-50%); pointer-events: none;
+  background: var(--mairie-fonce); color: #fff; font-size: 0.75rem; line-height: 1.4;
+  padding: 0.35rem 0.55rem; border-radius: 6px; white-space: nowrap; box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+}
+.tdb-invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.tdb-activite { list-style: none; }
+.tdb-activite li { padding: 0.5rem 0; border-bottom: 1px dashed var(--border); font-size: 0.84rem; }
+.tdb-activite li div { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.tdb-activite li > span { color: var(--muted); font-size: 0.74rem; }
+.tdb-lien { background: none; border: none; padding: 0; color: var(--mairie); cursor: pointer; font-size: 0.8rem; text-decoration: underline; }
+.tdb-alerte { color: var(--danger); display: inline-flex; align-items: center; gap: 0.25rem; }
+
+@media (max-width: 640px) {
+  .tdb-priorite-chiffre { font-size: 2.6rem; }
+  .tdb-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PRÉSENTATION PUBLIQUE (avant connexion)
+   ══════════════════════════════════════════════════════════════ */
+.mp-page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: var(--mairie-encre); }
+.mp-page * { box-sizing: border-box; }
+
+.mp-entete { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #E3E8EF; }
+.mp-entete-inner { display: flex; align-items: center; gap: 1.5rem; max-width: 1180px; margin: 0 auto; padding: 0.85rem 1.5rem; }
+
+.mp-marque { display: flex; align-items: center; gap: 0.65rem; }
+.mp-marque div { display: flex; flex-direction: column; line-height: 1.2; }
+.mp-marque strong { font-size: 0.95rem; }
+.mp-marque span { font-size: 0.74rem; color: var(--muted); }
+
+.mp-nav { display: flex; gap: 1.6rem; margin-left: auto; }
+.mp-nav button { padding: 0; border: 0; background: none; color: var(--mairie-encre); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.mp-nav button:hover { color: var(--mairie); }
+
+.mp-entete-actions { display: flex; align-items: center; gap: 0.6rem; margin-left: 1rem; }
+.mp-burger { display: none; border: 1px solid #E3E8EF; border-radius: 9px; background: #fff; width: 38px; height: 38px; align-items: center; justify-content: center; cursor: pointer; }
+
+.mp-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; justify-content: center;
+  padding: 0.55rem 1rem; border: 1px solid transparent; border-radius: 9px;
+  font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+.mp-btn-lg { padding: 0.8rem 1.4rem; font-size: 0.92rem; }
+.mp-btn-primary { background: var(--mairie); color: #fff; }
+.mp-btn-primary:hover { background: var(--mairie-fonce); }
+.mp-btn-outline { border-color: #D7DEE4; background: #fff; color: var(--mairie-encre); }
+.mp-btn-outline:hover { border-color: var(--mairie); color: var(--mairie); }
+
+.mp-hero { background: #F6F8FA; padding: 3.2rem 0; }
+.mp-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.6rem; align-items: center; max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+
+.mp-badge {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.35rem 0.75rem; border-radius: 999px; margin-bottom: 1rem;
+  background: var(--mairie-clair); color: var(--mairie); font-size: 0.78rem; font-weight: 700;
+}
+.mp-badge-clair { background: var(--mairie-clair); color: var(--mairie); margin-bottom: 0.5rem; }
+
+.mp-hero h1 { font-size: 2.3rem; font-weight: 800; line-height: 1.2; margin: 0 0 1rem; }
+.mp-hero h1 span { color: var(--mairie); }
+.mp-hero > div > p { color: var(--muted); font-size: 0.98rem; line-height: 1.6; max-width: 46ch; margin: 0 0 1.6rem; }
+.mp-hero-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+.mp-hero-photo { position: relative; }
+.mp-hero-photo img {
+  display: block; width: 100%; aspect-ratio: 3 / 3; object-fit: cover;
+  border-radius: 20px; box-shadow: var(--shadow-md);
+}
+
+/* Sans photo du bâtiment (aucune vérifiée) : un panneau illustré à la
+   place, dans l'esprit graphique du reste de l'espace. */
+.mp-hero-visuel {
+  position: relative; display: grid; place-items: center;
+  aspect-ratio: 3 / 3; border-radius: 20px; box-shadow: var(--shadow-md);
+  background: linear-gradient(135deg, var(--mairie-fonce) 0%, var(--mairie) 100%);
+}
+.mp-hero-carte {
+  position: absolute; left: 1.4rem; right: 1.4rem; bottom: -1.6rem;
+  background: #fff; border-radius: 14px; padding: 1.1rem 1.3rem;
+  box-shadow: var(--shadow-md);
+}
+.mp-hero-carte strong { display: block; font-size: 1rem; margin-bottom: 0.3rem; }
+.mp-hero-carte p { margin: 0; font-size: 0.82rem; color: var(--muted); line-height: 1.5; max-width: 36ch; }
+.mp-hero-carte-icone {
+  position: absolute; top: 1rem; right: 1.1rem;
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--mairie); color: #fff;
+}
+
+.mp-section { padding: 4.4rem 0; }
+.mp-section-inner { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+.mp-section-grise { background: #F6F8FA; }
+.mp-section h2 { font-size: 1.7rem; font-weight: 800; margin: 0 0 0.8rem; }
+.mp-section-intro { color: var(--muted); font-size: 0.98rem; line-height: 1.65; max-width: 70ch; margin: 0; }
+
+.mp-fonctions-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.1rem; margin-top: 1.8rem; }
+.mp-fonction-carte { background: #fff; border: 1px solid #E3E8EF; border-radius: 14px; padding: 1.3rem; }
+.mp-fonction-icone {
+  width: 40px; height: 40px; border-radius: 10px; margin-bottom: 0.8rem;
+  display: grid; place-items: center; background: var(--mairie-clair); color: var(--mairie);
+}
+.mp-fonction-carte h3 { font-size: 0.98rem; margin: 0 0 0.4rem; }
+.mp-fonction-carte p { font-size: 0.84rem; color: var(--muted); line-height: 1.55; margin: 0; }
+
+.mp-contact-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.mp-contact-carte {
+  display: flex; align-items: flex-start; gap: 0.8rem;
+  background: #F6F8FA; border-radius: 12px; padding: 1.1rem;
+}
+.mp-contact-carte svg { color: var(--mairie); flex-shrink: 0; margin-top: 0.15rem; }
+.mp-contact-carte span { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 0.15rem; }
+.mp-contact-carte strong { font-size: 0.92rem; }
+
+.mp-pied {
+  margin-top: auto; padding: 1.4rem 1.5rem; text-align: center;
+  border-top: 1px solid #E3E8EF; color: var(--muted); font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .mp-nav {
+    display: none;
+    position: absolute; top: 100%; left: 0; right: 0;
+    flex-direction: column; gap: 0; margin: 0; padding: 0.5rem 0;
+    background: #fff; border-bottom: 1px solid #E3E8EF; box-shadow: var(--shadow);
+  }
+  .mp-nav.open { display: flex; }
+  .mp-nav button { width: 100%; padding: 0.75rem 1.5rem; text-align: left; }
+  .mp-burger { display: flex; }
+  .mp-hero-inner { grid-template-columns: 1fr; }
+  .mp-hero-photo,
+  .mp-hero-visuel { margin-bottom: 1.6rem; order: -1; }
+}
+@media (max-width: 560px) {
+  .mp-hero h1 { font-size: 1.8rem; }
+  .mp-contact-grille { grid-template-columns: 1fr; }
+  .mp-entete-actions .mp-btn span { display: none; }
+}
+
+/* Une case à cocher dans un dialogue (ex. instruction d'un permis de
+   conduire : certificat médical, examen théorique/pratique). */
+.mairie-case {
+  display: flex; align-items: center; gap: 0.55rem;
+  margin: 0 0 0.9rem; font-size: 0.9rem; color: var(--mairie-encre);
+  cursor: pointer;
+}
+.mairie-case input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--mairie-violet, #6d4d9c); }

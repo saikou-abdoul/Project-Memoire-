@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Auth, PreInscriptions } from '../api';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Auth, PreInscriptions, Verification } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import Icon from '../components/Icon';
-import sovereignIdentity from '../assets/identity-sovereign-guinea.jpeg';
+import { PublicHeader, PublicFooter } from '../components/PublicLayout';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
+
 
 const ROLE_HOME = {
   CITOYEN: '/citoyen',
@@ -11,8 +16,103 @@ const ROLE_HOME = {
   ADMIN: '/admin',
 };
 
-export default function AuthPage() {
-  const [tab, setTab] = useState('citoyen');
+// Conteneurs
+const fadeInLeft = {
+  hidden: { opacity: 0, x: -40 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: 'easeOut' } },
+};
+
+const fadeInRight = {
+  hidden: { opacity: 0, x: 40 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: 'easeOut', delay: 0.15 } },
+};
+
+// Cascade pour enfants
+const staggerContainer = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.2 } },
+};
+
+const staggerItem = {
+  hidden: { opacity: 0, y: 15 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+};
+
+// Transition entre onglets
+const tabContent = {
+  hidden: { opacity: 0, x: 20 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.3 } },
+  exit: { opacity: 0, x: -20, transition: { duration: 0.2 } },
+};
+
+const redirectAfterLogin = (role) => {
+  if (serviceCode && role === 'CITOYEN') {
+    navigate(`/citoyen/service/${serviceCode}`, { replace: true });
+  } else {
+    navigate(ROLE_HOME[role] || '/citoyen', { replace: true });
+  }
+}; 
+
+// Connexion par empreinte masquée pour le moment : repasser à true pour
+// réafficher le choix « Code OTP / Empreinte ».
+const EMPREINTE_VISIBLE = false;
+
+// La création de compte (onglet « nouveau », formulaire NouveauCitoyen) est
+// masquée : les comptes sont créés par l'administration.
+//
+// La page publique ne montre que la connexion citoyenne. Les agents ont
+// leur formulaire à /login?onglet=agent, l'administrateur le sien à
+// /admin/connexion : tous deux signalés dans « Nos espaces » du pied de page.
+const ONGLETS = [
+  {
+    id: 'citoyen',
+    label: 'Citoyen',
+    titre: 'Connexion à votre espace',
+    sousTitre: 'Identifiez-vous pour accéder à vos démarches.',
+  },
+  {
+    id: 'agent',
+    label: 'Agent',
+    titre: 'Espace agent',
+    sousTitre: 'Réservé aux agents de l’administration.',
+  },
+];
+
+// Hors onglets : la page de l'administrateur
+const ADMIN = {
+  id: 'admin',
+  titre: 'Espace administrateur',
+  sousTitre: 'Réservé à l’administrateur de la plateforme.',
+};
+
+// Les rôles qu'admet chaque formulaire du personnel
+const ROLES_ADMIS = { agent: ['AGENT'], admin: ['ADMIN'] };
+
+// Le panneau de droite de la page de l'administrateur
+const AVANTAGES_ADMIN = {
+  titre: 'Administration du guichet',
+  image: '/images/batiment-officiel.png',
+  alt: 'Bâtiment officiel de la République de Guinée',
+  points: [
+    { titre: 'Comptes et accès', desc: 'Gérez l’accès des citoyens au portail.' },
+    { titre: 'Catalogue et partenaires', desc: 'Tenez à jour les démarches et suivez les autorités partenaires.' },
+    { titre: 'Accès protégé', desc: 'Les essais de connexion répétés sont bloqués.' },
+  ],
+};
+
+const AVANTAGES = [
+  { titre: 'Démarches en ligne', desc: 'Demandez vos documents officiels sans vous déplacer.' },
+  { titre: 'Suivi en temps réel', desc: 'Consultez l’avancement de chacun de vos dossiers.' },
+  { titre: 'Connexion sécurisée', desc: 'Authentification par code à usage unique.' },
+];
+
+export default function AuthPage({ espace = 'public' }) {
+  // L'onglet vit dans l'adresse (?onglet=agent) pour qu'un lien puisse
+  // ouvrir directement le bon formulaire.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = espace === 'admin' ? 'admin'
+    : ONGLETS.some((o) => o.id === searchParams.get('onglet')) ? searchParams.get('onglet')
+    : 'citoyen';
   const [alert, setAlert] = useState(null);
 
   const { login } = useAuth();
@@ -22,282 +122,135 @@ export default function AuthPage() {
     setAlert({ type, msg });
   };
 
-  const changeTab = (newTab) => {
-    setTab(newTab);
+  useEffect(() => {
     setAlert(null);
+  }, [tab]);
+
+  const changeTab = (newTab) => {
+    setSearchParams(newTab === 'citoyen' ? {} : { onglet: newTab }, { replace: true });
   };
 
+  const onglet = tab === 'admin' ? ADMIN : ONGLETS.find((o) => o.id === tab);
+
+  const serviceCode = searchParams.get('service') || null;
+  const redirectAfterLogin = (role) => {
+  if (serviceCode && role === 'CITOYEN') {
+    navigate(`/citoyen/service/${serviceCode}`, { replace: true });
+  } else {
+    navigate(ROLE_HOME[role] || '/citoyen', { replace: true });
+  }
+};
   return (
-    <div id="page-auth" className="auth-page">
+    <div id="page-auth" className="gov-home">
+      <PublicHeader />
 
-      {/* =====================================================
-          BACKGROUND
-      ===================================================== */}
-      <div className="auth-background">
-        <div className="auth-grid" />
-        <div className="auth-orb auth-orb-1" />
-        <div className="auth-orb auth-orb-2" />
-      </div>
+      <main className="gov-auth">
+        <div className="gov-container gov-auth-inner">
 
-      <div className="auth-layout">
-
-        {/* ===================================================
-            PARTIE GAUCHE — AUTHENTIFICATION
-        =================================================== */}
-        <div className="auth-panel">
-
-          {/* LOGO */}
-          <div className="auth-logo">
-
-            <div className="auth-logo-mark">
-              <Icon name="landmark" size={23} />
-            </div>
-
-            <div>
-              <h1>Guichet Unique</h1>
-              <p>Services administratifs en ligne</p>
-            </div>
-
-          </div>
-
-          {/* TITRE */}
-          <div className="auth-heading">
-
-            <span className="auth-eyebrow">
-              <span className="auth-status-dot" />
-              ESPACE SÉCURISÉ
-            </span>
-
-            <h2>
-              Bienvenue sur votre
-              <span> espace citoyen.</span>
-            </h2>
-
-            <p>
-              Accédez simplement et en toute sécurité à vos services
-              administratifs numériques.
-            </p>
-
-          </div>
-
-          {/* =================================================
-              CARTE AUTH
-          ================================================= */}
-          <div className="auth-card">
-
-            {/* ONGLETS */}
-            <div className="auth-tabs">
-
-              <button
-                type="button"
-                className={`auth-tab ${
-                  tab === 'citoyen' ? 'active' : ''
-                }`}
-                onClick={() => changeTab('citoyen')}
-              >
-                <Icon name="user" size={15} />
-                <span>Citoyen</span>
-              </button>
-
-              <button
-                type="button"
-                className={`auth-tab ${
-                  tab === 'nouveau' ? 'active' : ''
-                }`}
-                onClick={() => changeTab('nouveau')}
-              >
-                <Icon name="sparkles" size={15} />
-                <span>Nouveau</span>
-              </button>
-
-              <button
-                type="button"
-                className={`auth-tab ${
-                  tab === 'agent' ? 'active' : ''
-                }`}
-                onClick={() => changeTab('agent')}
-              >
-                <Icon name="building" size={15} />
-                <span>Agent</span>
-              </button>
-
-            </div>
-
-            {/* ALERT */}
+          {/* FORMULAIRE */}
+            <motion.section
+              className="gov-auth-card"
+              aria-labelledby="gov-auth-titre"
+              variants={fadeInLeft}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.div variants={staggerContainer} initial="hidden" animate="visible">
+              <motion.h1 id="gov-auth-titre" variants={staggerItem}>
+                {onglet.titre}
+              </motion.h1>
+              <motion.p className="gov-auth-sub" variants={staggerItem}>
+                {onglet.sousTitre}
+              </motion.p>
+            </motion.div>
+            <AnimatePresence>
             {alert && (
+              <motion.div
+              className={`alert alert-${alert.type} show`}
+              initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+              animate={{ opacity: 1, height: 'auto', marginBottom: '1rem' }}
+              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+              transition={{ duration: 0.3 }}
+            >
               <div className={`alert alert-${alert.type} show`}>
                 {alert.msg}
               </div>
+              </motion.div>
             )}
-
-            {/* =================================================
-                CITOYEN
-            ================================================= */}
+            </AnimatePresence>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={tab} 
+              variants={tabContent}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            >
             {tab === 'citoyen' && (
               <CitoyenLogin
                 showAlert={showAlert}
                 onSuccess={(token, user) => {
                   login(token, user, 'CITOYEN');
-                  navigate('/citoyen');
+                  redirectAfterLogin('CITOYEN');
                 }}
               />
             )}
 
-            {/* =================================================
-                NOUVEAU CITOYEN
-            ================================================= */}
             {tab === 'nouveau' && (
               <NouveauCitoyen
                 showAlert={showAlert}
                 goLogin={() => changeTab('citoyen')}
               />
-            )}
-
-            {/* =================================================
-                AGENT / ADMIN
-            ================================================= */}
-            {tab === 'agent' && (
+              )} 
+            {(tab === 'agent' || tab === 'admin') && (
               <AgentLogin
+                rolesAdmis={ROLES_ADMIS[tab]}
                 showAlert={showAlert}
                 onSuccess={(token, user) => {
                   login(token, user, user.role);
-                  navigate(
-                    ROLE_HOME[user.role] || '/agent'
-                  );
+                  redirectAfterLogin(user.role);
                 }}
               />
             )}
-
-          </div>
-
-          {/* FOOTER */}
-          <div className="auth-footer">
-
-            <Icon name="lock" size={13} />
-
-            <span>Connexion sécurisée</span>
-
-            <i />
-
-            <span>République de Guinée</span>
-
-          </div>
-
-        </div>
-
-        {/* ===================================================
-            PARTIE DROITE — VISUEL
-        =================================================== */}
-        <div className="auth-visual">
-
-          <div className="auth-visual-glow" />
-
-          {/* PAYS */}
-          <div className="auth-country">
-
-            <span className="auth-flag-green" />
-            <span className="auth-flag-yellow" />
-            <span className="auth-flag-red" />
-
-            République de Guinée
-
-          </div>
-
-          {/* CONTENU */}
-          <div className="auth-visual-content">
-
-            <span className="auth-visual-eyebrow">
-              IDENTITÉ NUMÉRIQUE SOUVERAINE
-            </span>
-
-            <h2>
-              Une identité.
-              <br />
-              <span>Des services.</span>
-              <br />
-              Un accès simplifié.
-            </h2>
-
-            <p>
-              Votre identité numérique vous permet d'accéder aux
-              services publics avec une authentification fiable,
-              sécurisée et respectueuse de vos données.
-            </p>
-
-            {/* VISUEL SANS IMAGE EXTERNE */}
-            <div className="auth-identity-visual">
-             
-              <div className="identity-circle identity-circle-1" />
-              
-              <div className="identity-circle identity-circle-2" />
-               <img
-                src={sovereignIdentity}
-                alt="Identité numérique souveraine de Guinée"
-                className="auth-identity-image"
-              />
-
-              <div className="identity-center">
-                <Icon name="fingerprint" size={72} />
-              </div>
-
-              <div className="identity-ring identity-ring-1" />
-              <div className="identity-ring identity-ring-2" />
-
-            </div>
-
-            {/* BADGE SÉCURITÉ */}
-            <div className="auth-floating-card auth-floating-secure">
-
-              <div className="auth-floating-icon green">
-                <Icon name="shield" size={16} />
-              </div>
-
-              <div>
-                <strong>Authentification sécurisée</strong>
-                <span>Protection MOSIP</span>
-              </div>
-
-            </div>
-
-            {/* BADGE IDENTITÉ */}
-            <div className="auth-floating-card auth-floating-digital">
-
-              <div className="auth-floating-icon yellow">
-                <Icon name="fingerprint" size={16} />
-              </div>
-
-              <div>
-                <strong>Identité numérique</strong>
-                <span>Simple et fiable</span>
-              </div>
-
-            </div>
-
-          </div>
-
-          {/* STATISTIQUES */}
-          <div className="auth-visual-bottom">
-
-            <div>
-              <strong>100%</strong>
-              <span>Numérique</span>
-            </div>
-
-            <div>
-              <strong>24/24</strong>
-              <span>Disponible</span>
-            </div>
-
-            <div>
-              <strong>1</strong>
-              <span>Portail unique</span>
-            </div>
-
-          </div>
+          </motion.div>
+        </AnimatePresence>
+</motion.section>
+          {/* INFORMATIONS */}
+          <motion.aside
+              className="gov-auth-aside"
+              variants={fadeInRight}
+              initial="hidden"
+              animate="visible"
+            >
+            <motion.div
+  className="gov-auth-image-wrap"
+  initial={{ clipPath: 'inset(0 100% 0 0)' }}
+  animate={{ clipPath: 'inset(0 0% 0 0)' }}
+  transition={{ duration: 1, ease: [0.77, 0, 0.175, 1], delay: 0.2 }}
+>
+  <img
+    src={tab === 'admin' ? AVANTAGES_ADMIN.image : '/images/carte.jpeg'}
+    alt={tab === 'admin' ? AVANTAGES_ADMIN.alt : 'Carte de la République de Guinée'}
+  />
+</motion.div>
+            <h2>{tab === 'admin' ? AVANTAGES_ADMIN.titre : 'Votre espace citoyen'}</h2>
+              <motion.ul variants={staggerContainer} initial="hidden" animate="visible">
+              {(tab === 'admin' ? AVANTAGES_ADMIN.points : AVANTAGES).map((a) => (
+                <li key={a.titre}>
+                  <span className="gov-auth-check"><CheckCircleIcon /></span>
+                  <div>
+                    <strong>{a.titre}</strong>
+                    <span>{a.desc}</span>
+                  </div>
+                </li>
+              ))}
+            </motion.ul>
+          </motion.aside>
 
         </div>
+      </main>
 
-      </div>
+      <PublicFooter />
     </div>
   );
 }
@@ -372,8 +325,116 @@ function EsignetLogin({ showAlert }) {
 
         {loading
           ? 'Redirection…'
-          : 'Se connecter avec MOSIP e-Signet'}
+          : 'Se connecter avec e-Signet'}
       </button>
+
+      <ConnexionPortefeuille />
+    </>
+  );
+}
+
+
+/* ============================================================
+   CONNEXION PAR LE PORTEFEUILLE
+
+   Le citoyen présente l'attestation que l'État lui a délivrée. Le guichet
+   devient ici son propre vérificateur : il contrôle que l'attestation vient
+   bien de l'État, qu'elle n'est pas révoquée, et que celui qui la présente
+   en est le titulaire. Ces trois contrôles valent une authentification.
+
+   Rien n'est saisi — ni identifiant, ni mot de passe, ni code reçu. Le
+   consentement se donne sur le téléphone, comme pour n'importe quel
+   vérificateur.
+============================================================ */
+function ConnexionPortefeuille() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  const [demande, setDemande] = useState(null);
+  const [chargement, setChargement] = useState(false);
+  const [reste, setReste] = useState(0);
+  const scrutation = useRef(null);
+
+  // On interroge l'état tant que la demande est en attente : le portefeuille
+  // répond au SERVEUR, pas à cet écran. Sans cette scrutation, le citoyen
+  // resterait devant un code qui ne bouge jamais.
+  useEffect(() => {
+    if (!demande?.id) return undefined;
+
+    const tick = async () => {
+      const { ok, data } = await Verification.etat(demande.id);
+      if (!ok) return;
+
+      if (data.etat === 'VERIFIE' && data.session) {
+        clearInterval(scrutation.current);
+        login(data.session.token, data.session.citoyen, 'CITOYEN');
+        const params = new URLSearchParams(window.location.search);
+        const sc = params.get('service');
+
+        navigate(sc ? `/citoyen/service/${sc}` : '/citoyen', { replace: true });
+        return;
+      }
+      if (data.etat === 'REFUSE') {
+        clearInterval(scrutation.current);
+        setDemande(null);
+        showToast('error', data.resultat?.motif || 'Présentation refusée');
+      }
+      if (data.etat === 'EXPIREE') {
+        clearInterval(scrutation.current);
+        setDemande(null);
+      }
+    };
+
+    scrutation.current = setInterval(tick, 2000);
+    const compte = setInterval(() => setReste((r) => (r > 0 ? r - 1 : 0)), 1000);
+    tick();
+    return () => { clearInterval(scrutation.current); clearInterval(compte); };
+  }, [demande, login, navigate, showToast]);
+
+  const demarrer = async () => {
+    setChargement(true);
+    const { ok, data } = await Verification.connexion();
+    setChargement(false);
+    if (!ok || !data.qr) {
+      showToast('error', data?.message || 'Connexion par portefeuille indisponible');
+      return;
+    }
+    setDemande(data);
+    setReste(data.expire_dans || 300);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-outline"
+        style={{ width: '100%', marginTop: '0.6rem',
+                 display: 'inline-flex', alignItems: 'center',
+                 justifyContent: 'center', gap: '0.45rem' }}
+        disabled={chargement}
+        onClick={demarrer}
+      >
+        <Icon name="smartphone" size={16} />
+        {chargement ? 'Préparation…'
+          : demande ? 'Générer un nouveau code'
+          : 'Se connecter avec mon portefeuille'}
+      </button>
+
+      {demande?.qr && (
+        <div className="connexion-portefeuille">
+          <img src={demande.qr} alt="Code à scanner avec votre portefeuille" />
+          <p className="cp-consigne">
+            Scannez avec votre portefeuille. Il vous montrera ce qui est demandé
+            et attendra votre accord - <strong>aucune donnée ne part sans lui</strong>.
+          </p>
+          <p className={`cp-delai${reste === 0 ? ' expire' : ''}`}>
+            {reste === 0
+              ? 'Code expiré - générez-en un nouveau.'
+              : `Valable encore ${Math.floor(reste / 60)} min ${String(reste % 60).padStart(2, '0')} s`}
+          </p>
+        </div>
+      )}
     </>
   );
 }
@@ -393,7 +454,8 @@ function CitoyenLogin({
   return (
     <div id="form-citoyen">
 
-      {/* MÉTHODES */}
+      {/* MÉTHODES — masquées tant que seule la connexion par code est proposée */}
+      {EMPREINTE_VISIBLE && (
       <div className="auth-method-tabs">
 
         <button
@@ -420,8 +482,10 @@ function CitoyenLogin({
 
       </div>
 
+      )}
+
       {/* FORMULAIRE */}
-      {method === 'otp' ? (
+      {method === 'otp' || !EMPREINTE_VISIBLE ? (
         <OtpLogin
           uin={uin}
           setUin={setUin}
@@ -453,7 +517,7 @@ function CitoyenLogin({
         }}
       >
         <Icon name="lock" size={13} />
-        Authentification sécurisée via MOSIP
+        Authentification sécurisée
       </div>
 
     </div>
@@ -483,7 +547,7 @@ function OtpLogin({
     if (!/^\d{10,20}$/.test(cleanUin)) {
       showAlert(
         'error',
-        'UIN invalide — saisissez 10 à 20 chiffres'
+        'UIN invalide - saisissez 10 à 20 chiffres'
       );
       return;
     }
@@ -522,7 +586,7 @@ function OtpLogin({
        */
       showAlert(
         'info',
-        '⚠️ Mode dev : OTP = 123456'
+        'Mode dev : OTP = 123456'
       );
 
     } catch (error) {
@@ -587,11 +651,19 @@ function OtpLogin({
 
 
   /* ÉTAPE OTP */
-  if (step === 'otp') {
+  
 
     return (
-      <div className="otp-step active">
-
+     <AnimatePresence mode="wait">
+       {step === 'otp' ? (
+       <motion.div
+        key="otp"
+        className="otp-step active"
+        initial={{ opacity: 0, x: 40 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -40 }}
+        transition={{ duration: 0.3 }}
+       >
         <p
           style={{
             fontSize: '0.85rem',
@@ -666,15 +738,23 @@ function OtpLogin({
           ← Retour
         </button>
 
-      </div>
+       </motion.div>
+        ) : null}
     );
-  }
+  
+ 
 
 
   /* ÉTAPE UIN */
   return (
-    <div className="otp-step active">
-
+      <motion.div
+        key="uin"
+        className="otp-step active"
+        initial={{ opacity: 0, x: 40 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -40 }}
+        transition={{ duration: 0.3 }}
+      >
       <div className="form-group">
 
         <label>
@@ -716,7 +796,9 @@ function OtpLogin({
           : 'Recevoir mon code OTP'}
       </button>
 
-    </div>
+    </motion.div>
+  );
+    </AnimatePresence>
   );
 }
 
@@ -803,7 +885,7 @@ function BiometricLogin({
   const hint = {
     idle: 'Posez votre doigt sur le capteur pour vous authentifier',
     scanning: "Lecture de l'empreinte en cours…",
-    success: 'Empreinte reconnue — connexion…',
+    success: 'Empreinte reconnue - connexion…',
     error: 'Empreinte non reconnue',
   }[scan];
 
@@ -851,7 +933,7 @@ function BiometricLogin({
 
         {scan === 'success' ? (
 
-          <span style={{ color: '#22c55e' }}>
+          <span style={{ color: '#087F58' }}>
             <Icon
               name="check"
               size={60}
@@ -939,7 +1021,7 @@ function BiometricLogin({
         }}
       >
         <Icon name="shield" size={13} />
-        Vos empreintes ne quittent jamais le registre MOSIP
+        Vos empreintes ne quittent jamais le registre national
       </p>
 
     </div>
@@ -1048,7 +1130,7 @@ function NouveauCitoyen({
             marginBottom: '0.2rem',
           }}
         >
-          Pré-inscription MOSIP
+          Pré-inscription
         </p>
 
         <p
@@ -1069,7 +1151,7 @@ function NouveauCitoyen({
 
         <div
           style={{
-            background: '#E8F5E9',
+            background: '#E6F4EE',
             borderRadius: 10,
             padding: '1.2rem',
             textAlign: 'center',
@@ -1212,7 +1294,7 @@ function NouveauCitoyen({
                 value={form.sexe}
                 onChange={setField('sexe')}
               >
-                <option value="">—</option>
+                <option value="">-</option>
                 <option value="Masculin">
                   Masculin
                 </option>
@@ -1354,6 +1436,7 @@ function NouveauCitoyen({
 ============================================================ */
 
 function AgentLogin({
+  rolesAdmis,
   showAlert,
   onSuccess,
 }) {
@@ -1389,6 +1472,12 @@ function AgentLogin({
         );
       }
 
+      // L'onglet Agent n'admet que les agents, la page de l'administrateur
+      // que l'administrateur. Le message ne dit pas où est l'autre accès.
+      if (rolesAdmis && !rolesAdmis.includes(data.user?.role)) {
+        throw new Error('Ce compte ne peut pas se connecter ici.');
+      }
+
       onSuccess(
         data.token,
         data.user
@@ -1418,7 +1507,7 @@ function AgentLogin({
 
         <input
           type="email"
-          placeholder="agent@guichet.gov.gn"
+          placeholder={rolesAdmis?.includes('ADMIN') ? 'admin@guichet.gov.gn' : 'agent@guichet.gov.gn'}
           value={email}
           onChange={(event) =>
             setEmail(event.target.value)
@@ -1456,17 +1545,19 @@ function AgentLogin({
 
 
       {/* CONNEXION */}
-      <button
-        type="button"
-        className="btn btn-primary"
-        style={{ width: '100%' }}
-        disabled={loading}
-        onClick={submit}
-      >
+      <motion.button
+      type="button"
+      className="btn btn-primary"
+      style={{ width: '100%' }}
+      disabled={loading}
+      onClick={submit}
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+    >
         {loading
           ? 'Connexion…'
           : 'Se connecter'}
-      </button>
+      </motion.button>
 
     </div>
   );

@@ -1,0 +1,5 @@
+.mp-hero-visuel { position: relative; }
+.mp-hero-visuel img {
+  display: block; width: 100%; aspect-ratio: 3 / 3; object-fit: cover;
+  border-radius: 20px; box-shadow: var(--shadow-md);
+}

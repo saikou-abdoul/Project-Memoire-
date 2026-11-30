@@ -36,12 +36,12 @@ export const CHAMPS_MAX_PAR_SERVICE = {
 // `icon` = nom d'icône SVG (voir components/Icon.jsx)
 export const VC_META = {
   IDENTITE_NUMERIQUE_MOSIP: {
-    icon: 'shield', label: 'Identité Numérique MOSIP',
-    note: "Attestation automatique délivrée par le registre biométrique national lors de votre enrôlement MOSIP. Ce credential prouve la vérification de votre identité — il ne remplace pas la Carte d'Identité Nationale physique.",
+    icon: 'shield', label: 'Identité Numérique',
+    note: "Attestation automatique délivrée par le registre biométrique national lors de votre enrôlement. Ce credential prouve la vérification de votre identité - il ne remplace pas la Carte d'Identité Nationale physique.",
   },
   IDENTITE_NATIONALE: {
-    icon: 'shield', label: 'Identité Numérique MOSIP',
-    note: "Attestation automatique délivrée par le registre biométrique national lors de votre enrôlement MOSIP. Ce credential prouve la vérification de votre identité — il ne remplace pas la Carte d'Identité Nationale physique.",
+    icon: 'shield', label: 'Identité Numérique',
+    note: "Attestation automatique délivrée par le registre biométrique national lors de votre enrôlement. Ce credential prouve la vérification de votre identité - il ne remplace pas la Carte d'Identité Nationale physique.",
   },
   CARTE_IDENTITE: {
     icon: 'idCard', label: "Carte d'Identité Nationale",

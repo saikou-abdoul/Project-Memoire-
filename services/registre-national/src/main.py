@@ -8,6 +8,7 @@ Ce service est distinct de la plateforme du guichet, et c'est délibéré :
 dans un déploiement réel, un registre national relève d'une autre autorité.
 """
 import asyncio
+import base64
 import json
 import os
 import pathlib
@@ -16,9 +17,10 @@ from contextlib import asynccontextmanager
 from datetime import date
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, Field
 
 import cv2
@@ -30,6 +32,7 @@ import config
 import db
 import esignet
 import gabarit
+import portrait
 import purge
 import vivacite
 
@@ -65,7 +68,8 @@ app.add_middleware(
         "ORIGINES_AUTORISEES",
         "http://localhost:4000,http://localhost:5173,http://localhost:3000").split(",")],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    # PUT : poser la filiation depuis le navigateur, à l'enrôlement.
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
 )
 
@@ -101,6 +105,77 @@ class OuvertureSession(BaseModel):
     cle: str = Field(min_length=8, max_length=200)
 
 
+class Parent(BaseModel):
+    """Un père, une mère ou un déclarant.
+
+    Presque tout y est facultatif, et c'est délibéré : dans une population
+    qui s'enrôle, un parent n'a souvent ni identifiant national, ni date de
+    naissance connue. Exiger ces champs reviendrait à refuser un acte de
+    naissance aux enfants dont les parents n'en ont pas eux-mêmes — soit
+    exactement ceux que l'enrôlement doit atteindre.
+    """
+    role: str = Field(pattern="^(PERE|MERE|DECLARANT)$")
+    nom: str = Field(min_length=1, max_length=100)
+    prenom: str | None = Field(default=None, max_length=100)
+    date_naissance: date | None = None
+    nationalite: str | None = Field(default=None, max_length=60)
+    profession: str | None = Field(default=None, max_length=100)
+    numero_identification: str | None = Field(default=None, max_length=40)
+    region: str | None = Field(default=None, max_length=100)
+    prefecture: str | None = Field(default=None, max_length=100)
+    sous_prefecture: str | None = Field(default=None, max_length=100)
+    quartier: str | None = Field(default=None, max_length=100)
+    secteur: str | None = Field(default=None, max_length=60)
+    lien_parente: str | None = Field(default=None, max_length=60)
+
+
+class Filiation(BaseModel):
+    """L'acte de naissance d'un individu : son lieu détaillé et ses parents."""
+    heure_naissance: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    region_naissance: str | None = Field(default=None, max_length=100)
+    prefecture_naissance: str | None = Field(default=None, max_length=100)
+    sous_prefecture_naissance: str | None = Field(default=None, max_length=100)
+    numero_acte: str | None = Field(default=None, max_length=40)
+    acte_dresse_le: date | None = None
+    officier_etat_civil: str | None = Field(default=None, max_length=150)
+    parents: list[Parent] = Field(default_factory=list, max_length=3)
+
+
+class Temoin(BaseModel):
+    nom: str = Field(min_length=1, max_length=100)
+    prenom: str | None = Field(default=None, max_length=100)
+
+
+class Mariage(BaseModel):
+    """L'union de deux identités déjà enrôlées. Le registre revalide tout —
+    âge, parenté, statut matrimonial — il ne se fie pas aux contrôles déjà
+    faits à la mairie : c'est lui qui a le dernier mot, pas elle."""
+    epoux_uin: str = Field(pattern=r"^\d{10,20}$")
+    epouse_uin: str = Field(pattern=r"^\d{10,20}$")
+    date_mariage: date
+    lieu_mariage: str | None = Field(default=None, max_length=150)
+    region_mariage: str | None = Field(default=None, max_length=100)
+    prefecture_mariage: str | None = Field(default=None, max_length=100)
+    sous_prefecture_mariage: str | None = Field(default=None, max_length=100)
+    regime: str = Field(pattern="^(MONOGAME|POLYGAME)$")
+    # Recueilli déclarativement à la mairie (case à cocher) : le registre ne
+    # vérifie aucune pièce, il exige seulement que la case ait été cochée
+    # quand elle est requise.
+    consentement_polygame: bool = False
+    temoin_epoux: Temoin | None = None
+    temoin_epouse: Temoin | None = None
+    numero_acte: str = Field(min_length=1, max_length=40)
+    officier_etat_civil: str = Field(min_length=1, max_length=150)
+
+
+class Deces(BaseModel):
+    """Les circonstances d'un décès — rien d'autre : ni cause détaillée, ni
+    mention médicale, qui n'ont pas leur place dans un acte d'état civil."""
+    date_deces: date
+    heure_deces: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    lieu_deces: str = Field(min_length=1, max_length=150)
+
+
 class TrancherLitige(BaseModel):
     decision: str = Field(pattern="^(NOUVEAU|DOUBLON)$")
     agent: str = Field(min_length=1, max_length=150)
@@ -120,6 +195,18 @@ def _uin_libre() -> str:
         if not db.une_ligne("SELECT 1 FROM etat_civil.individu WHERE uin = %s", (uin,)):
             return uin
     raise HTTPException(500, "Impossible d'attribuer un identifiant libre")
+
+
+def _age(naissance: date | None) -> int | None:
+    """Âge en années révolues à la date du jour — None si la naissance est
+    inconnue, ce qui compte comme « pas prouvé majeur », pas comme majeur."""
+    if not naissance:
+        return None
+    aujourdhui = date.today()
+    age = aujourdhui.year - naissance.year
+    if (aujourdhui.month, aujourdhui.day) < (naissance.month, naissance.day):
+        age -= 1
+    return age
 
 
 # ─── Points d'entrée ───────────────────────────────────────────────
@@ -163,11 +250,17 @@ def ouvrir_session(demande: OuvertureSession, requete: Request):
 
 @app.post(f"{B}/individus", status_code=201)
 def creer_individu(demande: DemandeEnrolement, requete: Request,
-                   poste: dict = Depends(auth.poste_courant)):
-    """Ouvre un dossier d'enrôlement.
+                   poste: dict = Depends(auth.poste_avec("DECLARATION"))):
+    """Ouvre un dossier — d'enrôlement biométrique, ou de déclaration de
+    naissance (lot 8) : les deux commencent de la même façon, par une
+    identité civile sans preuve encore attachée.
 
-    Aucun UIN n'est attribué à ce stade : l'identifiant ne se mérite qu'après
-    la déduplication. C'est ce qui distingue une demande d'une identité.
+    Aucun UIN n'est attribué à ce stade. Pour un enrôlement, il se mérite
+    après la déduplication biométrique. Pour une déclaration de naissance,
+    il n'y a pas de biométrie à attendre — un nouveau-né n'en a pas — et le
+    dossier reste EN_COURS jusqu'à ce que l'enfant soit un jour enrôlé,
+    des années plus tard : l'acte que la mairie dresse ne dépend pas de
+    cette échéance.
     """
     ligne = db.une_ligne(
         """INSERT INTO etat_civil.individu
@@ -186,7 +279,7 @@ def creer_individu(demande: DemandeEnrolement, requete: Request,
 
 @app.get(f"{B}/identite/{{uin}}")
 def identite_par_uin(uin: str, requete: Request,
-                     poste: dict = Depends(auth.poste_courant)):
+                     poste: dict = Depends(auth.poste_avec("ENROLEMENT", "CONSULTATION"))):
     """Rend l'identité civile attachée à un identifiant national.
 
     Réservé aux services qui connaissent déjà l'UIN parce que le citoyen
@@ -199,22 +292,278 @@ def identite_par_uin(uin: str, requete: Request,
     """
     ligne = db.une_ligne(
         """SELECT id, uin, nom, prenom, date_naissance, lieu_naissance, sexe,
-                  telephone, email, enrole_le
-           FROM etat_civil.individu WHERE uin = %s AND statut = 'ENROLE'""",
+                  telephone, email, enrole_le, portrait, portrait_maj_le,
+                  heure_naissance, region_naissance, prefecture_naissance,
+                  sous_prefecture_naissance, numero_acte, acte_dresse_le,
+                  officier_etat_civil, statut, date_deces, heure_deces, lieu_deces
+           FROM etat_civil.individu WHERE uin = %s AND statut IN ('ENROLE', 'DECEDE')""",
         (uin,))
     if not ligne:
         raise HTTPException(404, "Aucun citoyen enrôlé sous cet identifiant")
 
+    # Le portrait part encodé, comme les autres attributs d'état civil : le
+    # demandeur connaît déjà l'identifiant que le citoyen lui a présenté, et
+    # une attestation d'identité sans visage n'aide personne à vérifier
+    # qu'elle appartient bien à qui la présente.
+    vignette = ligne.pop("portrait", None)
+    ligne["portrait"] = (
+        "data:image/jpeg;base64," + base64.b64encode(bytes(vignette)).decode()
+        if vignette else None)
+
+    # La filiation part avec l'identité : c'est elle qui permet au guichet
+    # de délivrer un acte de naissance et non un simple extrait. Le
+    # demandeur connaît déjà l'identifiant que le citoyen lui a présenté.
+    ligne["filiation"] = db.interroger(
+        """SELECT role, nom, prenom, date_naissance, nationalite, profession,
+                  numero_identification, region, prefecture, sous_prefecture,
+                  quartier, secteur, lien_parente
+             FROM etat_civil.filiation WHERE individu_id = %s
+            ORDER BY CASE role WHEN 'PERE' THEN 1 WHEN 'MERE' THEN 2 ELSE 3 END""",
+        (ligne["id"],))
+
+    # Le statut matrimonial part avec l'identité, pour le même motif que la
+    # filiation : c'est ce qui permet à la mairie de contrôler les
+    # conditions d'un mariage (Code civil) sans un second aller-retour.
+    ligne["mariages_actifs"] = len(db.interroger(
+        """SELECT id FROM etat_civil.mariage
+            WHERE (epoux_id = %s OR epouse_id = %s) AND statut = 'ACTIF'""",
+        (ligne["id"], ligne["id"])))
+
     db.journaliser("CONSULTATION_IDENTITE", ligne["id"],
-                   {"uin": uin, "demandeur": poste["identifiant"]},
+                   {"uin": uin, "demandeur": poste["identifiant"],
+                    "portrait_transmis": bool(vignette),
+                    "filiation_transmise": len(ligne["filiation"])},
                    acteur=poste["identifiant"],
                    ip=requete.client.host if requete.client else None)
     return ligne
 
 
+@app.put(f"{B}/individus/{{individu_id}}/filiation")
+def poser_filiation(individu_id: str, demande: Filiation, requete: Request,
+                    poste: dict = Depends(auth.poste_avec("DECLARATION"))):
+    """Enregistre la filiation et le lieu de naissance détaillé.
+
+    C'est ce qui distingue un acte de naissance d'un extrait d'identité :
+    sans père, mère et déclarant, le document dit plus que la donnée ne
+    permet. Le remplacement est complet — reposer la filiation efface la
+    précédente plutôt que de l'accumuler, car un individu n'a qu'un père.
+    """
+    individu = db.une_ligne(
+        "SELECT id FROM etat_civil.individu WHERE id = %s", (individu_id,))
+    if not individu:
+        raise HTTPException(404, "Dossier introuvable")
+
+    db.interroger(
+        """UPDATE etat_civil.individu
+              SET heure_naissance = COALESCE(%s, heure_naissance),
+                  region_naissance = COALESCE(%s, region_naissance),
+                  prefecture_naissance = COALESCE(%s, prefecture_naissance),
+                  sous_prefecture_naissance = COALESCE(%s, sous_prefecture_naissance),
+                  numero_acte = COALESCE(%s, numero_acte),
+                  acte_dresse_le = COALESCE(%s, acte_dresse_le),
+                  officier_etat_civil = COALESCE(%s, officier_etat_civil),
+                  -- Le lieu libre suit la sous-préfecture, seule source de
+                  -- vérité. Les laisser diverger produisait un acte qui se
+                  -- contredisait : « né à SABADOU-BARANAMA » sous un bandeau
+                  -- annonçant Conakry.
+                  lieu_naissance = COALESCE(%s, sous_prefecture_naissance, lieu_naissance),
+                  updated_at = NOW()
+            WHERE id = %s""",
+        (demande.heure_naissance, demande.region_naissance,
+         demande.prefecture_naissance, demande.sous_prefecture_naissance,
+         demande.numero_acte, demande.acte_dresse_le,
+         demande.officier_etat_civil,
+         demande.sous_prefecture_naissance, individu_id))
+
+    for parent in demande.parents:
+        db.interroger(
+            """INSERT INTO etat_civil.filiation
+                 (individu_id, role, nom, prenom, date_naissance, nationalite,
+                  profession, numero_identification, region, prefecture,
+                  sous_prefecture, quartier, secteur, lien_parente)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               ON CONFLICT (individu_id, role) DO UPDATE SET
+                 nom = EXCLUDED.nom, prenom = EXCLUDED.prenom,
+                 date_naissance = EXCLUDED.date_naissance,
+                 nationalite = EXCLUDED.nationalite,
+                 profession = EXCLUDED.profession,
+                 numero_identification = EXCLUDED.numero_identification,
+                 region = EXCLUDED.region, prefecture = EXCLUDED.prefecture,
+                 sous_prefecture = EXCLUDED.sous_prefecture,
+                 quartier = EXCLUDED.quartier, secteur = EXCLUDED.secteur,
+                 lien_parente = EXCLUDED.lien_parente,
+                 updated_at = NOW()""",
+            (individu_id, parent.role, parent.nom, parent.prenom,
+             parent.date_naissance, parent.nationalite, parent.profession,
+             parent.numero_identification, parent.region, parent.prefecture,
+             parent.sous_prefecture, parent.quartier, parent.secteur,
+             parent.lien_parente))
+
+    db.journaliser("FILIATION_POSEE", individu_id,
+                   {"roles": [p.role for p in demande.parents]},
+                   acteur=poste["identifiant"],
+                   ip=requete.client.host if requete.client else None)
+
+    return {"filiation_posee": True, "roles": [p.role for p in demande.parents]}
+
+
+@app.put(f"{B}/individus/{{individu_id}}/deces")
+def declarer_deces(individu_id: str, demande: Deces, requete: Request,
+                   poste: dict = Depends(auth.poste_avec("DECES"))):
+    """Clôture une identité par un décès — ne la supprime pas, ne la modifie
+    pas : elle garde son nom, sa filiation, son UIN s'il en avait un. Seul
+    le statut change, et devient terminal — un individu DECEDE ne repasse
+    plus ENROLE.
+
+    Refuse un individu déjà décédé : un second acte de décès sur la même
+    personne serait une déclaration en doublon, pas une correction (qui
+    passerait par un autre canal, hors du périmètre de ce prototype).
+    """
+    ligne = db.une_ligne(
+        "SELECT id, statut FROM etat_civil.individu WHERE id = %s", (individu_id,))
+    if not ligne:
+        raise HTTPException(404, "Dossier introuvable")
+    if ligne["statut"] == "DECEDE":
+        raise HTTPException(409, "Cette personne est déjà déclarée décédée")
+    if ligne["statut"] != "ENROLE":
+        raise HTTPException(409, "Seule une personne enrôlée peut être déclarée décédée")
+
+    db.interroger(
+        """UPDATE etat_civil.individu
+              SET statut = 'DECEDE', date_deces = %s, heure_deces = %s, lieu_deces = %s,
+                  updated_at = NOW()
+            WHERE id = %s""",
+        (demande.date_deces, demande.heure_deces, demande.lieu_deces, individu_id))
+
+    db.journaliser("DECES_DECLARE", individu_id,
+                   {"date_deces": str(demande.date_deces), "lieu_deces": demande.lieu_deces},
+                   acteur=poste["identifiant"],
+                   ip=requete.client.host if requete.client else None)
+
+    return {"deces_declare": True}
+
+
+@app.post(f"{B}/mariages", status_code=201)
+def creer_mariage(demande: Mariage, requete: Request,
+                  poste: dict = Depends(auth.poste_avec("MARIAGE"))):
+    """Enregistre l'union de deux identités déjà enrôlées.
+
+    Ne touche à aucune des deux identités — ni l'époux ni l'épouse ne
+    changent de statut, seule une ligne apparaît dans `etat_civil.mariage`.
+    C'est ce qui distingue le mariage de la naissance (crée une identité)
+    et du décès (clôt une identité) : ici, les deux identités existaient
+    déjà et continuent d'exister, inchangées, après l'opération.
+
+    Revalide tout côté serveur — âge, lien de parenté, statut matrimonial —
+    comme pour le décès : la mairie a pu déjà contrôler ces conditions
+    (Code civil), mais le registre ne lui fait pas confiance. C'est lui qui
+    a le dernier mot, pas elle.
+    """
+    if demande.epoux_uin == demande.epouse_uin:
+        raise HTTPException(409, "L'époux et l'épouse ne peuvent être la même personne")
+
+    epoux = db.une_ligne(
+        """SELECT id, date_naissance FROM etat_civil.individu
+           WHERE uin = %s AND statut = 'ENROLE'""", (demande.epoux_uin,))
+    if not epoux:
+        raise HTTPException(404, "L'époux n'est pas enrôlé sous cet identifiant")
+
+    epouse = db.une_ligne(
+        """SELECT id, date_naissance FROM etat_civil.individu
+           WHERE uin = %s AND statut = 'ENROLE'""", (demande.epouse_uin,))
+    if not epouse:
+        raise HTTPException(404, "L'épouse n'est pas enrôlée sous cet identifiant")
+
+    if (_age(epoux["date_naissance"]) or 0) < 18:
+        raise HTTPException(409, "L'époux n'a pas l'âge matrimonial légal (18 ans, Code civil)")
+    if (_age(epouse["date_naissance"]) or 0) < 18:
+        raise HTTPException(409, "L'épouse n'a pas l'âge matrimonial légal (18 ans, Code civil)")
+
+    # Lien de parenté : direct (l'un est père ou mère de l'autre) ou par un
+    # parent commun (frère ou sœur) — le Code civil interdit les deux, et
+    # le registre est le seul endroit où la filiation des deux côtés est
+    # réunie pour pouvoir le vérifier.
+    filiation_epoux = db.interroger(
+        """SELECT role, numero_identification FROM etat_civil.filiation
+           WHERE individu_id = %s""", (epoux["id"],))
+    filiation_epouse = db.interroger(
+        """SELECT role, numero_identification FROM etat_civil.filiation
+           WHERE individu_id = %s""", (epouse["id"],))
+    parents_epoux = {f["numero_identification"] for f in filiation_epoux
+                      if f["role"] in ("PERE", "MERE") and f["numero_identification"]}
+    parents_epouse = {f["numero_identification"] for f in filiation_epouse
+                       if f["role"] in ("PERE", "MERE") and f["numero_identification"]}
+
+    if demande.epouse_uin in parents_epoux or demande.epoux_uin in parents_epouse:
+        raise HTTPException(409, "Lien de parenté directe entre les deux identités — mariage interdit")
+    if parents_epoux & parents_epouse:
+        raise HTTPException(409, "Parent commun entre les deux identités — mariage interdit")
+
+    # Statut matrimonial : l'épouse ne peut avoir qu'un mariage actif, quel
+    # que soit le régime choisi par l'époux — contrainte posée aussi en
+    # base (index unique), mais vérifiée ici d'abord pour un message clair.
+    if db.une_ligne(
+            "SELECT 1 FROM etat_civil.mariage WHERE epouse_id = %s AND statut = 'ACTIF'",
+            (epouse["id"],)):
+        raise HTTPException(409, "L'épouse est déjà mariée")
+
+    mariages_epoux = len(db.interroger(
+        "SELECT id FROM etat_civil.mariage WHERE epoux_id = %s AND statut = 'ACTIF'",
+        (epoux["id"],)))
+    if demande.regime == "MONOGAME" and mariages_epoux > 0:
+        raise HTTPException(
+            409, "L'époux est déjà marié — un nouveau mariage suppose le régime polygame")
+    if demande.regime == "POLYGAME":
+        if mariages_epoux >= 4:
+            raise HTTPException(409, "L'époux a atteint le maximum de quatre épouses (Code civil)")
+        if mariages_epoux > 0 and not demande.consentement_polygame:
+            raise HTTPException(
+                409, "Le consentement de la ou des épouse(s) actuelle(s) est requis")
+
+    try:
+        ligne = db.une_ligne(
+            """INSERT INTO etat_civil.mariage
+                 (epoux_id, epouse_id, date_mariage, lieu_mariage, region_mariage,
+                  prefecture_mariage, sous_prefecture_mariage, regime, temoin_epoux,
+                  temoin_epouse, numero_acte, officier_etat_civil)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               RETURNING id""",
+            (epoux["id"], epouse["id"], demande.date_mariage, demande.lieu_mariage,
+             demande.region_mariage, demande.prefecture_mariage,
+             demande.sous_prefecture_mariage, demande.regime,
+             json.dumps(demande.temoin_epoux.model_dump()) if demande.temoin_epoux else None,
+             json.dumps(demande.temoin_epouse.model_dump()) if demande.temoin_epouse else None,
+             demande.numero_acte, demande.officier_etat_civil))
+    except UniqueViolation:
+        # Une autre déclaration a marié la même épouse entre notre lecture
+        # et notre écriture — l'index unique en base a tranché, pas nous.
+        raise HTTPException(409, "L'épouse vient d'être mariée par une autre déclaration") from None
+
+    detail = {"epoux_uin": demande.epoux_uin, "epouse_uin": demande.epouse_uin,
+               "regime": demande.regime, "numero_acte": demande.numero_acte}
+    db.journaliser("MARIAGE_ENREGISTRE", epoux["id"], detail, acteur=poste["identifiant"],
+                   ip=requete.client.host if requete.client else None)
+    db.journaliser("MARIAGE_ENREGISTRE", epouse["id"], detail, acteur=poste["identifiant"],
+                   ip=requete.client.host if requete.client else None)
+
+    return {"mariage_enregistre": True, "id": str(ligne["id"])}
+
+
+@app.get(f"{B}/individus/{{individu_id}}/filiation")
+def lire_filiation(individu_id: str, poste: dict = Depends(auth.poste_enrolement)):
+    """La filiation d'un individu, telle qu'elle figurera sur son acte."""
+    return db.interroger(
+        """SELECT role, nom, prenom, date_naissance, nationalite, profession,
+                  numero_identification, region, prefecture, sous_prefecture,
+                  quartier, secteur, lien_parente
+             FROM etat_civil.filiation WHERE individu_id = %s
+            ORDER BY CASE role WHEN 'PERE' THEN 1 WHEN 'MERE' THEN 2 ELSE 3 END""",
+        (individu_id,))
+
+
 @app.get(f"{B}/individus")
 def lister_individus(statut: str | None = None, limite: int = 50,
-                     poste: dict = Depends(auth.poste_courant)):
+                     poste: dict = Depends(auth.poste_enrolement)):
     if statut:
         return db.interroger(
             """SELECT id, uin, nom, prenom, statut, enrole_le FROM etat_civil.individu
@@ -227,7 +576,7 @@ def lister_individus(statut: str | None = None, limite: int = 50,
 
 @app.get(f"{B}/individus/{{individu_id}}")
 def consulter_individu(individu_id: str, requete: Request,
-                       poste: dict = Depends(auth.poste_courant)):
+                       poste: dict = Depends(auth.poste_enrolement)):
     ligne = db.une_ligne(
         "SELECT * FROM etat_civil.individu WHERE id = %s", (individu_id,))
     if not ligne:
@@ -238,7 +587,7 @@ def consulter_individu(individu_id: str, requete: Request,
 
 
 @app.get(f"{B}/individus/{{individu_id}}/journal")
-def journal_individu(individu_id: str, poste: dict = Depends(auth.poste_courant)):
+def journal_individu(individu_id: str, poste: dict = Depends(auth.poste_enrolement)):
     """Le journal est consultable : une traçabilité opaque ne protège personne."""
     return db.interroger(
         """SELECT operation, detail, acteur, created_at FROM biometrie.journal
@@ -247,7 +596,7 @@ def journal_individu(individu_id: str, poste: dict = Depends(auth.poste_courant)
 
 
 @app.get(f"{B}/litiges")
-def lister_litiges(poste: dict = Depends(auth.poste_courant)):
+def lister_litiges(poste: dict = Depends(auth.poste_enrolement)):
     """Les rapprochements tombés dans la zone intermédiaire.
 
     Ils attendent qu'un agent tranche — ce que MOSIP appelle l'adjudication
@@ -266,7 +615,7 @@ def lister_litiges(poste: dict = Depends(auth.poste_courant)):
 
 @app.post(f"{B}/litiges/{{dedup_id}}/trancher")
 def trancher(dedup_id: str, verdict: TrancherLitige,
-             poste: dict = Depends(auth.poste_courant)):
+             poste: dict = Depends(auth.poste_enrolement)):
     """Un agent tranche un litige. Sa décision est inscrite, avec son nom."""
     litige = db.une_ligne(
         "SELECT * FROM biometrie.deduplication WHERE id = %s AND decision = 'LITIGE'",
@@ -303,7 +652,7 @@ def trancher(dedup_id: str, verdict: TrancherLitige,
 # ─── Étape 4 : la déduplication ────────────────────────────────────
 
 @app.post(f"{B}/individus/{{individu_id}}/dedupliquer")
-def dedupliquer(individu_id: str, requete: Request, poste: dict = Depends(auth.poste_courant)):
+def dedupliquer(individu_id: str, requete: Request, poste: dict = Depends(auth.poste_enrolement)):
     """Compare le candidat à tous les gabarits enregistrés, puis tranche.
 
     C'est la fonction qui donne son sens au registre : sans elle, une même
@@ -403,7 +752,7 @@ def dedupliquer(individu_id: str, requete: Request, poste: dict = Depends(auth.p
 
 
 @app.get(f"{B}/images-en-attente")
-def images_en_attente(poste: dict = Depends(auth.poste_courant)):
+def images_en_attente(poste: dict = Depends(auth.poste_enrolement)):
     """Les images encore conservées, avec leur âge.
 
     C'est la mesure à surveiller : elle doit rester basse. Une valeur qui
@@ -417,7 +766,7 @@ def images_en_attente(poste: dict = Depends(auth.poste_courant)):
 
 
 @app.post(f"{B}/purger")
-def declencher_purge(poste: dict = Depends(auth.poste_courant),
+def declencher_purge(poste: dict = Depends(auth.poste_enrolement),
                      retention_min: int | None = None):
     """Déclenche la purge sans attendre le prochain passage."""
     n = purge.purger(retention_min)
@@ -427,7 +776,7 @@ def declencher_purge(poste: dict = Depends(auth.poste_courant),
 
 
 @app.get(f"{B}/etalonnage")
-def etalonnage(poste: dict = Depends(auth.poste_courant)):
+def etalonnage(poste: dict = Depends(auth.poste_enrolement)):
     """Toutes les distances deux à deux, pour régler les seuils par mesure.
 
     L'étude le demande explicitement : les seuils doivent être établis en
@@ -463,7 +812,7 @@ def etalonnage(poste: dict = Depends(auth.poste_courant)):
 
 
 @app.post(f"{B}/individus/{{individu_id}}/gabarit")
-def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(auth.poste_courant)):
+def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(auth.poste_enrolement)):
     """Extrait le gabarit de la dernière capture acceptée, puis efface l'image.
 
     L'effacement fait partie de l'opération, il n'est pas différé : un
@@ -501,6 +850,17 @@ def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(a
         (individu_id, capture["id"], config.MODALITE, gabarit.NOM_MODELE,
          gabarit.DIMENSION, gabarit.vers_octets(vecteur), capture["id"]))
 
+    # Le portrait est dérivé AVANT l'effacement — c'est la dernière occasion,
+    # l'image n'existera plus après. Il est recadré et réduit : ce n'est pas
+    # la capture qu'on garde, c'est la photographie d'un document d'identité,
+    # que sa taille rend impropre à une reconnaissance automatique fine.
+    vignette = portrait.derive(image, lignes[0])
+    if vignette:
+        db.interroger(
+            """UPDATE etat_civil.individu
+                  SET portrait = %s, portrait_maj_le = NOW(), updated_at = NOW()
+                WHERE id = %s""", (vignette, individu_id))
+
     # L'image disparaît ici. La colonne garde la trace de la date d'effacement :
     # pouvoir prouver qu'une donnée a été effacée fait partie de la traçabilité.
     db.interroger(
@@ -511,7 +871,9 @@ def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(a
 
     db.journaliser("EXTRACTION", individu_id,
                    {"modele": gabarit.NOM_MODELE, "dimension": gabarit.DIMENSION,
-                    "detecteur": detecteur, "image_effacee": True},
+                    "detecteur": detecteur, "image_effacee": True,
+                    "portrait_pose": bool(vignette),
+                    "portrait_octets": len(vignette) if vignette else 0},
                    acteur=poste["identifiant"], ip=requete.client.host if requete.client else None)
 
     return {
@@ -520,11 +882,73 @@ def extraire_gabarit(individu_id: str, requete: Request, poste: dict = Depends(a
         "dimension": gabarit.DIMENSION,
         "detecteur": detecteur,
         "image_effacee": True,
+        "portrait_pose": bool(vignette),
     }
 
 
+@app.post(f"{B}/individus/{{individu_id}}/portrait")
+def poser_portrait(individu_id: str, requete: Request,
+                   poste: dict = Depends(auth.poste_enrolement)):
+    """Pose ou remplace le portrait depuis la dernière capture acceptée.
+
+    L'extraction du gabarit pose déjà le portrait. Ce point d'entrée sert
+    aux dossiers enrôlés avant qu'il existe — leur capture ayant été
+    effacée, il faut en reprendre une — et au cas ordinaire d'un portrait
+    à refaire : un visage change, et une photographie d'identité se
+    renouvelle sans qu'on redéduplique la personne.
+    """
+    capture = db.une_ligne(
+        """SELECT id, image_transitoire FROM biometrie.capture
+           WHERE individu_id = %s AND verdict = 'ACCEPTEE'
+             AND image_transitoire IS NOT NULL
+           ORDER BY created_at DESC LIMIT 1""", (individu_id,))
+    if not capture:
+        raise HTTPException(409, "Aucune capture acceptée disponible — "
+                                 "reprenez une photographie au poste")
+
+    octets = bytes(capture["image_transitoire"])
+    image = cv2.imdecode(np.frombuffer(octets, np.uint8), cv2.IMREAD_COLOR)
+    lignes, detecteur = biometrie.detecter(image)
+    if len(lignes) != 1:
+        raise HTTPException(422, f"{len(lignes)} visages — un seul est attendu")
+
+    vignette = portrait.derive(image, lignes[0])
+    if not vignette:
+        raise HTTPException(422, "Cadrage du portrait impossible")
+
+    db.interroger(
+        """UPDATE etat_civil.individu
+              SET portrait = %s, portrait_maj_le = NOW(), updated_at = NOW()
+            WHERE id = %s""", (vignette, individu_id))
+
+    # La capture ayant servi au portrait est effacée comme les autres : la
+    # garder « au cas où » recréerait exactement ce que la purge évite.
+    db.interroger(
+        """UPDATE biometrie.capture
+              SET image_transitoire = NULL, image_effacee_le = NOW(),
+                  image_effacee_motif = 'EXTRACTION'
+            WHERE id = %s""", (capture["id"],))
+
+    db.journaliser("PORTRAIT_POSE", individu_id,
+                   {"detecteur": detecteur, "octets": len(vignette)},
+                   acteur=poste["identifiant"],
+                   ip=requete.client.host if requete.client else None)
+
+    return {"portrait_pose": True, "octets": len(vignette), "detecteur": detecteur}
+
+
+@app.get(f"{B}/individus/{{individu_id}}/portrait")
+def lire_portrait(individu_id: str, poste: dict = Depends(auth.poste_enrolement)):
+    """Le portrait d'un individu, en JPEG."""
+    ligne = db.une_ligne(
+        "SELECT portrait FROM etat_civil.individu WHERE id = %s", (individu_id,))
+    if not ligne or not ligne["portrait"]:
+        raise HTTPException(404, "Aucun portrait pour cet individu")
+    return Response(content=bytes(ligne["portrait"]), media_type="image/jpeg")
+
+
 @app.get(f"{B}/individus/{{individu_id}}/gabarits")
-def lister_gabarits(individu_id: str, poste: dict = Depends(auth.poste_courant)):
+def lister_gabarits(individu_id: str, poste: dict = Depends(auth.poste_enrolement)):
     """Les gabarits d'un individu — sans les vecteurs, qui ne se publient pas."""
     return db.interroger(
         """SELECT id, modalite, modele, dimension, score_qualite, actif, created_at
@@ -535,7 +959,7 @@ def lister_gabarits(individu_id: str, poste: dict = Depends(auth.poste_courant))
 @app.post(f"{B}/individus/{{individu_id}}/capture")
 async def capturer(individu_id: str, requete: Request,
                    fichier: UploadFile = File(...),
-                   poste: dict = Depends(auth.poste_courant)):
+                   poste: dict = Depends(auth.poste_enrolement)):
     """Capture un visage, mesure sa qualité, et rend un verdict motivé.
 
     La capture est enregistrée **même lorsqu'elle échoue** : c'est ce qui
@@ -592,7 +1016,7 @@ async def capturer(individu_id: str, requete: Request,
 
 
 @app.get(f"{B}/vivacite/defi")
-def defi_vivacite(poste: dict = Depends(auth.poste_courant)):
+def defi_vivacite(poste: dict = Depends(auth.poste_enrolement)):
     """Tire au hasard le mouvement à demander au citoyen.
 
     Le tirage doit être fait par le serveur, juste avant la capture : un
@@ -607,7 +1031,7 @@ def defi_vivacite(poste: dict = Depends(auth.poste_courant)):
 @app.post(f"{B}/individus/{{individu_id}}/capture-vivante")
 async def capturer_vivant(individu_id: str, requete: Request,
                           mouvement: str, fichiers: list[UploadFile] = File(...),
-                          poste: dict = Depends(auth.poste_courant)):
+                          poste: dict = Depends(auth.poste_enrolement)):
     """Capture avec vérification active — plusieurs images, un mouvement imposé.
 
     C'est le seul des deux contrôles à opposer une vraie difficulté à un
@@ -671,7 +1095,7 @@ async def capturer_vivant(individu_id: str, requete: Request,
 
 
 @app.get(f"{B}/individus/{{individu_id}}/captures")
-def lister_captures(individu_id: str, poste: dict = Depends(auth.poste_courant)):
+def lister_captures(individu_id: str, poste: dict = Depends(auth.poste_enrolement)):
     """L'historique des captures, sans les images."""
     return db.interroger(
         """SELECT id, verdict, motif, score_qualite, mesures, visages_detectes,

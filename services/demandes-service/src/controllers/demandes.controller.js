@@ -1,25 +1,73 @@
 const { v4: uuidv4 }              = require('uuid');
 const axios                        = require('axios');
 const db                           = require('../config/database');
-const { genererDocumentOfficiel }  = require('../services/pdf.service');
 const ragService                   = require('../services/rag.service');
 
 function generateNumeroSuivi() {
   const now    = Date.now().toString(36).toUpperCase();
   const random = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `GU-${now}-${random}`;
+  return `GU${now}${random}`;
 }
 
-async function notifier(data) {
+const { notifier } = require('../services/notification.client');
+const transmission = require('../services/transmission');
+const partenairesRegistre = require('../services/partenaires.registre');
+const { montantDepuisCout } = require('../services/paiement.service');
+
+// ── CATALOGUE DES SERVICES ────────────────────────────────────
+
+/**
+ * Fait signer par l'État l'attestation correspondant à un dossier validé.
+ *
+ * La clé ne quitte jamais l'auth-service : ce service-ci décrit ce qu'il
+ * faut attester, l'autre le signe. L'échec n'interrompt pas la validation —
+ * le dossier est validé, le PDF existe, et l'attestation pourra être
+ * réémise. Faire échouer une validation administrative parce qu'une
+ * signature numérique n'a pas abouti serait disproportionné.
+ */
+// La qualité du signataire, telle qu'elle s'imprime. Elle dit ce qu'il EST,
+// d'après son compte, et non ce que le document voudrait qu'il soit : si un
+// agent d'un ministère délivre un document relevant d'une autre autorité,
+// l'acte doit le montrer plutôt que le masquer.
+function qualiteDuSignataire({ role, ministere }) {
+  if (role === 'ADMIN') return 'Administrateur';
+  if (ministere === 'Mairie') return "Agent de l'état civil - Mairie";
+  return ministere ? `Agent - ${ministere}` : 'Agent';
+}
+
+async function emettreAttestation(info, agent = null) {
+  const secret = process.env.SERVICE_SECRET;
+  if (!secret) {
+    console.warn('[document] SERVICE_SECRET absent — attestation non émise');
+    return null;
+  }
   try {
-    const url = process.env.NOTIFICATION_SERVICE_URL || 'http://notification-service:3003';
-    await axios.post(`${url}/api/notifications/send`, data, { timeout: 5000 });
+    const axios = require('axios');
+    const base = process.env.AUTH_SERVICE_URL || 'http://auth-service:3001';
+    const { data } = await axios.post(`${base}/api/auth/interne/documents`, {
+      uin:          info.uin,
+      code_service: info.service_code,
+      ministere:    info.ministere,
+      numero_suivi: info.numero_suivi,
+      dossier:      info.metadata || {},
+      // Qui délivre : il entre dans l'attestation signée (Code civil,
+      // art. 191 — la copie est « revêtue de la signature de l'autorité qui
+      // l'a délivrée »). Tiré de la session de l'agent, jamais du dossier.
+      delivre_par:  agent && agent.nom
+        ? { nom: agent.nom, prenom: agent.prenom || undefined,
+            qualite: qualiteDuSignataire(agent) }
+        : null,
+    }, { headers: { 'x-service-secret': secret }, timeout: 20000 });
+
+    console.log(`[document] ${data.type} signé pour ${info.uin}`);
+    return data;
   } catch (err) {
-    console.error('[notifier] Erreur notification:', err.message);
+    console.error('[document] émission échouée :',
+                  err.response?.data?.message || err.message);
+    return null;
   }
 }
 
-// ── CATALOGUE DES SERVICES ────────────────────────────────────
 exports.getCatalogue = async (req, res) => {
   try {
     const { rows } = await db.query(
@@ -86,17 +134,85 @@ exports.soumettre = async (req, res) => {
 
   try {
     const { rows: svc } = await db.query(
-      'SELECT id, libelle FROM types_services WHERE id = $1 AND actif = true',
+      'SELECT id, libelle, code, cout FROM types_services WHERE id = $1 AND actif = true',
       [type_service_id]
     );
     if (!svc.length) return res.status(404).json({ success: false, message: 'Service introuvable' });
 
+    // Un service payant ne se dépose pas sans un paiement déjà fait —
+    // jamais l'inverse, qui laisserait une demande réclamer un paiement
+    // après coup. Le paiement se vérifie ici, pas au catalogue : c'est le
+    // montant au moment du paiement qui compte, pas celui affiché
+    // aujourd'hui si le tarif a changé depuis.
+    const montantDu = montantDepuisCout(svc[0].cout);
+    let paiement_id = null;
+    if (montantDu) {
+      const refPaiement = req.body.paiement_id;
+      const { rows: pay } = await db.query(
+        `SELECT paiements.id, paiements.type_service_id, demandes.id AS demande_liee
+           FROM paiements LEFT JOIN demandes ON demandes.paiement_id = paiements.id
+          WHERE paiements.id = $1 AND paiements.citoyen_id = $2 AND paiements.statut = 'REUSSI'`,
+        [refPaiement, citoyen_id]);
+      if (!pay.length) {
+        return res.status(402).json({ success: false, message: `Paiement requis (${svc[0].cout}) avant de déposer cette demande` });
+      }
+      if (pay[0].type_service_id !== type_service_id) {
+        return res.status(402).json({ success: false, message: 'Ce paiement ne correspond pas au service demandé' });
+      }
+      if (pay[0].demande_liee) {
+        return res.status(409).json({ success: false, message: 'Ce paiement a déjà été utilisé pour une autre demande' });
+      }
+      paiement_id = pay[0].id;
+    }
+
+    // Cinq services relèvent de la mairie. Ce qu'il leur faut, le guichet
+    // le vérifie dès le dépôt : pour une copie, pour qui et à quel titre
+    // (Code civil, art. 209) ; pour une déclaration de naissance ou de
+    // résidence, l'identité déclarée (et le délai légal, art. 103, pour la
+    // naissance) — toujours pour soi-même, jamais pour un tiers ; pour une
+    // déclaration de décès, les deux à la fois (art. 209 ET un délai de
+    // trois jours, Code civil) ; pour une déclaration de mariage, le rôle du
+    // déposant et l'UIN de son conjoint — pas d'art. 209 ici, personne ne
+    // demande copie de l'acte d'autrui.
+    const pourMairie = ['ACTE_NAISSANCE', 'DECLARATION_NAISSANCE', 'DECLARATION_DECES', 'DECLARATION_MARIAGE',
+      'ATTESTATION_RES'].includes(svc[0].code);
+    if (pourMairie) {
+      let pret;
+      if (svc[0].code === 'DECLARATION_NAISSANCE') {
+        pret = transmission.preparerDeclaration(metadata);
+      } else if (svc[0].code === 'ATTESTATION_RES') {
+        pret = transmission.preparerDeclarationResidence(metadata);
+      } else {
+        // Les deux autres ont tous besoin de l'UIN du citoyen connecté —
+        // pour ACTE_NAISSANCE, le cas « Moi-même » ; pour DECLARATION_DECES,
+        // s'assurer qu'il ne déclare pas son propre décès ; pour
+        // DECLARATION_MARIAGE, s'assurer qu'il ne s'indique pas lui-même
+        // comme son propre conjoint.
+        const { rows: moi } = await db.query('SELECT uin FROM citoyens WHERE id = $1', [citoyen_id]);
+        pret = svc[0].code === 'ACTE_NAISSANCE' ? transmission.preparer(metadata, moi[0]?.uin)
+          : svc[0].code === 'DECLARATION_DECES' ? transmission.preparerDeclarationDeces(metadata, moi[0]?.uin)
+          : transmission.preparerDeclarationMariage(metadata, moi[0]?.uin);
+      }
+      if (pret.erreur) return res.status(422).json({ success: false, message: pret.erreur });
+      metadata.mairie = pret.mairie;
+    }
+
+    // Le permis de conduire relève du ministère des Transports (centre
+    // SIGPC), une autre autorité que la mairie : sa préparation va dans
+    // metadata.transport, pas metadata.mairie.
+    const pourTransport = svc[0].code === 'PERMIS_CONDUIRE';
+    if (pourTransport) {
+      const pret = transmission.preparerDemandePermis(metadata);
+      if (pret.erreur) return res.status(422).json({ success: false, message: pret.erreur });
+      metadata.transport = pret.transport;
+    }
+
     const numero_suivi = generateNumeroSuivi();
     const { rows } = await db.query(
-      `INSERT INTO demandes (numero_suivi, citoyen_id, type_service_id, statut, metadata)
-       VALUES ($1, $2, $3, 'EN_ATTENTE', $4)
+      `INSERT INTO demandes (numero_suivi, citoyen_id, type_service_id, statut, metadata, paiement_id)
+       VALUES ($1, $2, $3, 'EN_ATTENTE', $4, $5)
        RETURNING *`,
-      [numero_suivi, citoyen_id, type_service_id, JSON.stringify(metadata)]
+      [numero_suivi, citoyen_id, type_service_id, JSON.stringify(metadata), paiement_id]
     );
     const demande = rows[0];
 
@@ -115,6 +231,11 @@ exports.soumettre = async (req, res) => {
       numero:  numero_suivi,
       service: svc[0].libelle,
     });
+
+    // Transmise dans la foulée si une autorité partenaire l'instruit ; si
+    // elle ne répond pas, le transmetteur reprendra la demande à son
+    // prochain passage.
+    if (await partenairesRegistre.pourService(svc[0].code)) transmission.transmettre(demande.id).catch(() => {});
 
     return res.status(201).json({ success: true, demande });
   } catch (err) {
@@ -154,7 +275,18 @@ exports.mesDemandes = async (req, res) => {
               d.document_final,
               ts.libelle AS service,
               ts.code    AS service_code,
-              ts.mode_retrait
+              ts.mode_retrait,
+              -- Le parcours de la demande, pour le tableau de bord du
+              -- citoyen. Sans l'agent (son identité ne regarde pas le
+              -- citoyen) et sans le refus technique d'un acte par le
+              -- vérificateur, qui est un incident interne et non une étape.
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                         'action', h.action, 'commentaire', h.commentaire, 'le', h.created_at)
+                       ORDER BY h.created_at)
+                  FROM historique_demandes h
+                 WHERE h.demande_id = d.id AND h.action <> 'MAIRIE_ACTE_REFUSE'
+              ), '[]'::json) AS historique
        FROM demandes d
        JOIN types_services ts ON d.type_service_id = ts.id
        WHERE d.citoyen_id = $1
@@ -176,7 +308,8 @@ exports.telechargerDocument = async (req, res) => {
 
   try {
     const { rows } = await db.query(
-      `SELECT d.document_final, ts.libelle AS service
+      `SELECT d.document_final, d.numero_suivi, ts.libelle AS service,
+              ts.ministere, ts.code AS service_code
        FROM demandes d
        JOIN types_services ts ON d.type_service_id = ts.id
        WHERE d.id = $1 AND d.citoyen_id = $2 AND d.statut = 'VALIDE'`,
@@ -188,22 +321,259 @@ exports.telechargerDocument = async (req, res) => {
     }
 
     const doc = rows[0].document_final;
-    if (!doc?.nom_stockage) {
-      return res.status(404).json({ success: false, message: 'Document numérique non disponible — retrait en guichet requis' });
+    if (!doc?.credential_id) {
+      return res.status(404).json({ success: false,
+        message: 'Document numérique non disponible - retrait en guichet requis' });
     }
 
-    const safeName = path.basename(doc.nom_stockage);
-    const filePath = path.join(__dirname, '../../uploads', safeName);
-
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ success: false, message: 'Fichier introuvable sur le serveur' });
+    // Le citoyen reçoit un PDF : un document se présente, se range et
+    // s'imprime. L'attestation signée y est portée deux fois — dans le QR,
+    // pour le papier ; en pièce jointe, pour le fichier. Rendre le JSON seul
+    // donnait une preuve que personne ne sait présenter à un guichet.
+    const { rows: vc } = await db.query(
+      `SELECT type_vc, attributs, emetteur, emetteur_did, vc_jwt, vc_jsonld,
+              date_emission, date_expiration, index_statut, signature_image
+         FROM verifiable_credentials WHERE id = $1`,
+      [doc.credential_id]
+    );
+    if (!vc.length) {
+      return res.status(404).json({ success: false, message: 'Attestation introuvable' });
     }
 
-    res.setHeader('Content-Disposition', `attachment; filename="${doc.nom_original}"`);
-    return res.download(filePath);
+    let qrData = null;
+    try {
+      qrData = require('@mosip/pixelpass').generateQRData(contenuDuCode(vc[0]));
+    } catch (err) {
+      console.error('[document] compression du QR impossible :', err.message);
+    }
+
+    // La même empreinte que la page web (acte()) : le condensé SHA-256 de la
+    // signature réelle, pas un numéro inventé pour le PDF.
+    const preuve = vc[0].vc_jsonld?.proof?.jws
+                || vc[0].vc_jsonld?.proof?.proofValue
+                || String(vc[0].vc_jwt || '').split('.')[2]
+                || null;
+    const empreinte = preuve
+      ? require('crypto').createHash('sha256').update(preuve).digest('hex').toUpperCase()
+      : null;
+
+    // L'acte de naissance, de décès, de mariage et l'attestation de
+    // résidence ont chacun leur forme propre ; les autres documents —
+    // titres, attestations génériques — reprennent la composition générique
+    // de DocumentPage. C'est le DOCUMENT DÉLIVRÉ (type_vc) qui décide, pas
+    // le service demandé.
+    const { genererActeNaissance, genererActeDeces, genererActeMariage, genererAttestationResidence,
+            genererPermisConduire, genererDocument } = require('../services/acte.pdf.service');
+    const generer = vc[0].type_vc === 'ActeNaissance' ? genererActeNaissance
+      : vc[0].type_vc === 'ActeDeces' ? genererActeDeces
+      : vc[0].type_vc === 'ActeMariage' ? genererActeMariage
+      : vc[0].type_vc === 'AttestationResidence' ? genererAttestationResidence
+      : vc[0].type_vc === 'PermisConduire' ? genererPermisConduire
+      : genererDocument;
+    const pdf = await generer({
+      type:         vc[0].type_vc,
+      service:      rows[0].service,
+      ministere:    rows[0].ministere,
+      expire_le:    vc[0].date_expiration,
+      numero_suivi: rows[0].numero_suivi,
+      delivre_le:   vc[0].date_emission,
+      emetteur:     vc[0].emetteur_did,
+      // L'autorité en clair (« Mairie de Conakry — service de l'état
+      // civil ») — le DID sert de signature imprimée, pas de nom pour le
+      // sceau : c'est ce que <Sceau autorite={...}> lit déjà côté web.
+      autorite:     vc[0].emetteur,
+      empreinte,
+      signatureImage: vc[0].signature_image,
+      attributs:    vc[0].attributs,
+      credential:   vc[0].vc_jwt,
+      qrData,
+    });
+
+    const nomAscii = (doc.nom_original || 'acte.pdf')
+      .replace(/\.jsonld$/, '.pdf')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    res.setHeader('Content-Disposition',
+      `attachment; filename="${nomAscii}"`);
+    res.type('application/pdf');
+    return res.send(pdf);
   } catch (err) {
     console.error('[telechargerDocument]', err.message);
     return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// Ce que porte le code QR imprimé. Le jumeau JSON-LD quand il existe : c'est
+// le seul format que vérifie Inji Verify — un JWT lui fait répondre INVALID,
+// quelle que soit la validité de la signature — et, compressé, il est aussi
+// le plus court. Le JWT sinon : les documents délivrés avant l'émission
+// JSON-LD n'en ont pas.
+function contenuDuCode(vc) {
+  return vc.vc_jsonld ? JSON.stringify(vc.vc_jsonld) : vc.vc_jwt;
+}
+
+// ── L'ACTE, TEL QU'IL S'IMPRIME (citoyen) ────────────────────
+// Rend le contenu de l'attestation et le code qui la porte. La mise en page
+// est faite par le navigateur : un acte doit pouvoir s'imprimer, et une
+// page HTML s'imprime mieux qu'un PDF fabriqué à l'aveugle côté serveur.
+//
+// Le code contient l'attestation ELLE-MÊME, compressée — non un lien vers
+// elle. Un lien exigerait que le vérificateur puisse joindre l'État, ce qui
+// annulerait la propriété qu'on cherche à démontrer : ici, le papier porte
+// sa propre preuve, et se vérifie hors ligne.
+exports.acte = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const { rows } = await db.query(
+      `SELECT d.document_final, d.numero_suivi, d.date_traitement,
+              ts.libelle AS service, ts.ministere, ts.code AS service_code
+         FROM demandes d
+         JOIN types_services ts ON ts.id = d.type_service_id
+        WHERE d.id = $1 AND d.citoyen_id = $2 AND d.statut = 'VALIDE'`,
+      [id, req.user.id]);
+
+    if (!rows.length) {
+      return res.status(404).json({ success: false,
+        message: 'Document introuvable ou demande non validée' });
+    }
+    const info = rows[0];
+    const credId = info.document_final?.credential_id;
+    if (!credId) {
+      return res.status(404).json({ success: false,
+        message: 'Aucune attestation attachée à cette demande' });
+    }
+
+    const { rows: vc } = await db.query(
+      `SELECT type_vc, attributs, emetteur, emetteur_did, vc_jwt, vc_jsonld,
+              date_emission, date_expiration, index_statut, revoque_le, signature_image
+         FROM verifiable_credentials WHERE id = $1`, [credId]);
+    if (!vc.length) {
+      return res.status(404).json({ success: false, message: 'Attestation introuvable' });
+    }
+
+    // Compression PixelPass, celle de l'écosystème MOSIP. Sans elle, le code
+    // atteindrait 149 modules de côté et deviendrait illisible sur une
+    // photocopie. Le contenu compressé est choisi par contenuDuCode().
+    let qr = null;
+    try {
+      const pixelpass = require('@mosip/pixelpass');
+      const { toDataURL } = require('qrcode');
+      qr = await toDataURL(pixelpass.generateQRData(contenuDuCode(vc[0])),
+                           { errorCorrectionLevel: 'M', margin: 1, width: 900 });
+    } catch (err) {
+      console.error('[acte] QR indisponible :', err.message);
+    }
+
+    // L'empreinte de la signature, telle qu'elle s'imprime sous le nom du
+    // signataire. Ce n'est pas un ornement : c'est le condensé SHA-256 de la
+    // signature réelle de l'attestation — la preuve JSON-LD si elle existe,
+    // sinon celle du JWT. Quiconque lit le code peut la recalculer et la
+    // comparer à ce qui est imprimé ; une empreinte inventée ne tiendrait pas.
+    const preuve = vc[0].vc_jsonld?.proof?.jws
+                || vc[0].vc_jsonld?.proof?.proofValue
+                || String(vc[0].vc_jwt || '').split('.')[2]
+                || null;
+    const empreinte = preuve
+      ? require('crypto').createHash('sha256').update(preuve).digest('hex').toUpperCase()
+      : null;
+
+    return res.json({
+      success: true,
+      acte: {
+        // L'autorité qui a signé, en clair : la mairie pour l'état civil,
+        // l'État pour les titres nationaux.
+        autorite:   vc[0].emetteur,
+        empreinte,
+        // L'identifiant de l'attestation : c'est lui que la page transmet
+        // pour demander une offre, quand le citoyen veut ranger ce document
+        // dans son portefeuille.
+        credential_id: credId,
+        type:        vc[0].type_vc,
+        numero_suivi: info.numero_suivi,
+        service:     info.service,
+        ministere:   info.ministere,
+        delivre_le:  vc[0].date_emission,
+        expire_le:   vc[0].date_expiration,
+        emetteur:    vc[0].emetteur_did,
+        revoque:     !!vc[0].revoque_le,
+        attributs:   vc[0].attributs,
+        // Agrément visuel, jamais couvert par la signature (voir migration
+        // 016_signature_officier.sql) — absente pour les actes signés avant
+        // que l'officier ne l'ait déposée.
+        signature_image: vc[0].signature_image || null,
+        qr,
+      },
+    });
+  } catch (err) {
+    console.error('[acte]', err.message);
+    return res.status(500).json({ success: false, message: 'Erreur interne' });
+  }
+};
+
+// ── FILIATION D'UN ACTE DE NAISSANCE (agent) ─────────────────
+// L'agent la saisit ici parce que c'est lui qui reçoit la demande, mais
+// elle part au REGISTRE : l'état civil ne lui appartient pas. Conserver une
+// copie côté guichet produirait deux vérités, dont une sans autorité.
+exports.filiationDemande = async (req, res) => {
+  const { id } = req.params;
+  const { role, ministere } = req.user;
+
+  try {
+    const { rows } = await db.query(
+      `SELECT c.uin, ts.code AS service_code, ts.ministere
+         FROM demandes d
+         JOIN citoyens c        ON c.id = d.citoyen_id
+         JOIN types_services ts ON ts.id = d.type_service_id
+        WHERE d.id = $1`, [id]);
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Demande introuvable' });
+    }
+    const info = rows[0];
+
+    if (role === 'AGENT' && ministere && info.ministere !== ministere) {
+      return res.status(403).json({ success: false,
+        message: 'Cette demande ne relève pas de votre ministère' });
+    }
+
+    const registre = require('../services/registre.service');
+    const resultat = await registre.poserFiliation(info.uin, req.body || {});
+
+    console.log(`[filiation] ${info.uin} — ${(resultat.roles || []).join(', ')}`);
+    return res.json({ success: true, ...resultat });
+  } catch (err) {
+    console.error('[filiationDemande]', err.message);
+    return res.status(502).json({ success: false,
+      message: `Le registre a refusé la filiation : ${err.message}` });
+  }
+};
+
+// La filiation déjà connue du registre, pour préremplir l'écran de l'agent
+// plutôt que de lui faire ressaisir ce qui existe.
+exports.lireFiliationDemande = async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT c.uin, ts.code AS service_code, ts.libelle AS service
+         FROM demandes d
+         JOIN citoyens c        ON c.id = d.citoyen_id
+         JOIN types_services ts ON ts.id = d.type_service_id
+        WHERE d.id = $1`, [req.params.id]);
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: 'Demande introuvable' });
+    }
+    const contexte = { service_code: rows[0].service_code, service: rows[0].service };
+
+    const registre = require('../services/registre.service');
+    const identite = await registre.identiteParUin(rows[0].uin);
+    if (!identite) {
+      return res.json({ success: true, ...contexte, identite: null, filiation: [] });
+    }
+    // Le portrait n'a rien à faire dans un écran de saisie de filiation.
+    delete identite.portrait;
+    return res.json({ success: true, ...contexte, identite,
+                      filiation: identite.filiation || [] });
+  } catch (err) {
+    console.error('[lireFiliationDemande]', err.message);
+    return res.status(502).json({ success: false, message: 'Registre injoignable' });
   }
 };
 
@@ -239,7 +609,8 @@ exports.traiter = async (req, res) => {
     // ── Récupérer les infos complètes de la demande ───────────
     const { rows: demandeRows } = await db.query(
       `SELECT d.*, c.nom, c.prenom, c.uin, c.telephone, c.email,
-              ts.libelle AS service_libelle, ts.ministere, ts.mode_retrait, ts.validite,
+              ts.libelle AS service_libelle, ts.ministere, ts.code AS service_code,
+              ts.mode_retrait, ts.validite,
               u.nom AS agent_nom_db, u.prenom AS agent_prenom_db
        FROM demandes d
        JOIN citoyens c       ON d.citoyen_id = c.id
@@ -250,6 +621,17 @@ exports.traiter = async (req, res) => {
     );
     if (!demandeRows.length) return res.status(404).json({ success: false, message: 'Demande introuvable' });
     const info = demandeRows[0];
+
+    // Une démarche confiée à une autorité partenaire (registre) ne se
+    // valide pas ici : le partenaire instruit, signe, et c'est son événement
+    // qui fait passer la demande à « validée ». Un agent du guichet qui
+    // validerait délivrerait une demande sans document ; un rejet, lui,
+    // contredirait une instruction en cours ailleurs.
+    const partenaire = await partenairesRegistre.pourService(info.service_code);
+    if (partenaire) {
+      return res.status(409).json({ success: false,
+        message: `Ce dossier est instruit et délivré par ${partenaire.libelle}, pas au guichet` });
+    }
 
     // ── Document final : fichier uploadé OU PDF généré ────────
     let documentFinal = null;
@@ -266,36 +648,35 @@ exports.traiter = async (req, res) => {
           uploadé_le:   new Date().toISOString(),
         };
       } else {
-        // Génération automatique du PDF officiel avec QR Code
-        try {
-          const pdf = await genererDocumentOfficiel({
-            numero_suivi:    info.numero_suivi,
-            service_libelle: info.service_libelle,
-            ministere:       info.ministere,
-            nom:             info.nom,
-            prenom:          info.prenom,
-            uin:             info.uin,
-            telephone:       info.telephone,
-            email:           info.email,
-            agent_nom:       info.agent_nom_db   || 'Agent',
-            agent_prenom:    info.agent_prenom_db || '',
-            date_validation: new Date().toISOString(),
-            metadata:        info.metadata || {},
-            validite:        info.validite,
-          });
+        // Le document délivré EST l'attestation signée. Il n'y a plus de PDF
+        // à côté d'elle : un PDF se photocopie et se retouche, et son cachet
+        // ne prouve rien qu'un œil puisse contrôler. L'attestation, elle, se
+        // vérifie cryptographiquement — c'est le document, pas son double.
+        const attestation = await emettreAttestation(info, {
+          nom: info.agent_nom_db, prenom: info.agent_prenom_db, role, ministere,
+        });
 
+        if (attestation) {
+          // Le nom porte le titre du DOCUMENT, non l'intitulé du service :
+          // le citoyen reçoit un « Acte de naissance », il a demandé un
+          // « Certificat de naissance ». Et l'extension dit .pdf, parce que
+          // c'est un PDF — le nom annonçait un format que le fichier
+          // n'avait plus depuis qu'il porte la mise en page.
+          const titre = (attestation.titre || info.service_libelle)
+            .replace(/\s+/g, '-');
           documentFinal = {
-            nom_original: `${info.service_libelle.replace(/\s+/g,'-')}_${info.numero_suivi}.pdf`,
-            nom_stockage: pdf.filename,
-            taille:       pdf.size,
-            type_mime:    'application/pdf',
-            genere:       true,
-            uploadé_le:   new Date().toISOString(),
+            nom_original:  `${titre}_${info.numero_suivi}.pdf`,
+            type_mime:     'application/pdf',
+            genere:        true,
+            // Ce qui remplace le nom de fichier : le document ne dort pas
+            // sur un disque, il est en base, signé.
+            credential_id: attestation.credential_id,
+            type_vc:       attestation.type,
+            numero:        attestation.numero_document,
+            delivre_le:    new Date().toISOString(),
           };
-          console.log(`[PDF] Généré : ${pdf.filename} (${(pdf.size/1024).toFixed(1)} Ko)`);
-        } catch (pdfErr) {
-          console.error('[PDF] Erreur génération :', pdfErr.message);
-          // On continue sans PDF plutôt que de bloquer la validation
+        } else {
+          console.error('[document] attestation non émise — dossier validé sans document');
         }
       }
     }
@@ -369,10 +750,12 @@ exports.listerDemandes = async (req, res) => {
 
     const { rows } = await db.query(
       `SELECT d.id, d.numero_suivi, d.statut, d.date_soumission, d.date_traitement,
-              ts.libelle AS service, ts.ministere,
+              ts.libelle AS service, ts.ministere, ts.code AS service_code,
+              p.code AS partenaire_code, p.libelle AS partenaire_libelle,
               c.nom, c.prenom, c.telephone
        FROM demandes d
        JOIN types_services ts ON d.type_service_id = ts.id
+       LEFT JOIN partenaires p ON p.id = ts.partenaire_id
        JOIN citoyens c ON d.citoyen_id = c.id
        ${where}
        ORDER BY d.date_soumission DESC
@@ -430,10 +813,12 @@ exports.getDetail = async (req, res) => {
     const { rows } = await db.query(
       `SELECT d.*,
               ts.libelle AS service_libelle, ts.ministere, ts.code AS service_code,
+              p.code AS partenaire_code, p.libelle AS partenaire_libelle,
               c.nom, c.prenom, c.telephone, c.email, c.uin,
               u.nom AS agent_nom, u.prenom AS agent_prenom, u.email AS agent_email
        FROM demandes d
        JOIN types_services ts ON d.type_service_id = ts.id
+       LEFT JOIN partenaires p ON p.id = ts.partenaire_id
        JOIN citoyens c        ON d.citoyen_id = c.id
        LEFT JOIN utilisateurs u ON d.agent_id = u.id
        WHERE d.id = $1`,
@@ -502,6 +887,45 @@ exports.serveFichier = async (req, res) => {
 };
 
 // ── STATISTIQUES ENRICHIES (agent + admin) ────────────────────
+/**
+ * Où en sont les demandes d'acte de naissance confiées à la mairie. Des
+ * comptes et des dates — le détail d'un dossier en instruction est à la
+ * mairie, pas ici.
+ */
+async function etatPartenariatMairie() {
+  const DID = `did:web:${process.env.DID_WEB_DOMAINE || 'gudustech.com'}:mairie-conakry`;
+  const [demandes, actes, refus, evenements, joignable] = await Promise.all([
+    db.query(
+      `SELECT COUNT(*) FILTER (WHERE d.statut = 'EN_ATTENTE')::int AS a_transmettre,
+              COUNT(*) FILTER (WHERE d.statut = 'TRANSMISE')::int  AS transmises,
+              COUNT(*) FILTER (WHERE d.statut = 'EN_COURS')::int   AS en_instruction,
+              COUNT(*) FILTER (WHERE d.statut = 'VALIDE')::int     AS delivrees,
+              COUNT(*) FILTER (WHERE d.statut = 'REJETE')::int     AS rejetees
+         FROM demandes d JOIN types_services ts ON ts.id = d.type_service_id
+        WHERE ts.code = 'ACTE_NAISSANCE' AND d.metadata ? 'mairie'`),
+    db.query(
+      `SELECT COUNT(*)::int AS recus, COUNT(revoque_le)::int AS revoques
+         FROM verifiable_credentials WHERE emetteur_did = $1 AND index_statut >= 65536`, [DID]),
+    // Les actes que le guichet a REFUSÉS à la vérification : c'est l'alerte
+    // la plus grave du partenariat — un acte invalide porté par un message
+    // authentique.
+    db.query(`SELECT COUNT(*)::int AS n FROM historique_demandes WHERE action = 'MAIRIE_ACTE_REFUSE'`),
+    db.query(
+      `SELECT reference, type, recu_le FROM evenement_partenaire_recu
+        WHERE partenaire = 'MAIRIE' ORDER BY recu_le DESC LIMIT 6`),
+    fetch(`${(process.env.MAIRIE_API_URL || 'http://mairie-service:3006/api/mairie')}/health`,
+          { signal: AbortSignal.timeout(3000) })
+      .then((r) => r.ok).catch(() => false),
+  ]);
+  return {
+    joignable,
+    demandes: demandes.rows[0],
+    actes: actes.rows[0],
+    actes_refuses: refus.rows[0].n,
+    derniers_evenements: evenements.rows,
+  };
+}
+
 exports.statistiquesDetaillees = async (req, res) => {
   const { role, ministere } = req.user;
 
@@ -515,6 +939,7 @@ exports.statistiquesDetaillees = async (req, res) => {
       SELECT
         COUNT(*)                                              AS total,
         COUNT(*) FILTER (WHERE d.statut = 'EN_ATTENTE')      AS en_attente,
+        COUNT(*) FILTER (WHERE d.statut = 'TRANSMISE')       AS transmise,
         COUNT(*) FILTER (WHERE d.statut = 'EN_COURS')        AS en_cours,
         COUNT(*) FILTER (WHERE d.statut = 'VALIDE')          AS valide,
         COUNT(*) FILTER (WHERE d.statut = 'REJETE')          AS rejete,
@@ -551,12 +976,17 @@ exports.statistiquesDetaillees = async (req, res) => {
       ORDER BY jour
     `, parJourParams);
 
+    // Le partenariat avec la mairie : ce que l'administrateur doit surveiller,
+    // et ce qu'un agent du service « Mairie » a besoin de voir.
+    const mairie = (role === 'ADMIN' || ministere === 'Mairie') ? await etatPartenariatMairie() : null;
+
     return res.json({
       success: true,
       global:     globalRows[0],
       parService,
       parJour,
       ministere:  agentFilter ? ministere : null,
+      mairie,
     });
   } catch (err) {
     console.error('[statistiquesDetaillees]', err.message);
@@ -703,8 +1133,8 @@ exports.verifierDocument = async (req, res) => {
       date_emission: doc.date_traitement,
       validite:      doc.validite || 'Non précisée',
       agent:         doc.agent_prenom ? `${doc.agent_prenom} ${doc.agent_nom}` : 'Agent administratif',
-      emetteur:      'Guichet Unique Administratif — République de Guinée',
-      alerte:        sigValide ? null : '⚠️ La signature de ce document ne correspond pas — document potentiellement altéré.',
+      emetteur:      'Guichet Unique Administratif - République de Guinée',
+      alerte:        sigValide ? null : '⚠️ La signature de ce document ne correspond pas - document potentiellement altéré.',
     });
   } catch (err) {
     console.error('[verifierDocument]', err);

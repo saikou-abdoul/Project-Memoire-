@@ -7,11 +7,16 @@ import '../../styles/enrolement.css';
 // l'ordre compte : le contrôle d'usurpation passe avant celui de la
 // qualité, car un tirage papier bien éclairé obtient d'excellents scores.
 const JALONS = [
-  { cle: 'dossier',  titre: 'Ouverture du dossier',   aide: 'Identité civile saisie' },
-  { cle: 'capture',  titre: 'Capture et contrôles',   aide: 'Usurpation puis qualité' },
-  { cle: 'gabarit',  titre: 'Extraction du gabarit',  aide: "L'image est effacée ensuite" },
-  { cle: 'dedup',    titre: 'Déduplication 1:N',      aide: 'Comparaison à tout le registre' },
-  { cle: 'uin',      titre: 'Identifiant national',   aide: 'Délivré si aucun doublon' },
+  { cle: 'dossier',   titre: 'Ouverture du dossier',   aide: 'Identité civile saisie' },
+  { cle: 'capture',   titre: 'Capture et contrôles',   aide: 'Usurpation puis qualité' },
+  { cle: 'gabarit',   titre: 'Extraction du gabarit',  aide: "L'image est effacée ensuite" },
+  { cle: 'dedup',     titre: 'Déduplication 1:N',      aide: 'Comparaison à tout le registre' },
+  { cle: 'uin',       titre: 'Identifiant national',   aide: 'Délivré si aucun doublon' },
+  // Indépendante du reste — un père n'attend pas la biométrie de son enfant.
+  // Peut se remplir avant, pendant ou après la capture ; « facultative »
+  // parce qu'un acte de naissance en manque parfois, sans que ce soit une
+  // raison de refuser l'enrôlement lui-même.
+  { cle: 'filiation', titre: 'Filiation (facultative)', aide: 'Parents et déclarant' },
 ];
 
 const VIDE = {
@@ -19,7 +24,43 @@ const VIDE = {
   lieu_naissance: '', telephone: '', email: '',
 };
 
+const PARENT_VIDE = { nom: '', prenom: '', date_naissance: '', nationalite: 'Guinéenne', numero_identification: '' };
+const FILIATION_VIDE = { pere: { ...PARENT_VIDE }, mere: { ...PARENT_VIDE },
+  decl: { nom: '', prenom: '', lien_parente: '' } };
+
 const formaterUin = (u) => (u ? (u.match(/.{1,4}/g) || []).join(' ') : '');
+
+// L'en-tête du poste : l'écran s'ouvre dans un onglet à part, hors du
+// guichet — il dit donc lui-même où l'on est, et comment en sortir.
+function EnteteRegistre({ onFermer }) {
+  // Un onglet ouvert par le guichet se ferme ; ouvert à la main (adresse
+  // tapée, favori), le navigateur refuse — on rentre alors à son espace.
+  const fermerOnglet = () => {
+    window.close();
+    setTimeout(() => { window.location.hash = '#/'; }, 150);
+  };
+  return (
+    <header className="enr-barre">
+      <div className="enr-barre-marque">
+        <img src="/images/armoiries-guinee.png" alt="" width="34" height="38" />
+        <div>
+          <strong>Registre national</strong>
+          <span>Poste d'enrôlement - République de Guinée</span>
+        </div>
+      </div>
+      <div className="enr-barre-actions">
+        {onFermer && (
+          <button type="button" className="btn btn-outline btn-sm" onClick={onFermer}>
+            <Icon name="lock" size={14} /> Fermer la session du poste
+          </button>
+        )}
+        <button type="button" className="btn btn-outline btn-sm" onClick={fermerOnglet}>
+          <Icon name="x" size={14} /> Fermer l'onglet
+        </button>
+      </div>
+    </header>
+  );
+}
 
 export default function EnrolementPage() {
 
@@ -29,10 +70,13 @@ export default function EnrolementPage() {
   const [avis, setAvis] = useState(null);
   const [mesures, setMesures] = useState(null);
   const [resultat, setResultat] = useState(null);
+  const [filiation, setFiliation] = useState(FILIATION_VIDE);
+  const [filiationEnregistree, setFiliationEnregistree] = useState(false);
   const [service, setService] = useState(null);
   const [camera, setCamera] = useState('inactive');
   const [fige, setFige] = useState(false);
   const [occupe, setOccupe] = useState(false);
+  const [apercu, setApercu] = useState(null);
 
   // Session du poste, distincte de celle du guichet : ce sont deux
   // autorités, et être agent ici n'autorise pas à enrôler là-bas.
@@ -99,7 +143,7 @@ export default function EnrolementPage() {
     setDossier(data.id);
     jalon('dossier', 'ok', `${identite.prenom} ${identite.nom}`);
     setAvis({ type: 'info', titre: 'Dossier ouvert',
-      texte: "Aucun identifiant n'est attribué à ce stade — il se mérite après la déduplication." });
+      texte: "Aucun identifiant n'est attribué à ce stade - il se mérite après la déduplication." });
     demarrerCamera();
   };
 
@@ -122,6 +166,7 @@ export default function EnrolementPage() {
     c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d').drawImage(v, 0, 0);
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
+    setApercu((u) => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(blob); });
     setFige(true);
     arreterCamera();
     await enchainer(blob);
@@ -129,6 +174,7 @@ export default function EnrolementPage() {
 
   const reprendre = () => {
     setFige(false);
+    setApercu((u) => { if (u) URL.revokeObjectURL(u); return null; });
     ['capture', 'gabarit', 'dedup', 'uin'].forEach((k) => jalon(k, null, null));
     setMesures(null); setResultat(null); setAvis(null);
     demarrerCamera();
@@ -201,8 +247,42 @@ export default function EnrolementPage() {
 
   const recommencer = () => {
     arreterCamera();
+    setApercu((u) => { if (u) URL.revokeObjectURL(u); return null; });
     setIdentite(VIDE); setDossier(null); setEtapes({});
     setAvis(null); setMesures(null); setResultat(null); setFige(false);
+    setFiliation(FILIATION_VIDE); setFiliationEnregistree(false);
+  };
+
+  // ── filiation — sans lien avec la biométrie, peut se poser à tout moment
+  const champFil = (role, cle) => ({
+    value: filiation[role][cle],
+    onChange: (e) => setFiliation((f) => ({ ...f, [role]: { ...f[role], [cle]: e.target.value } })),
+  });
+
+  const enregistrerFiliation = async () => {
+    const net = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
+    const parents = [];
+    if (filiation.pere.nom.trim()) parents.push({ role: 'PERE', ...net(filiation.pere) });
+    if (filiation.mere.nom.trim()) parents.push({ role: 'MERE', ...net(filiation.mere) });
+    if (filiation.decl.nom.trim()) parents.push({ role: 'DECLARANT', ...net(filiation.decl) });
+    if (!parents.length) {
+      setAvis({ type: 'ko', titre: 'Rien à enregistrer', texte: 'Renseignez au moins un nom (père, mère ou déclarant).' });
+      return;
+    }
+    setOccupe(true);
+    jalon('filiation', 'encours');
+    const { ok, status, data } = await Registre.poserFiliation(dossier, { parents });
+    setOccupe(false);
+    if (status === 401) { Registre.fermerSession(); setSession(false); return; }
+    if (!ok) {
+      jalon('filiation', 'ko', data.detail || 'Refusée par le registre');
+      setAvis({ type: 'ko', titre: 'Filiation refusée', texte: data.detail || 'Erreur du registre' });
+      return;
+    }
+    jalon('filiation', 'ok', parents.map((p) => p.role).join(', '));
+    setFiliationEnregistree(true);
+    setAvis({ type: 'ok', titre: 'Filiation enregistrée',
+      texte: "Elle sera lue par la mairie à l'instruction d'une copie d'acte de naissance." });
   };
 
   const champ = (cle) => ({
@@ -211,11 +291,13 @@ export default function EnrolementPage() {
     disabled: !!dossier,
   });
 
-  const initiales = `${identite.prenom[0] || ''}${identite.nom[0] || ''}`.toUpperCase() || '—';
+  const initiales = `${identite.prenom[0] || ''}${identite.nom[0] || ''}`.toUpperCase() || '-';
   const bio = service?.biometrie;
 
   if (!session) {
     return (
+      <>
+      <EnteteRegistre />
       <div className="enr-layout" style={{ gridTemplateColumns: '1fr' }}>
         <main style={{ maxWidth: 460, margin: '2rem auto', width: '100%' }}>
           <div className="enr-entete">
@@ -264,10 +346,13 @@ export default function EnrolementPage() {
           </form>
         </main>
       </div>
+      </>
     );
   }
 
   return (
+    <>
+    <EnteteRegistre onFermer={() => { Registre.fermerSession(); setSession(false); }} />
     <div className="enr-layout">
 
         {/* ── les cinq jalons ── */}
@@ -403,6 +488,55 @@ export default function EnrolementPage() {
                 </div>
               )}
 
+              {/* ── 3 · filiation (facultative) ── */}
+              {dossier && (
+                <div className="enr-carte">
+                  <div className="enr-carte-titre">3 · Filiation <small style={{ fontWeight: 400 }}>- facultative, pour un acte de naissance</small></div>
+                  <p style={{ fontSize: '.82rem', color: 'var(--muted, #71827C)', margin: '0 0 .9rem' }}>
+                    Sans elle, une mairie ne pourra délivrer qu'un extrait d'identité, pas un acte de naissance.
+                    Le numéro d'identification n'est à remplir que si le parent est lui-même enrôlé - c'est lui
+                    qui permet à la mairie de confirmer automatiquement le lien (Code civil, art. 209).
+                  </p>
+
+                  {['pere', 'mere'].map((role) => (
+                    <div key={role} className="enr-grille" style={{ marginBottom: '.9rem' }}>
+                      <div className="filiation-sous-titre" style={{ gridColumn: '1 / -1', fontWeight: 700, fontSize: '.78rem', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                        {role === 'pere' ? 'Père' : 'Mère'}
+                      </div>
+                      <label><span>Nom</span><input {...champFil(role, 'nom')} /></label>
+                      <label><span>Prénom</span><input {...champFil(role, 'prenom')} /></label>
+                      <label><span>Date de naissance</span><input type="date" {...champFil(role, 'date_naissance')} /></label>
+                      <label><span>Nationalité</span><input {...champFil(role, 'nationalite')} /></label>
+                      <label className="enr-large"><span>N° d'identification (si déjà enrôlé)</span>
+                        <input placeholder="14 chiffres" {...champFil(role, 'numero_identification')} /></label>
+                    </div>
+                  ))}
+
+                  <div className="enr-grille">
+                    <div className="filiation-sous-titre" style={{ gridColumn: '1 / -1', fontWeight: 700, fontSize: '.78rem', textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                      Déclarant
+                    </div>
+                    <label><span>Nom</span><input {...champFil('decl', 'nom')} /></label>
+                    <label><span>Prénom</span><input {...champFil('decl', 'prenom')} /></label>
+                    <label><span>Lien de parenté</span><input placeholder="Père, mère, tuteur…" {...champFil('decl', 'lien_parente')} /></label>
+                  </div>
+
+                  <div className="enr-actions">
+                    <div className="enr-note">
+                      <div className="ic"><Icon name="scroll" size={14} /></div>
+                      <div>
+                        <strong>Remplace entièrement l'existant</strong>
+                        <small>Reposer la filiation efface la précédente : un individu n'a qu'un père.</small>
+                      </div>
+                    </div>
+                    <button className="btn btn-primary" onClick={enregistrerFiliation} disabled={occupe}>
+                      {filiationEnregistree ? <><Icon name="check" size={15} /> Filiation enregistrée - mettre à jour</>
+                        : <>Enregistrer la filiation <Icon name="send" size={15} /></>}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* ── avis ── */}
               {avis && (
                 <div className={`enr-avis ${avis.type}`}>
@@ -438,16 +572,18 @@ export default function EnrolementPage() {
               ) : (
                 <>
                   <div className="enr-personne">
-                    <div className="enr-avatar">{initiales}</div>
+                    <div className="enr-avatar">
+                      {apercu ? <img src={apercu} alt="" /> : initiales}
+                    </div>
                     <div>
                       <strong>{identite.prenom} {identite.nom}</strong>
                       <span>{identite.lieu_naissance || 'Lieu non renseigné'}</span>
                     </div>
                   </div>
-                  <div className="enr-ligne"><span>Naissance</span><strong>{identite.date_naissance || '—'}</strong></div>
+                  <div className="enr-ligne"><span>Naissance</span><strong>{identite.date_naissance || '-'}</strong></div>
                   <div className="enr-ligne"><span>Sexe</span>
-                    <strong>{{ F: 'Féminin', M: 'Masculin' }[identite.sexe] || '—'}</strong></div>
-                  <div className="enr-ligne"><span>Téléphone</span><strong>{identite.telephone || '—'}</strong></div>
+                    <strong>{{ F: 'Féminin', M: 'Masculin' }[identite.sexe] || '-'}</strong></div>
+                  <div className="enr-ligne"><span>Téléphone</span><strong>{identite.telephone || '-'}</strong></div>
 
                   {mesures && (
                     <>
@@ -476,5 +612,6 @@ export default function EnrolementPage() {
           </div>
       </main>
     </div>
+    </>
   );
 }

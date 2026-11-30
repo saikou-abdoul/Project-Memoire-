@@ -35,7 +35,7 @@ export default function PreInscriptionsPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.8rem' }}>
           <div>
             <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary)', fontSize: '1.2rem' }}><Icon name="sparkles" size={20} /> Pré-inscriptions citoyens</h2>
-            <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Dossiers soumis par les nouveaux citoyens — validation et assignation de l'UIN</p>
+            <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Dossiers soumis par les nouveaux citoyens - validation et assignation de l'UIN</p>
           </div>
           <div style={{ display: 'flex', gap: '0.6rem' }}>
             <select value={filtre} onChange={(e) => onFiltre(e.target.value)}
@@ -72,7 +72,7 @@ export default function PreInscriptionsPage() {
                       <td><span className={`badge ${cls}`}><Icon name={bIcon} size={13} /> {label}</span></td>
                       <td style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{formatDate(p.created_at).split(' ')[0]}</td>
                       <td style={{ fontFamily: 'monospace', fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 700 }}>
-                        {p.uin_assigne ? p.uin_assigne.match(/.{1,4}/g).join(' ') : '—'}
+                        {p.uin_assigne ? p.uin_assigne.match(/.{1,4}/g).join(' ') : '-'}
                       </td>
                       <td>
                         {p.statut === 'EN_ATTENTE' ? (
@@ -80,7 +80,7 @@ export default function PreInscriptionsPage() {
                             <button className="btn btn-success btn-sm" onClick={() => setValider({ id: p.id, nom: `${p.prenom} ${p.nom}`, telephone: p.telephone })}><Icon name="check" size={14} /> Valider</button>
                             <button className="btn btn-danger btn-sm" onClick={() => setRejeter(p.id)}><Icon name="x" size={14} /> Rejeter</button>
                           </div>
-                        ) : '—'}
+                        ) : '-'}
                       </td>
                     </tr>
                   );
@@ -94,7 +94,7 @@ export default function PreInscriptionsPage() {
       {/* Modal validation */}
       <Modal open={!!valider} onClose={() => setValider(null)} maxWidth={480} zIndex={2000}>
         {valider && <ValiderContenu data={valider} onClose={() => setValider(null)}
-          onValidated={(uin, nom) => { setValider(null); setUinAssigne({ uin, nom }); load(filtre); showToast('success', `Dossier validé — UIN : ${uin}`); }}
+          onValidated={(uin, nom) => { setValider(null); setUinAssigne({ uin, nom }); load(filtre); showToast('success', `Dossier validé - UIN : ${uin}`); }}
           showToast={showToast} />}
       </Modal>
 
@@ -136,7 +136,7 @@ function ValiderContenu({ data, onClose, onValidated, showToast }) {
         <div className="notice-icon"><Icon name="key" size={20} /></div>
         <div>
           <div className="notice-title">Convocation au centre d'enrôlement</div>
-          <div className="notice-body">Valider reconnaît le dossier recevable. L'identité sera établie au centre d'enrôlement, après capture biométrique et déduplication — c'est le registre national qui délivre l'identifiant, pas cette plateforme.</div>
+          <div className="notice-body">Valider reconnaît le dossier recevable. L'identité sera établie au centre d'enrôlement, après capture biométrique et déduplication - c'est le registre national qui délivre l'identifiant, pas cette plateforme.</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
@@ -179,9 +179,9 @@ function UinAssigneContenu({ data, onClose }) {
         Convoquez le citoyen au centre d'enrôlement. Son identifiant national lui sera
         délivré après capture biométrique et déduplication.
       </p>
-      <div style={{ background: 'linear-gradient(135deg,#0B3D2C,#087F58)', borderRadius: 12, padding: '1.2rem', marginBottom: '1rem' }}>
+      <div style={{ background: 'linear-gradient(135deg,#033021,#087F58)', borderRadius: 12, padding: '1.2rem', marginBottom: '1rem' }}>
         <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '0.4rem' }}>Prochaine étape</div>
-        <div style={{ color: '#3DDC97', fontSize: '1.05rem', fontWeight: 700 }}>Enrôlement biométrique</div>
+        <div style={{ color: '#E6F4EE', fontSize: '1.05rem', fontWeight: 700 }}>Enrôlement biométrique</div>
         <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginTop: '0.4rem' }}>{data.nom}</div>
       </div>
       <button className="btn btn-outline" style={{ width: '100%' }} onClick={onClose}>Fermer</button>

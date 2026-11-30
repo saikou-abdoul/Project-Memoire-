@@ -15,6 +15,7 @@
     "@veramo/credential-ld": "^7.0.0",
     "@veramo/credential-w3c": "^7.0.0",
     "@veramo/did-manager": "^7.0.0",
+    "@veramo/did-provider-jwk": "^7.0.2",
     "@veramo/did-provider-key": "^7.0.0",
     "@veramo/did-provider-web": "^7.0.0",
     "@veramo/did-resolver": "^7.0.0",

@@ -19,7 +19,18 @@ Verifiable Credentials émis par la plateforme.
 | `test.txt` | racine | `https://gudustech.com/test.txt` |
 | `.htaccess` | racine | — (configuration serveur) |
 | `contexts/identite-nationale.jsonld` | `contexts/` | `https://gudustech.com/contexts/identite-nationale.jsonld` |
+| `contexts/documents-gn.jsonld` | `contexts/` | `https://gudustech.com/contexts/documents-gn.jsonld` |
+| `contexts/documents-gn-v2.jsonld` | `contexts/` | `https://gudustech.com/contexts/documents-gn-v2.jsonld` |
+| `contexts/statut-gn.jsonld` | `contexts/` | `https://gudustech.com/contexts/statut-gn.jsonld` |
 | `.well-known/did.json` | `.well-known/` | `https://gudustech.com/.well-known/did.json` |
+| `mairie-conakry/did.json` | `mairie-conakry/` | `https://gudustech.com/mairie-conakry/did.json` |
+
+`documents-gn.jsonld` est le vocabulaire des cinq documents ministériels.
+`documents-gn-v2.jsonld` le reprend à l'identique et ajoute trois termes — `delivre_par`, `qualite`, `acte_dresse_le` — pour que le nom de l'agent qui délivre soit couvert par la signature (Code civil, art. 191). Les documents délivrés avant restent sous la version 1, qui doit donc **rester en ligne**. Il
+est **produit par le code** (`CONTEXTE_DOCUMENTS` dans `ssi.service.js`) et ne
+doit pas être retouché à la main : un vocabulaire publié ne se modifie plus,
+puisque la signature des documents déjà émis en dépend. Pour ajouter un champ,
+on publie un nouveau fichier sous un autre nom.
 
 ---
 
@@ -77,9 +88,32 @@ chercher pour contrôler la signature.
 
 **La clé publiée n'est pas une clé nouvelle.** Elle est produite par le script
 `services/auth-service/scripts/generer-did-web.js`, qui interroge Veramo avec la
-**même dérivation déterministe** que celle déjà en service
-(`SSI_MASTER_SEED` + label de l'émetteur). Le document décrit donc exactement la
-clé qui signe les credentials aujourd'hui.
+clé dont le service se sert réellement (`SSI_EMETTEUR_CLE`, ou à défaut la
+dérivation depuis la graine). Le document décrit donc exactement la clé qui
+signe les credentials aujourd'hui.
+
+### `mairie-conakry/did.json`
+
+Le document DID de la **seconde autorité émettrice** : la commune, qui délivre
+les actes de naissance. `did:web:gudustech.com:mairie-conakry` se résout en
+`https://gudustech.com/mairie-conakry/did.json` — un segment de chemin dans le
+DID devient un segment de chemin dans l'URL, et le fichier ne va donc **pas**
+dans `.well-known`.
+
+Il se produit avec le même script, en nommant l'autorité :
+
+```bash
+docker exec guichet_auth node scripts/generer-did-web.js mairie
+```
+
+Deux autorités, deux clés, deux listes de révocation : la mairie révoque ses
+actes sans rien pouvoir sur les passeports, et réciproquement. C'est ce qui
+distingue une séparation réelle d'une simple mention imprimée sur un document.
+
+> Sa clé vit dans `SSI_MAIRIE_CLE`. Si cette variable manque, le service
+> retombe sur une clé dérivée de la graine commune : les signatures diffèrent,
+> mais les deux autorités cessent d'être indépendantes — un détenteur de la
+> graine peut signer pour les deux.
 
 Contrôle de cohérence effectué : la clé publiée, ré-encodée au format `did:key`,
 redonne bien le DID émetteur actuel

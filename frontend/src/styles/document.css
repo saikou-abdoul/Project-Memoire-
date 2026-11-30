@@ -1,0 +1,69 @@
+/* ══════════════════════════════════════════════════════════════
+   LES AUTRES DOCUMENTS OFFICIELS
+
+   Cette feuille complète acte.css, dont elle reprend le cadre, la trame et
+   les sections. Elle n'ajoute que ce qui distingue un document générique
+   d'un acte d'état civil : un portrait à côté des mentions, un ministère
+   sous le titre, et un bandeau pour la péremption — qui n'existe pas sur un
+   acte de naissance, lequel ne périme pas.
+   ══════════════════════════════════════════════════════════════ */
+
+/* Le titre n'est plus bilingue ni fixe : il vient du libellé du service. */
+.acte.doc .acte-entete h1 {
+  font-size: 19pt;
+  display: block;
+}
+
+.doc-ministere {
+  font-size: 8.5pt; color: #444; font-style: italic;
+  margin-top: 1mm;
+}
+
+/* ── Corps : portrait et mentions côte à côte ────────────────── */
+/* Sans portrait, les mentions occupent toute la largeur : une colonne vide
+   laisserait croire à une photo qui n'a pas chargé. La distinction se fait
+   par une classe posée par la page, non par « :has() » — un document destiné
+   à l'impression ne doit pas dépendre du moteur de rendu du navigateur qui
+   l'ouvre. */
+.doc-corps { display: grid; grid-template-columns: 1fr; gap: 4mm; align-items: start; }
+.doc-corps.avec-portrait { grid-template-columns: auto 1fr; }
+
+.doc-portrait {
+  display: flex; flex-direction: column; align-items: center; gap: 1mm;
+  border: 1px solid #6d4d9c; padding: 2mm;
+}
+/* Le rapport 4:5 des pièces d'identité. Une photo libre de se déformer
+   change le visage, et un visage qui ne correspond plus au porteur
+   transforme la pièce en objet de suspicion. */
+.doc-portrait img {
+  width: 32mm; height: 40mm; object-fit: cover; display: block;
+  background: #f4f2ef;
+}
+.doc-portrait p {
+  margin: 0; font-size: 7.5pt; color: #5b4a75;
+  text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;
+}
+
+.doc-mentions { flex: 1; }
+
+/* ── Péremption ──────────────────────────────────────────────── */
+/* Ambre et non rouge : un document périmé n'est pas un faux. Sa signature
+   reste bonne, c'est sa portée qui s'est éteinte — la nuance mérite une
+   couleur différente de celle de la révocation. */
+.doc-perime-bandeau {
+  width: 100%; max-width: 210mm;
+  background: #7a4f07; color: #fff;
+  padding: 0.7rem 1rem; border-radius: 8px;
+  font-size: 0.88rem; font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  .doc-corps { grid-template-columns: 1fr; justify-items: center; }
+}
+
+@media print {
+  .doc-perime-bandeau {
+    background: #fff; color: #7a4f07; border: 1.5px solid #7a4f07;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}

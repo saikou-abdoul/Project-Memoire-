@@ -3,6 +3,12 @@ import { setOnUnauthorized } from '../api';
 
 const AuthContext = createContext(null);
 
+
+// 🔍 IDENTIFIANT UNIQUE DE CETTE INSTANCE
+if (typeof window !== 'undefined') {
+  window.__AUTH_CTX__ = AuthContext;
+  console.log('🏗️ [AuthContext.jsx] contexte créé →', AuthContext._currentValue ?? 'null');
+}
 function readSession() {
   return {
     token: localStorage.getItem('token'),
@@ -13,7 +19,7 @@ function readSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession);
-
+  console.log('🔵 AuthProvider MONTE');
   const login = useCallback((token, user, role) => {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));

@@ -97,7 +97,7 @@ async function genererDocumentOfficiel(opts) {
     doc.fontSize(13).fillColor('#FFFFFF').font('Helvetica-Bold')
        .text('GUICHET UNIQUE ADMINISTRATIF', M + 48, 30, { lineBreak: false });
     doc.fontSize(8).fillColor('rgba(255,255,255,0.65)').font('Helvetica')
-       .text('Plateforme nationale des services en ligne — MOSIP', M + 48, 50, { lineBreak: false });
+       .text('Plateforme nationale des services en ligne - MOSIP', M + 48, 50, { lineBreak: false });
 
     // Ministère (côté droit)
     doc.fontSize(8).fillColor('rgba(255,255,255,0.8)').font('Helvetica')
@@ -115,7 +115,7 @@ async function genererDocumentOfficiel(opts) {
     y += 28;
 
     doc.fontSize(10).fillColor(GRIS_MUTED).font('Helvetica')
-       .text('DOCUMENT OFFICIEL VALIDE — NON FALSIFIABLE', M, y, { align: 'center' });
+       .text('DOCUMENT OFFICIEL VALIDE - NON FALSIFIABLE', M, y, { align: 'center' });
     y += 6;
 
     // Ligne de séparation
@@ -152,9 +152,9 @@ async function genererDocumentOfficiel(opts) {
 
     const citoyenChamps = [
       ['Nom & Prénom',  `${prenom} ${nom}`],
-      ['UIN MOSIP',     uin || '—'],
-      ['Téléphone',     telephone || '—'],
-      ['Email',         email || '—'],
+      ['UIN MOSIP',     uin || '-'],
+      ['Téléphone',     telephone || '-'],
+      ['Email',         email || '-'],
     ];
     y = renderGrid(doc, citoyenChamps, M, y, W, 2);
     y += 10;
@@ -184,7 +184,7 @@ async function genererDocumentOfficiel(opts) {
     doc.fontSize(9).fillColor(VERT_GUINEE).font('Helvetica-Bold')
        .text('DOSSIER VALIDÉ ET APPROUVÉ', M + 32, y + 10);
     doc.fontSize(8).fillColor(GRIS_TEXTE).font('Helvetica')
-       .text(`Traité par : ${agent_prenom} ${agent_nom} — ${ministere}`, M + 12, y + 26);
+       .text(`Traité par : ${agent_prenom} ${agent_nom} - ${ministere}`, M + 12, y + 26);
     doc.fontSize(8).fillColor(GRIS_MUTED).font('Helvetica')
        .text(`Date de validation : ${dateStr}`, M + 12, y + 39);
     y += 64;
@@ -214,7 +214,7 @@ async function genererDocumentOfficiel(opts) {
     doc.rect(0, y, W, 28).fill(BLEU_GUINEE);
     doc.fontSize(7).fillColor('rgba(255,255,255,0.7)').font('Helvetica')
        .text(
-         `Guichet Unique Administratif — République de Guinée  |  Réf : ${numero_suivi}  |  ` +
+         `Guichet Unique Administratif - République de Guinée  |  Réf : ${numero_suivi}  |  ` +
          `Généré le ${new Date().toLocaleString('fr-FR')}  |  Powered by MOSIP`,
          M, y + 10, { align: 'center', width: W - M * 2 }
        );

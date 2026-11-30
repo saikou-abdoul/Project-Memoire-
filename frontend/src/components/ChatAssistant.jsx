@@ -16,15 +16,21 @@ const SUGGESTIONS_AGENT = [
 ];
 const ACCUEIL_CITOYEN = "Bonjour 👋 Je suis l'assistant du Guichet Unique. Posez-moi une question sur les services administratifs (CNI, passeport, acte de naissance…).";
 const ACCUEIL_AGENT   = "Bonjour 👋 Assistant des agents du Guichet Unique. Je peux vous aider à traiter les demandes, gérer les pré-inscriptions, ou consulter les statistiques en direct.";
+// Le visiteur n'a pas de compte : il s'informe avant d'en créer un. Le lui
+// dire évite la question qu'il se pose d'abord — « faut-il s'inscrire pour
+// savoir ? » — et à laquelle un silence répondrait mal.
+const ACCUEIL_VISITEUR = "Bonjour 👋 Je suis l'assistant du Guichet Unique. Posez votre question sans créer de compte : pièces à fournir, délai, coût, où retirer le document.";
 
 export default function ChatAssistant() {
-  const { role } = useAuth();
-  const estAgent = role === 'AGENT' || role === 'ADMIN';
+  const { role, token } = useAuth();
+  const estAgent    = role === 'AGENT' || role === 'ADMIN';
+  const estVisiteur = !token;
   const SUGGESTIONS = estAgent ? SUGGESTIONS_AGENT : SUGGESTIONS_CITOYEN;
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'bot', text: estAgent ? ACCUEIL_AGENT : ACCUEIL_CITOYEN },
+    { role: 'bot',
+      text: estAgent ? ACCUEIL_AGENT : estVisiteur ? ACCUEIL_VISITEUR : ACCUEIL_CITOYEN },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);

@@ -1,0 +1,50 @@
+/* ══════════════════════════════════════════════════════════════
+   ESPACE CITOYEN — ajustements sur le dessin de l'espace agent/admin
+   (styles/AgentPage.css, classes agent-*). Seul ce qui est propre au
+   citoyen est ici.
+   ══════════════════════════════════════════════════════════════ */
+
+.cit-logo {
+  width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: 50%; object-fit: cover; background: #fff;
+}
+
+.cit-espace .agent-search { margin: 0 14px 6px; }
+
+.cit-deconnexion { color: #d9534f !important; }
+.cit-deconnexion:hover { background: rgba(217, 83, 79, 0.1) !important; color: #b03430 !important; }
+
+.cit-topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* La page /citoyen gardait son propre conteneur centré : la coquille fixe
+   désormais les marges. */
+.cit-espace .agent-content > .page > .container { max-width: none; padding: 0; }
+
+/* Les rubriques (catalogue, demandes, identité) gardent leurs cartes :
+   on leur donne le trait des panneaux de l'admin. */
+.cit-espace .agent-content .card {
+  background: #fff;
+  border: 1px solid var(--agent-border);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.cit-voile { display: none; }
+
+/* Tablette : la barre repliée garde ses icônes ; dépliée, elle passe
+   par-dessus la page au lieu de l'écraser. */
+@media (max-width: 900px) {
+  .cit-espace .agent-sidebar.open { width: 260px; box-shadow: 8px 0 30px rgba(12, 34, 42, 0.25); }
+  .cit-voile { display: block; position: fixed; inset: 0; z-index: 90; background: rgba(12, 34, 42, 0.35); }
+}
+
+/* Un document imprimé ne porte ni menu ni barre */
+@media print {
+  .cit-espace .agent-sidebar,
+  .cit-espace .agent-topbar,
+  .cit-espace .agent-breadcrumb,
+  .cit-voile { display: none !important; }
+  .cit-espace .agent-main { margin-left: 0 !important; width: 100% !important; }
+  .cit-espace .agent-content { padding: 0; }
+  .cit-espace { background: #fff; }
+}

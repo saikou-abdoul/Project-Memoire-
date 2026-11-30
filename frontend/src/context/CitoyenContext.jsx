@@ -49,8 +49,17 @@ export function CitoyenProvider({ children }) {
   );
 }
 
+// Hors CitoyenProvider (ex. la fiche service publique, avant connexion) :
+// des valeurs neutres plutôt qu'une exception — ce cas n'est pas une
+// erreur de programmation, juste un composant partagé entre un espace
+// protégé et une page publique qui n'a pas ce contexte à offrir.
+const SANS_PROVIDER = {
+  wallet: null, demandes: [], catalogue: [],
+  setWallet: () => {}, chargerWallet: async () => {},
+  chargerDemandes: async () => {}, chargerCatalogue: async () => {},
+};
+
 export function useCitoyen() {
   const ctx = useContext(CitoyenContext);
-  if (!ctx) throw new Error('useCitoyen doit être utilisé dans CitoyenProvider');
-  return ctx;
+  return ctx || SANS_PROVIDER;
 }

@@ -46,14 +46,13 @@ def montrer(etiquette, valeur, limite=700):
 def erreurs(rep):
     return (rep or {}).get("errors") or []
 
-
+ 
 # ── 1. Le service répond-il ? ────────────────────────────────
 titre(1, "Contrôle de disponibilité")
 for nom, url in [("e-Signet", f"{ESIGNET}/actuator/health"),
                  ("registre MOSIP", "http://localhost:8082/v1/mock-identity-system/actuator/health")]:
     code, rep = appel("GET", url)
     print(f"  {nom:16} HTTP {code} · statut « {rep.get('status')} »")
-
 # Jeton anti-CSRF, valable pour toute la session
 _code, _rep = appel("GET", f"{ESIGNET}/csrf/token")
 _csrf = _rep.get("token")

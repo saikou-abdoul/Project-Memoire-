@@ -1,0 +1,126 @@
+version: '3.9'
+
+services:
+  # ─── BASE DE DONNÉES ─────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: guichet_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: guichet_unique
+      POSTGRES_USER: guichet
+      POSTGRES_PASSWORD: guichet_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Port hôte 5433 (5432 est déjà pris par un PostgreSQL natif).
+      # Les services internes passent par le réseau Docker (postgres:5432),
+      # ce mapping ne sert qu'à l'accès depuis la machine (ex. serveur MCP).
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guichet -d guichet_unique"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── CACHE / SESSIONS ────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: guichet_redis
+    restart: unless-stopped
+    command: redis-server --requirepass redis_password
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redis_password", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── AUTH SERVICE ────────────────────────────────────────
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: guichet_auth
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
+      REDIS_URL: redis://:redis_password@redis:6379
+    ports:
+      - "3001:3001"
+    volumes:
+      # Clé privée du client OIDC e-Signet (lecture seule)
+      - ./esignet:/app/esignet:ro
+    extra_hosts:
+      # e-Signet tourne dans une autre pile Docker : on l'atteint via l'hôte
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ─── DEMANDES SERVICE ────────────────────────────────────
+  demandes-service:
+    build:
+      context: ./services/demandes-service
+      dockerfile: Dockerfile
+    container_name: guichet_demandes
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 3002
+      DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
+      REDIS_URL: redis://:redis_password@redis:6379
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ─── NOTIFICATION SERVICE ────────────────────────────────
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: guichet_notifications
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 3003
+      DATABASE_URL: postgresql://guichet:guichet_password@postgres:5432/guichet_unique
+      REDIS_URL: redis://:redis_password@redis:6379
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ─── API GATEWAY ─────────────────────────────────────────
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: guichet_gateway
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      DEMANDES_SERVICE_URL: http://demandes-service:3002
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth-service
+      - demandes-service
+      - notification-service
+
+volumes:
+  postgres_data:

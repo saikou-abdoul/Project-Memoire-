@@ -52,19 +52,29 @@ def _derive(cle: str, sel: str) -> str:
         "sha256", cle.encode(), base64.b64decode(sel), ITERATIONS)).decode()
 
 
-def creer_poste(identifiant: str, libelle: str, cle: str | None = None) -> str:
-    """Enregistre un poste et rend sa clé. Elle n'est affichée qu'ici."""
+def creer_poste(identifiant: str, libelle: str, cle: str | None = None,
+                droits: list[str] | None = None) -> str:
+    """Enregistre un poste et rend sa clé. Elle n'est affichée qu'ici.
+
+    `droits` : un sous-ensemble de ENROLEMENT (tout), CONSULTATION (lire une
+    identité par UIN) et DECLARATION (créer un individu, poser sa filiation
+    — jamais de biométrie, jamais lire ce qu'on n'a pas soi-même déclaré).
+    Voir migrations/009_droits_multiples.sql.
+    """
+    droits = droits or ["ENROLEMENT"]
     cle = cle or secrets.token_urlsafe(24)
     sel = base64.b64encode(secrets.token_bytes(16)).decode()
     db.interroger(
-        """INSERT INTO registre.poste (identifiant, libelle, cle_empreinte, cle_sel)
-           VALUES (%s, %s, %s, %s)
+        """INSERT INTO registre.poste (identifiant, libelle, cle_empreinte, cle_sel, droits, droits_multiples)
+           VALUES (%s, %s, %s, %s, %s, %s)
            ON CONFLICT (identifiant) DO UPDATE
              SET cle_empreinte = EXCLUDED.cle_empreinte,
                  cle_sel       = EXCLUDED.cle_sel,
                  libelle       = EXCLUDED.libelle,
+                 droits        = EXCLUDED.droits,
+                 droits_multiples = EXCLUDED.droits_multiples,
                  actif         = TRUE""",
-        (identifiant, libelle, _derive(cle, sel), sel))
+        (identifiant, libelle, _derive(cle, sel), sel, droits[0], droits))
     return cle
 
 
@@ -129,12 +139,41 @@ def poste_courant(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict
 
     # La révocation permet de fermer une session sans changer la clé du
     # poste — un poste volé ne demande pas de réenrôler tous les autres.
+    # Les droits sont relus avec la session, et non tirés du jeton : retirer
+    # un droit à un poste vaut dès la requête suivante, sans attendre que
+    # ses jetons expirent. Un poste désactivé perd l'accès de même.
     session = db.une_ligne(
-        "SELECT revoquee FROM registre.session WHERE jti = %s", (charge.get("jti"),))
-    if not session or session["revoquee"]:
+        """SELECT s.revoquee, p.actif, p.droits_multiples
+             FROM registre.session s JOIN registre.poste p ON p.id = s.poste_id
+            WHERE s.jti = %s""", (charge.get("jti"),))
+    if not session or session["revoquee"] or not session["actif"]:
         raise HTTPException(401, "Session révoquée")
 
-    return {"identifiant": charge["sub"], "libelle": charge.get("libelle")}
+    return {"identifiant": charge["sub"], "libelle": charge.get("libelle"),
+            "droits": set(session["droits_multiples"] or [])}
+
+
+def poste_enrolement(poste: dict = Depends(poste_courant)) -> dict:
+    """Dépendance : un poste d'enrôlement — biométrie, déduplication, liste
+    de toute la population, purge. Un poste de CONSULTATION ou de
+    DECLARATION seuls — comme celui de la mairie — n'y a pas accès."""
+    if "ENROLEMENT" not in poste["droits"]:
+        raise HTTPException(403, "Ce poste n'a pas les droits d'enrôlement")
+    return poste
+
+
+def poste_avec(*capacites: str):
+    """Dépendance paramétrée : exige au moins UNE des capacités données.
+
+    `poste_enrolement("DECLARATION")` : la mairie déclare une naissance ;
+    `poste_enrolement("CONSULTATION")` : elle lit une identité par UIN. Un
+    poste d'enrôlement satisfait les deux — ENROLEMENT couvre tout.
+    """
+    def dependance(poste: dict = Depends(poste_courant)) -> dict:
+        if "ENROLEMENT" in poste["droits"] or (poste["droits"] & set(capacites)):
+            return poste
+        raise HTTPException(403, f"Ce poste n'a aucun des droits requis : {', '.join(capacites)}")
+    return dependance
 
 
 # ─── Façade e-Signet : restriction par adresse ─────────────────────

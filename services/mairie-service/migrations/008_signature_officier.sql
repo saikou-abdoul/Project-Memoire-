@@ -1,0 +1,15 @@
+-- ═══════════════════════════════════════════════════════════════════
+-- LA SIGNATURE MANUSCRITE DE L'OFFICIER
+--
+-- Jusqu'ici, l'acte ne montrait que la signature CRYPTOGRAPHIQUE — le nom,
+-- la qualité, l'empreinte. Juste et suffisant pour la preuve, mais un acte
+-- de naissance se reconnaît aussi à un paraphe manuscrit : chaque officier
+-- dépose donc une image de SA signature, en libre-service, qui s'affichera
+-- sur les actes qu'il signe.
+--
+-- Ce n'est pas une donnée de sécurité : elle n'entre jamais dans ce que la
+-- clé signe (l'image pourrait être remplacée sans invalider l'acte). C'est
+-- un agrément visuel, comme le sceau — la preuve reste la signature
+-- cryptographique et son empreinte.
+-- ═══════════════════════════════════════════════════════════════════
+ALTER TABLE agent_mairie ADD COLUMN IF NOT EXISTS signature_image TEXT;

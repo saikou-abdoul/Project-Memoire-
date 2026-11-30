@@ -87,7 +87,7 @@ export default function AgentsPage() {
                   <tr key={a.id}>
                     <td><div style={{ fontWeight: 600 }}>{a.prenom} {a.nom}</div></td>
                     <td style={{ fontSize: '0.85rem' }}>{a.email}</td>
-                    <td style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{a.ministere || '—'}</td>
+                    <td style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{a.ministere || '-'}</td>
                     <td>{a.actif ? <span className="badge badge-valide"><Icon name="check" size={13} /> Actif</span> : <span className="badge badge-rejete"><Icon name="x" size={13} /> Inactif</span>}</td>
                     <td style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{formatDate(a.created_at).split(' ')[0]}</td>
                     <td>

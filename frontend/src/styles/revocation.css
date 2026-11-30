@@ -1,0 +1,165 @@
+/* ══════════════════════════════════════════════════════════════
+   L'ÉCRAN DE RÉVOCATION
+
+   Deux partis pris de mise en forme, et ils disent la même chose que le
+   code : une révocation est un geste grave et réversible.
+
+   Grave — la confirmation est un dialogue modal, pas une infobulle ; le
+   motif est un champ obligatoire, pas une option ; le bouton est rouge et
+   nommé « Révoquer », jamais « OK ».
+
+   Réversible — les attestations révoquées restent affichées, avec leur
+   motif et leur auteur. Les faire disparaître de l'écran laisserait croire
+   qu'elles ont été détruites, alors qu'elles sont toujours chez leur
+   détenteur.
+   ══════════════════════════════════════════════════════════════ */
+
+.revoc-entete {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 1.5rem; margin-bottom: 1.2rem; flex-wrap: wrap;
+}
+.revoc-entete h1 {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 1.35rem; margin: 0 0 0.35rem;
+}
+.revoc-entete p {
+  margin: 0; max-width: 62ch; font-size: 0.87rem;
+  color: var(--muted, #5c6e64); line-height: 1.55;
+}
+
+/* ── Recherche ──────────────────────────────────────────────── */
+.revoc-recherche { padding: 1.1rem 1.3rem; margin-bottom: 1rem; }
+.revoc-recherche label {
+  display: block; font-size: 0.78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--muted, #5c6e64); margin-bottom: 0.5rem;
+}
+.revoc-recherche > div { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.revoc-recherche input {
+  flex: 1; min-width: 220px;
+  padding: 0.6rem 0.8rem; border-radius: 8px;
+  border: 1px solid var(--border, #dbe3dd);
+  font-family: 'Courier New', monospace; font-size: 0.95rem;
+  letter-spacing: 0.08em;
+}
+
+/* ── Le titulaire ───────────────────────────────────────────── */
+.revoc-titulaire {
+  display: flex; gap: 2.5rem; flex-wrap: wrap;
+  padding: 1rem 1.3rem; margin-bottom: 1rem;
+}
+.revoc-titulaire span {
+  display: block; font-size: 0.72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--muted, #5c6e64); margin-bottom: 0.2rem;
+}
+.revoc-titulaire code { font-family: 'Courier New', monospace; letter-spacing: 0.06em; }
+
+/* ── Les listes ─────────────────────────────────────────────── */
+.revoc-bloc { padding: 1.1rem 1.3rem; margin-bottom: 1rem; }
+.revoc-vide {
+  margin: 0.6rem 0 0; font-size: 0.87rem;
+  color: var(--muted, #5c6e64); font-style: italic;
+}
+.revoc-liste {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0.8rem; margin-top: 0.8rem;
+}
+
+.revoc-carte {
+  border: 1px solid var(--border, #dbe3dd); border-radius: 10px;
+  padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.6rem;
+  background: var(--surface, #fff);
+}
+/* Une révocation se voit au premier regard : la barre rouge tient lieu de
+   cachet « ANNULÉ ». Le contenu reste parfaitement lisible — on doit pouvoir
+   relire ce qu'on a retiré. */
+.revoc-carte.est-revoquee {
+  border-left: 4px solid #a6392a; background: #fdf7f6;
+}
+
+.revoc-carte-tete {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 0.6rem;
+}
+.revoc-carte-tete strong { font-size: 0.93rem; }
+.revoc-position {
+  font-family: 'Courier New', monospace; font-size: 0.75rem;
+  color: var(--muted, #5c6e64); white-space: nowrap;
+}
+
+.revoc-carte-corps {
+  display: grid; gap: 0.25rem; font-size: 0.82rem;
+}
+.revoc-carte-corps span {
+  color: var(--muted, #5c6e64); margin-right: 0.35em;
+}
+
+.revoc-motif {
+  margin: 0; padding: 0.5rem 0.7rem; border-radius: 6px;
+  background: rgba(166, 57, 42, 0.07);
+  font-size: 0.82rem; font-style: italic; color: #7f2d20;
+  overflow-wrap: anywhere;
+}
+
+.revoc-carte-action { margin-top: auto; }
+
+/* Le geste global, tenu à l'écart du reste : il n'est pas une variante du
+   bouton des cartes, c'est une décision différente. */
+.revoc-global {
+  margin: -0.4rem 0 1rem; display: flex; justify-content: flex-end;
+}
+
+/* ── La confirmation ────────────────────────────────────────── */
+.revoc-voile {
+  position: fixed; inset: 0; z-index: 900;
+  background: rgba(20, 28, 24, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+}
+.revoc-dialogue {
+  background: var(--surface, #fff); border-radius: 14px;
+  padding: 1.4rem 1.5rem; max-width: 520px; width: 100%;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  display: flex; flex-direction: column; gap: 0.8rem;
+  max-height: 90vh; overflow-y: auto;
+}
+.revoc-dialogue h2 {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 1.05rem; margin: 0;
+}
+.revoc-dialogue p { margin: 0; font-size: 0.88rem; line-height: 1.55; }
+.revoc-dialogue code {
+  font-family: 'Courier New', monospace;
+  background: rgba(0, 0, 0, 0.05); padding: 0 0.3em; border-radius: 3px;
+}
+.revoc-rappel {
+  padding: 0.6rem 0.8rem; border-radius: 8px;
+  background: #fdf3e7; color: #6b4410;
+  font-size: 0.84rem !important;
+}
+.revoc-dialogue label {
+  font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted, #5c6e64);
+}
+.revoc-dialogue textarea {
+  width: 100%; padding: 0.6rem 0.8rem; border-radius: 8px;
+  border: 1px solid var(--border, #dbe3dd);
+  font-family: inherit; font-size: 0.9rem; resize: vertical;
+}
+.revoc-boutons {
+  display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.3rem;
+}
+
+@media (max-width: 620px) {
+  .revoc-titulaire { gap: 1.2rem; }
+  .revoc-boutons { flex-direction: column-reverse; }
+  .revoc-boutons .btn { width: 100%; }
+}
+
+/* Un acte de la mairie : pas de bouton, mais la raison et le lieu où agir. */
+.revoc-externe {
+  display: flex; gap: 0.45rem; align-items: flex-start; margin: 0;
+  font-size: 0.78rem; line-height: 1.45; color: #1F3A5F;
+  background: #E8EEF6; border-radius: 8px; padding: 0.5rem 0.65rem;
+}
+.revoc-externe svg { flex-shrink: 0; margin-top: 0.1rem; }
