@@ -49,7 +49,7 @@ http://localhost:4000
 
 ### Citoyen - parcours interne (MOSIP simulé)
 - UIN : n'importe quel nombre de 10 à 20 chiffres (ex: `12345678901234`)
-- OTP : **123456** (code fixe en mode développement)
+- OTP : **123456** (code fixe en mode développement )
 
 ### Citoyen - parcours « Se connecter avec MOSIP e-Signet »
 - UIN : un citoyen **enrôlé dans le registre MOSIP** (ex: `96944662741625`)
