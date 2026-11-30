@@ -1,6 +1,6 @@
-# Guichet Unique — Identité Souveraine avec MOSIP
+# Guichet Unique - Identité Souveraine avec MOSIP
 
-Prototype de mémoire de fin d'études — Bahsaikou Abdoul Goudoussy
+Prototype de mémoire de fin d'études Bahsaikou Abdoul Goudoussy
 
 ## Démarrage rapide
 
@@ -20,14 +20,14 @@ docker compose up --build -d
 cd frontend && npm install && npm run build && cd ..
 ```
 
-### 4. Démarrage quotidien — une seule commande
+### 4. Démarrage quotidien - une seule commande
 ```bash
 python3 demarrer-tout.py
 ```
 
 La démonstration repose sur **trois briques lancées séparément** : la pile du
 guichet, la pile MOSIP e-Signet et le serveur du frontend. Si l'une d'elles est
-arrêtée, le parcours casse à un endroit qui ne désigne pas la vraie cause — par
+arrêtée, le parcours casse à un endroit qui ne désigne pas la vraie cause; par
 exemple, un frontend éteint fait échouer l'authentification e-Signet *au moment
 de l'OTP*, alors que la panne est en aval, sur la redirection.
 
@@ -47,11 +47,11 @@ http://localhost:4000
 
 ## Comptes de test
 
-### Citoyen — parcours interne (MOSIP simulé)
+### Citoyen - parcours interne (MOSIP simulé)
 - UIN : n'importe quel nombre de 10 à 20 chiffres (ex: `12345678901234`)
 - OTP : **123456** (code fixe en mode développement)
 
-### Citoyen — parcours « Se connecter avec MOSIP e-Signet »
+### Citoyen - parcours « Se connecter avec MOSIP e-Signet »
 - UIN : un citoyen **enrôlé dans le registre MOSIP** (ex: `96944662741625`)
 - OTP : **111111** (code fixe du registre fourni par MOSIP)
 
@@ -62,10 +62,6 @@ http://localhost:4000
 > Aucun OTP n'est réellement envoyé : ni par SMS ni par email. Les coordonnées
 > affichées masquées à l'écran ne font que refléter le registre.
 
-### Agent
-- Email : `agent1@guichet.gov.gn`
-- Mot de passe : `Agent@2026!`
-
 ### Administrateur
 - Email : `admin@guichet.gov.gn`
 - Mot de passe : `Admin@2026!`
@@ -75,10 +71,10 @@ http://localhost:4000
 ```
 guichet-unique/
 ├── services/
-│   ├── auth-service/        → Port 3001 — Auth MOSIP + JWT
-│   ├── demandes-service/    → Port 3002 — Gestion demandes
-│   ├── notification-service/→ Port 3003 — SMS / Email
-│   └── api-gateway/         → Port 3000 — Point d'entrée
+│   ├── auth-service/        → Port 3001 - Auth MOSIP + JWT
+│   ├── demandes-service/    → Port 3002 - Gestion demandes
+│   ├── notification-service/→ Port 3003 - SMS / Email
+│   └── api-gateway/         → Port 3000 - Point d'entrée
 ├── frontend/                → Interface web statique
 └── database/migrations/     → Schéma PostgreSQL
 ```
