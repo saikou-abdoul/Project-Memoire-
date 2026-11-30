@@ -255,8 +255,10 @@ services:
       # Secret des sessions de la MAIRIE — distinct de celui du guichet.
       # Absent : le service tire un secret éphémère et le signale.
       MAIRIE_JWT_SECRET: ${MAIRIE_JWT_SECRET:-}
-      # 4000 : l'application ; 5180 : le serveur de développement (aperçu).
-      MAIRIE_ORIGINES: ${MAIRIE_ORIGINES:-http://localhost:4000,http://localhost:5180}
+      # 4000 : l'application ; 5180 : le serveur de développement (aperçu) ;
+      # 8443 : la même app servie en TLS par guichet_nginx (voir nginx/nginx.conf),
+      # l'origine que le navigateur envoie réellement quand on passe par là.
+      MAIRIE_ORIGINES: ${MAIRIE_ORIGINES:-http://localhost:4000,http://localhost:5180,https://localhost:8443}
       # Les mêmes deux clés que le guichet, dans l'autre rôle : la mairie
       # vérifie les dépôts et signe ses événements.
       GUICHET_EVENEMENTS_URL: http://demandes-service:3002/api/demandes/partenaires/mairie/evenements
@@ -316,7 +318,10 @@ services:
       # de la mairie. Absent : le service tire un secret éphémère et le
       # signale.
       TRANSPORT_JWT_SECRET: ${TRANSPORT_JWT_SECRET:-}
-      TRANSPORT_ORIGINES: ${TRANSPORT_ORIGINES:-http://localhost:4000,http://localhost:5180}
+      # 4000 : l'application ; 5180 : le serveur de développement (aperçu) ;
+      # 8443 : la même app servie en TLS par guichet_nginx (voir nginx/nginx.conf),
+      # l'origine que le navigateur envoie réellement quand on passe par là.
+      TRANSPORT_ORIGINES: ${TRANSPORT_ORIGINES:-http://localhost:4000,http://localhost:5180,https://localhost:8443}
       # Les mêmes deux clés que le guichet, dans l'autre rôle : le centre
       # SIGPC vérifie les dépôts et signe ses événements.
       GUICHET_EVENEMENTS_URL: http://demandes-service:3002/api/demandes/partenaires/transport/evenements
