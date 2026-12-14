@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="Helvetica, Arial, sans-serif">
+<title>Le registre national substitue au simulateur de MOSIP</title>
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#2C2C2A"/></marker></defs>
+<rect width="980" height="620" fill="#FFFFFF"/>
+<rect x="30" y="46" width="290" height="330" rx="8" fill="none" stroke="#B4B2A9" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="175" y="70" font-size="12" font-weight="500" text-anchor="middle" fill="#5F5E5A">ENRÔLEMENT BIOMÉTRIQUE</text>
+<rect x="50" y="88" width="250" height="48" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="175.0" y="106.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#04342C">1 · capture du visage</text>
+<text x="175.0" y="124.0" font-size="11.0" font-weight="400" text-anchor="middle" fill="#04342C">YuNet — détection</text>
+<line x1="175" y1="136" x2="175" y2="144" stroke="#2C2C2A" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="50" y="144" width="250" height="48" rx="5" fill="#FAECE7" stroke="#993C1D" stroke-width="1.5"/>
+<text x="175.0" y="162.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#4A1B0C">2 · anti-usurpation</text>
+<text x="175.0" y="180.0" font-size="11.0" font-weight="400" text-anchor="middle" fill="#4A1B0C">passive + mouvement imposé</text>
+<line x1="175" y1="192" x2="175" y2="200" stroke="#2C2C2A" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="50" y="200" width="250" height="48" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="175.0" y="218.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#04342C">3 · qualité</text>
+<text x="175.0" y="236.0" font-size="11.0" font-weight="400" text-anchor="middle" fill="#04342C">score et planchers</text>
+<line x1="175" y1="248" x2="175" y2="256" stroke="#2C2C2A" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="50" y="256" width="250" height="48" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="175.0" y="274.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#04342C">4 · gabarit</text>
+<text x="175.0" y="292.0" font-size="11.0" font-weight="400" text-anchor="middle" fill="#04342C">SFace — 128 dimensions</text>
+<line x1="175" y1="304" x2="175" y2="312" stroke="#2C2C2A" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="50" y="312" width="250" height="48" rx="5" fill="#FAECE7" stroke="#993C1D" stroke-width="1.5"/>
+<text x="175.0" y="330.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#4A1B0C">5 · déduplication 1:N</text>
+<text x="175.0" y="348.0" font-size="11.0" font-weight="400" text-anchor="middle" fill="#4A1B0C">doublon · litige · nouveau</text>
+<line x1="175" y1="376" x2="175" y2="410" stroke="#2C2C2A" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="185" y="398" font-size="11.5" font-weight="400" text-anchor="start" fill="#5F5E5A">identifiant attribué</text>
+<rect x="50" y="418" width="250" height="62" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="175.0" y="443.5" font-size="13" font-weight="500" text-anchor="middle" fill="#04342C">Registre national</text>
+<text x="175.0" y="461.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#04342C">base sous contrôle propre</text>
+<rect x="380" y="46" width="570" height="330" rx="8" fill="none" stroke="#B4B2A9" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="665" y="70" font-size="12" font-weight="500" text-anchor="middle" fill="#5F5E5A">LA SUBSTITUTION</text>
+<rect x="430" y="92" width="470" height="56" rx="5" fill="#FAEEDA" stroke="#854F0B" stroke-width="1.5"/>
+<text x="665.0" y="114.5" font-size="13" font-weight="500" text-anchor="middle" fill="#412402">e-Signet 1.8.0</text>
+<text x="665.0" y="132.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#412402">image officielle, non modifiée</text>
+<line x1="665" y1="148" x2="665" y2="186" stroke="#2C2C2A" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="675" y="172" font-size="11" font-weight="400" text-anchor="start" fill="#5F5E5A" font-family="Menlo, Consolas, monospace">MOSIP_ESIGNET_MOCK_DOMAIN_URL</text>
+<rect x="400" y="196" width="240" height="74" rx="5" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="520.0" y="218.75" font-size="12.5" font-weight="500" text-anchor="middle" fill="#2C2C2A">mock-identity-system</text>
+<text x="520.0" y="236.25" font-size="11.0" font-weight="400" text-anchor="middle" fill="#2C2C2A">simulateur de MOSIP</text>
+<text x="520.0" y="253.75" font-size="11.0" font-weight="400" text-anchor="middle" fill="#2C2C2A">écarté</text>
+<rect x="690" y="196" width="240" height="74" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="810.0" y="218.75" font-size="12.5" font-weight="500" text-anchor="middle" fill="#04342C">Registre national</text>
+<text x="810.0" y="236.25" font-size="11.0" font-weight="400" text-anchor="middle" fill="#04342C">sept points d&#x27;entrée</text>
+<text x="810.0" y="253.75" font-size="11.0" font-weight="400" text-anchor="middle" fill="#04342C">1 547 lignes</text>
+<text x="665" y="240" font-size="22" font-weight="500" text-anchor="middle" fill="#0F6E56">→</text>
+<rect x="430" y="296" width="470" height="62" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5"/>
+<text x="665.0" y="321.5" font-size="12.5" font-weight="500" text-anchor="middle" fill="#04342C" font-family="Menlo, Consolas, monospace">pseudonyme = base64( SHA3-256( UIN ‖ partenaire ) )</text>
+<text x="665.0" y="339.0" font-size="11.0" font-weight="400" text-anchor="middle" fill="#04342C">formule extraite du code source, reproduite à l&#x27;identique</text>
+<rect x="30" y="506" width="920" height="66" rx="5" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.6"/>
+<text x="490" y="530" font-size="13.5" font-weight="500" text-anchor="middle" fill="#04342C">Parcours OpenID Connect complet — huit étapes, sans navigateur.</text>
+<text x="490" y="552" font-size="12" font-weight="400" text-anchor="middle" fill="#0F6E56">e-Signet renvoie le pseudonyme calculé par le registre, caractère pour caractère. L&#x27;identifiant national ne circule pas.</text>
+<polyline points="300,449 940,449 940,282" fill="none" stroke="#2C2C2A" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="600" y="441" font-size="11.5" font-weight="400" text-anchor="middle" fill="#5F5E5A">le même registre — e-Signet l&#x27;interroge</text>
+<text x="30" y="596" font-size="13" font-weight="500" text-anchor="start" fill="#2C2C2A">Figure 4.1 — Le registre national, substitué au simulateur de MOSIP</text>
+</svg>

@@ -16,7 +16,10 @@ export default defineConfig({
     // navigateur choisit pour « localhost », le retour d'e-Signet tombait
     // alors sur une connexion refusée — une page blanche, sans erreur.
     host: true,
-    open: true,
+    // false et non true : le serveur tourne maintenant dans un conteneur
+    // sans navigateur, où tenter d'en ouvrir un échoue (spawn xdg-open
+    // ENOENT) à chaque démarrage.
+    open: false,
     // nginx relaie la requête sous le nom "guichetunique" (voir nginx/nginx.conf) :
     // sans l'autoriser ici, Vite refuse la requête comme venant d'un hôte inconnu.
     allowedHosts: ['localhost', 'guichetunique'],

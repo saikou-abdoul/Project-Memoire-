@@ -1,0 +1,1564 @@
+<mxfile host="Electron" agent="Etude plateforme mairie" pages="7">
+  <diagram id="mairie-1" name="1 · Architecture cible">
+    <mxGraphModel dx="1631" dy="1066" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v2" parent="1" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F1B3D;align=left;verticalAlign=top;" value="Architecture — la mairie, autorité partenaire du guichet (telle que réalisée)" vertex="1">
+          <mxGeometry height="26" width="1500" x="40" y="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v4" parent="1" style="text;html=1;fontSize=11;fontColor=#3A4256;align=left;verticalAlign=top;whiteSpace=wrap;" value="En violet, ce qui est ajouté. La mairie a sa base, sa clé et ses comptes ; elle ne détient aucune personne." vertex="1">
+          <mxGeometry height="20" width="1600" x="40" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="v6" parent="1" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#FFFFFF;opacity=45;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;dashed=1;dashPattern=6 4;" value="Postes clients" vertex="1">
+          <mxGeometry height="880" width="250" x="30" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="v8" parent="1" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#DCE4F7;opacity=45;strokeColor=#1F3A8A;fontColor=#0F1B3D;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;dashed=1;dashPattern=6 4;" value="Plateforme Guichet Unique (existante)" vertex="1">
+          <mxGeometry height="470" width="660" x="320" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="v10" parent="1" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#EDE4F7;opacity=45;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" value="Plateforme de la Mairie de Conakry — NOUVELLE" vertex="1">
+          <mxGeometry height="470" width="560" x="1030" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="v12" parent="1" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#E4F4EC;opacity=45;strokeColor=#0F7A55;fontColor=#0B4F38;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;dashed=1;dashPattern=6 4;" value="Registre national (existant)" vertex="1">
+          <mxGeometry height="250" width="660" x="320" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="v14" parent="1" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#EFEFEF;opacity=45;strokeColor=#5B6478;fontColor=#333B4D;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;dashed=1;dashPattern=6 4;" value="Internet — ce qui est public" vertex="1">
+          <mxGeometry height="350" width="840" x="1030" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="v15" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1A1F36;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Citoyen" vertex="1">
+          <mxGeometry height="70" width="36" x="70" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="v16" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1A1F36;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Agent / admin&lt;br&gt;du guichet" vertex="1">
+          <mxGeometry height="70" width="36" x="70" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="v17" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1A1F36;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Agent&lt;br&gt;d&#39;état civil" vertex="1">
+          <mxGeometry height="70" width="36" x="70" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="v18" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFFFFF;strokeColor=#1A1F36;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Officier de&lt;br&gt;l&#39;état civil" vertex="1">
+          <mxGeometry height="70" width="36" x="185" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="v19" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=12;fontStyle=1;" value="Portefeuille mobile&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;Empe&lt;/font&gt;" vertex="1">
+          <mxGeometry height="56" width="190" x="60" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="v20" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" value="Poste mairie&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;navigateur · espace /mairie&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="190" x="60" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="v21" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#DCE4F7;strokeColor=#1F3A8A;fontColor=#0F1B3D;fontSize=12;fontStyle=1;" value="API Gateway · :3000&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;point d&#39;entrée du guichet · relais /mairie/statut/1&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="360" x="470" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="v22" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#DCE4F7;strokeColor=#1F3A8A;fontColor=#0F1B3D;fontSize=12;fontStyle=1;" value="Auth-Service · :3001&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;identité · SSI de l&#39;État · vérification&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="280" x="350" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="v23" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#DCE4F7;strokeColor=#1F3A8A;fontColor=#0F1B3D;fontSize=12;fontStyle=1;" value="Demandes-service · :3002&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;dépôt · transmission · réception des actes&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="280" x="670" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="v24" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FBF1E0;strokeColor=#8A550C;fontColor=#5B3A05;fontSize=12;fontStyle=1;" value="PostgreSQL guichet · :5433&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;citoyens · demandes · attestations&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="320" x="490" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="v25" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" value="mairie-service · :3006&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;instruction · contrôle art. 209 · signature par l&#39;officier&lt;br&gt;émission de l&#39;acte · liste de révocation /mairie/statut/1&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="460" x="1080" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="v26" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FBF1E0;strokeColor=#8A550C;fontColor=#5B3A05;fontSize=12;fontStyle=1;" value="mairie-postgres · :5437&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;dossiers · actes délivrés · agents&lt;br&gt;&lt;b&gt;aucune table de citoyens&lt;/b&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="260" x="1080" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="v28" parent="1" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#5B2A8A;fontColor=#2E1450;" value="&lt;b&gt;Clé de la mairie&lt;/b&gt;&lt;br&gt;SSI_MAIRIE_CLE ne réside QUE sur mairie-service. Le guichet ne peut plus signer à sa place." vertex="1">
+          <mxGeometry height="100" width="210" x="1360" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="v30" parent="1" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#5B2A8A;fontColor=#2E1450;" value="&lt;b&gt;Ce qui change&lt;/b&gt;&lt;br&gt;• la validation des actes quitte le guichet ;&lt;br&gt;• la clé et la liste de révocation de la mairie quittent le serveur de l&#39;État ;&lt;br&gt;• les actes signés avant par le guichet sont repris (position, état) ;&lt;br&gt;• le DID de la mairie ne change pas : même clé, aucune republication." vertex="1">
+          <mxGeometry height="100" width="490" x="1080" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="v31" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#E4F4EC;strokeColor=#0F7A55;fontColor=#0B4F38;fontSize=12;fontStyle=1;" value="Service FastAPI · :3005&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;identité · filiation · biométrie&lt;br&gt;postes : &lt;b&gt;service-guichet&lt;/b&gt; (enrôlement)&lt;br&gt;&lt;b&gt;service-mairie-conakry&lt;/b&gt; (consultation seule)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="330" x="350" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="v32" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FBF1E0;strokeColor=#8A550C;fontColor=#5B3A05;fontSize=12;fontStyle=1;" value="PostgreSQL · :5436&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;état civil · gabarits&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="210" x="740" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="v33" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EFEFEF;strokeColor=#5B6478;fontColor=#333B4D;fontSize=12;fontStyle=1;" value="gudustech.com — did:web&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;/.well-known/did.json — clé de l&#39;État&lt;br&gt;/mairie-conakry/did.json — clé de la mairie&lt;br&gt;/contexts/documents-gn(-v2,-v3).jsonld&lt;/font&gt;" vertex="1">
+          <mxGeometry height="110" width="380" x="1070" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="v34" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EFEFEF;strokeColor=#5B6478;fontColor=#333B4D;fontSize=12;fontStyle=1;" value="Vérificateur tiers&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;Inji Verify · banque · employeur&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="330" x="1500" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="v35" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EFEFEF;strokeColor=#5B6478;fontColor=#333B4D;fontSize=12;fontStyle=1;" value="Tunnel HTTPS (ngrok)&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;accès public, prototype&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="380" x="1070" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="e36" edge="1" parent="1" source="v15" style="html=1;rounded=0;fontSize=10;strokeColor=#1F3A8A;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;edgeStyle=orthogonalEdgeStyle;" target="v21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="300" y="175" />
+              <mxPoint x="300" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l37" connectable="0" parent="e36" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1F3A8A;fontStyle=2;" value="HTTPS" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e38" edge="1" parent="1" source="v16" style="html=1;rounded=0;fontSize=10;strokeColor=#1F3A8A;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;edgeStyle=orthogonalEdgeStyle;" target="v21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="310" y="295" />
+              <mxPoint x="310" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l39" connectable="0" parent="e38" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1F3A8A;fontStyle=2;" value="HTTPS" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e40" edge="1" parent="1" source="v17" style="html=1;rounded=0;fontSize=10;strokeColor=#5B2A8A;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e41" edge="1" parent="1" source="v18" style="html=1;rounded=0;fontSize=10;strokeColor=#5B2A8A;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e42" edge="1" parent="1" source="v20" style="html=1;rounded=0;fontSize=10;strokeColor=#5B2A8A;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;edgeStyle=orthogonalEdgeStyle;" target="v25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="265" y="635" />
+              <mxPoint x="265" y="590" />
+              <mxPoint x="1010" y="590" />
+              <mxPoint x="1010" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l43" connectable="0" parent="e42" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="HTTPS · jeton de la mairie — hors passerelle du guichet" vertex="1">
+          <mxGeometry relative="1" x="-0.1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e44" edge="1" parent="1" source="v21" style="html=1;rounded=0;fontSize=10;strokeColor=#1F3A8A;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v22">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="230" />
+              <mxPoint x="490" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l45" connectable="0" parent="e44" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1F3A8A;fontStyle=2;" value="/api/auth" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e46" edge="1" parent="1" source="v21" style="html=1;rounded=0;fontSize=10;strokeColor=#1F3A8A;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="230" />
+              <mxPoint x="810" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l47" connectable="0" parent="e46" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1F3A8A;fontStyle=2;" value="/api/demandes" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e48" edge="1" parent="1" source="v22" style="html=1;rounded=0;fontSize=10;strokeColor=#1F3A8A;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;edgeStyle=orthogonalEdgeStyle;" target="v24">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="380" />
+              <mxPoint x="560" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e49" edge="1" parent="1" source="v23" style="html=1;rounded=0;fontSize=10;strokeColor=#1F3A8A;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;edgeStyle=orthogonalEdgeStyle;" target="v24">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="810" y="380" />
+              <mxPoint x="740" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e50" edge="1" parent="1" source="v23" style="html=1;rounded=0;fontSize=10;strokeColor=#5B2A8A;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="990" y="280" />
+              <mxPoint x="990" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l51" connectable="0" parent="e50" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="① dépôt du dossier · HMAC, idempotent" vertex="1">
+          <mxGeometry relative="1" x="0.2" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e52" edge="1" parent="1" source="v25" style="html=1;rounded=0;fontSize=10;strokeColor=#5B2A8A;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="215" />
+              <mxPoint x="1060" y="315" />
+              <mxPoint x="950" y="315" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l53" connectable="0" parent="e52" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="③ lecture des pièces · ④ événements + acte signé · HMAC" vertex="1">
+          <mxGeometry relative="1" x="0.35" as="geometry">
+            <mxPoint y="14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e54" edge="1" parent="1" source="v25" style="html=1;rounded=0;fontSize=10;strokeColor=#5B2A8A;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;" target="v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e55" edge="1" parent="1" source="v25" style="html=1;rounded=0;fontSize=10;strokeColor=#0F7A55;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v31">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="205" />
+              <mxPoint x="1000" y="610" />
+              <mxPoint x="515" y="610" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l56" connectable="0" parent="e55" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#0F7A55;fontStyle=2;" value="② identité + filiation par UIN · poste en consultation seule" vertex="1">
+          <mxGeometry relative="1" x="0.35" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e57" edge="1" parent="1" source="v22" style="html=1;rounded=0;fontSize=10;strokeColor=#0F7A55;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v31">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="365" y="345" />
+              <mxPoint x="365" y="740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l58" connectable="0" parent="e57" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#0F7A55;fontStyle=2;" value="identité par UIN" vertex="1">
+          <mxGeometry relative="1" x="0.4" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e59" edge="1" parent="1" source="v31" style="html=1;rounded=0;fontSize=10;strokeColor=#0F7A55;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;" target="v32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e60" edge="1" parent="1" source="v21" style="html=1;rounded=0;fontSize=10;strokeColor=#5B6478;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="78" />
+              <mxPoint x="1300" y="78" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l61" connectable="0" parent="e60" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B6478;fontStyle=2;" value="relais /mairie/statut/1 et /api/auth/mairie/statut/1" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e62" edge="1" parent="1" source="v34" style="html=1;rounded=0;fontSize=10;strokeColor=#5B6478;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" target="v33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l63" connectable="0" parent="e62" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B6478;fontStyle=2;" value="résout le DID de l&#39;émetteur" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e64" edge="1" parent="1" source="v34" style="html=1;rounded=0;fontSize=10;strokeColor=#5B6478;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v35">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1665" y="860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l65" connectable="0" parent="e64" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B6478;fontStyle=2;" value="lit /mairie/statut/1" vertex="1">
+          <mxGeometry relative="1" x="0.3" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e66" edge="1" parent="1" source="v35" style="html=1;rounded=0;fontSize=10;strokeColor=#5B6478;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;edgeStyle=orthogonalEdgeStyle;" target="v21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="860" />
+              <mxPoint x="1010" y="590" />
+              <mxPoint x="900" y="590" />
+              <mxPoint x="900" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e67" edge="1" parent="1" source="v19" style="html=1;rounded=0;fontSize=10;strokeColor=#5B6478;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;startArrow=block;startFill=1;edgeStyle=orthogonalEdgeStyle;" target="v35">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="155" y="990" />
+              <mxPoint x="1060" y="990" />
+              <mxPoint x="1060" y="860" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l68" connectable="0" parent="e67" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B6478;fontStyle=2;" value="OpenID4VCI · OpenID4VP" vertex="1">
+          <mxGeometry relative="1" x="-0.3" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v70" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#3A4256;" value="L&#39;écosystème MOSIP (e-Signet, Inji Web, Inji Verify) est inchangé et n&#39;est pas redessiné ici — voir l&#39;architecture générale." vertex="1">
+          <mxGeometry height="40" width="1200" x="40" y="1000" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mairie-2" name="2 · Cas d&#39;utilisation — mairie">
+    <mxGraphModel dx="1882" dy="1376" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1180" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v72" parent="1" style="text;html=1;fontSize=18;fontStyle=1;align=left;verticalAlign=top;" value="Cas d&#39;utilisation plateforme de la Mairie de Conakry" vertex="1">
+          <mxGeometry height="26" width="1500" x="40" y="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v76" parent="1" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;opacity=45;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" value="Plateforme de la Mairie" vertex="1">
+          <mxGeometry height="1060" width="1200" x="300" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v78" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;" value="&lt;i&gt;instruction&lt;/i&gt;" vertex="1">
+          <mxGeometry height="18" width="300" x="320" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="v79" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Consulter les dossiers" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="123" as="geometry" />
+        </mxCell>
+        <mxCell id="v80" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Instruire un dossier" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="223" as="geometry" />
+        </mxCell>
+        <mxCell id="v81" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Consulter l&#39;état civil au registre" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="183" as="geometry" />
+        </mxCell>
+        <mxCell id="v82" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Contrôler la qualité du demandeur&lt;br&gt;(Code civil, art. 209)" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="263" as="geometry" />
+        </mxCell>
+        <mxCell id="v83" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Transmettre pour signature" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="333" as="geometry" />
+        </mxCell>
+        <mxCell id="v84" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Rejeter avec motif" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="433" as="geometry" />
+        </mxCell>
+        <mxCell id="v85" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Consulter une pièce&lt;br&gt;(empreinte vérifiée)" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="343" as="geometry" />
+        </mxCell>
+        <mxCell id="v86" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Vérifier le ressort territorial&lt;br&gt;(région · préfecture · commune)" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="423" as="geometry" />
+        </mxCell>
+        <mxCell id="v87" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Agent&lt;br&gt;d&#39;état civil" vertex="1">
+          <mxGeometry height="70" width="36" x="110" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="v89" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;" value="&lt;i&gt;signature&lt;/i&gt;" vertex="1">
+          <mxGeometry height="18" width="300" x="320" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="v90" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Consulter les dossiers à signer" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="553" as="geometry" />
+        </mxCell>
+        <mxCell id="v91" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Signer et délivrer l&#39;acte" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="653" as="geometry" />
+        </mxCell>
+        <mxCell id="v92" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Émettre l&#39;attestation signée&lt;br&gt;sous la clé de la mairie" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="593" as="geometry" />
+        </mxCell>
+        <mxCell id="v93" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Réserver une position de révocation" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="673" as="geometry" />
+        </mxCell>
+        <mxCell id="v94" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Notifier le guichet" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="753" as="geometry" />
+        </mxCell>
+        <mxCell id="v95" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Renvoyer en instruction" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="763" as="geometry" />
+        </mxCell>
+        <mxCell id="v96" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Révoquer ou rétablir un acte" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="863" as="geometry" />
+        </mxCell>
+        <mxCell id="v97" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Publier la liste de révocation" vertex="1">
+          <mxGeometry height="54" width="250" x="700" y="863" as="geometry" />
+        </mxCell>
+        <mxCell id="v98" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Officier de&lt;br&gt;l&#39;état civil&lt;br&gt;(maire)" vertex="1">
+          <mxGeometry height="70" width="36" x="110" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="v100" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=10;" value="&lt;i&gt;administration&lt;/i&gt;" vertex="1">
+          <mxGeometry height="18" width="300" x="320" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="v101" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Gérer les comptes des agents" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="973" as="geometry" />
+        </mxCell>
+        <mxCell id="v102" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Relancer un événement abandonné" vertex="1">
+          <mxGeometry height="54" width="250" x="340" y="1053" as="geometry" />
+        </mxCell>
+        <mxCell id="v103" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Administrateur&lt;br&gt;de la mairie" vertex="1">
+          <mxGeometry height="70" width="36" x="110" y="980" as="geometry" />
+        </mxCell>
+        <mxCell id="v104" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Recevoir un dossier transmis" vertex="1">
+          <mxGeometry height="54" width="250" x="1060" y="123" as="geometry" />
+        </mxCell>
+        <mxCell id="v105" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="Lire la liste de révocation" vertex="1">
+          <mxGeometry height="54" width="250" x="1060" y="993" as="geometry" />
+        </mxCell>
+        <mxCell id="v106" parent="1" style="rounded=0;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«système»&lt;/i&gt;&lt;br&gt;Plateforme&lt;br&gt;Guichet Unique" vertex="1">
+          <mxGeometry height="56" width="180" x="1620" y="122" as="geometry" />
+        </mxCell>
+        <mxCell id="v107" parent="1" style="rounded=0;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«système»&lt;/i&gt;&lt;br&gt;Registre national" vertex="1">
+          <mxGeometry height="56" width="180" x="1620" y="222" as="geometry" />
+        </mxCell>
+        <mxCell id="v108" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;strokeWidth=1.5;fontSize=12;fontStyle=1;" value="Vérificateur&lt;br&gt;tiers" vertex="1">
+          <mxGeometry height="70" width="36" x="1680" y="980" as="geometry" />
+        </mxCell>
+        <mxCell id="e109" edge="1" parent="1" source="v87" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v79">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e110" edge="1" parent="1" source="v87" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v80">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e111" edge="1" parent="1" source="v87" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v83">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e112" edge="1" parent="1" source="v87" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v84">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e113" edge="1" parent="1" source="v98" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v90">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e114" edge="1" parent="1" source="v98" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v91">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e115" edge="1" parent="1" source="v98" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v95">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e116" edge="1" parent="1" source="v98" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v96">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e117" edge="1" parent="1" source="v98" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v84">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e118" edge="1" parent="1" source="v103" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v101">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e119" edge="1" parent="1" source="v103" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v102">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e120" edge="1" parent="1" source="v85" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v80">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l121" connectable="0" parent="e120" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«extend»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e122" edge="1" parent="1" source="v80" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v81">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l123" connectable="0" parent="e122" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e124" edge="1" parent="1" source="v80" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v82">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l125" connectable="0" parent="e124" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e126" edge="1" parent="1" source="v80" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v86">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l127" connectable="0" parent="e126" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e128" edge="1" parent="1" source="v91" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v92">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l129" connectable="0" parent="e128" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e130" edge="1" parent="1" source="v91" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v93">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l131" connectable="0" parent="e130" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e132" edge="1" parent="1" source="v91" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v94">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l133" connectable="0" parent="e132" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e134" edge="1" parent="1" source="v96" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;endArrow=open;endFill=0;" target="v97">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l135" connectable="0" parent="e134" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;" value="«include»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e136" edge="1" parent="1" source="v106" style="html=1;rounded=0;fontSize=10;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v104">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e137" edge="1" parent="1" source="v94" style="html=1;rounded=0;fontSize=10;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;edgeStyle=orthogonalEdgeStyle;" target="v106">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1560" y="780" />
+              <mxPoint x="1560" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e138" edge="1" parent="1" source="v81" style="html=1;rounded=0;fontSize=10;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;edgeStyle=orthogonalEdgeStyle;" target="v107">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="210" />
+              <mxPoint x="1000" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e139" edge="1" parent="1" source="v86" style="html=1;rounded=0;fontSize=10;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;edgeStyle=orthogonalEdgeStyle;" target="v107">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="450" />
+              <mxPoint x="1030" y="450" />
+              <mxPoint x="1030" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e140" edge="1" parent="1" source="v108" style="html=1;rounded=0;fontSize=10;fontColor=#5B6478;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;" target="v105">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mairie-3" name="3 · Diagramme de classes — mairie">
+    <mxGraphModel dx="3991" dy="2809" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1280" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v144" parent="1" style="text;html=1;fontSize=18;fontStyle=1;align=left;verticalAlign=top;" value="Diagramme de classes&amp;nbsp; base de la mairie (mairie_postgres)" vertex="1">
+          <mxGeometry height="26" width="1500" y="-230" as="geometry" />
+        </mxCell>
+        <mxCell id="v147" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="Mairie" vertex="1">
+          <mxGeometry height="122" width="330" x="-414" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="a148" parent="v147" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : Integer {PK}&lt;br&gt;- nom : String {unique}&lt;br&gt;- adresse : String [0..1]&lt;br&gt;- telephone : String [0..1]&lt;br&gt;- did : did:web:… {unique}" vertex="1">
+          <mxGeometry height="78" width="330" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="s149" parent="v147" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="o150" parent="v147" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="" vertex="1">
+          <mxGeometry height="10" width="330" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="v151" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="AgentMairie" vertex="1">
+          <mxGeometry height="190" width="330" x="-200" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="a152" parent="v151" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : UUID {PK}&lt;br&gt;- nom : String&lt;br&gt;- prenom : String&lt;br&gt;- email : String {unique}&lt;br&gt;- motDePasse : String {haché, bcrypt}&lt;br&gt;- role : RoleMairie&lt;br&gt;- fonction : String [0..1]&lt;br&gt;- commune : String&lt;br&gt;- actif : Boolean" vertex="1">
+          <mxGeometry height="134" width="330" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="s153" parent="v151" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="o154" parent="v151" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ seConnecter(email, motDePasse) : Jeton" vertex="1">
+          <mxGeometry height="22" width="330" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="v155" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="Dossier" vertex="1">
+          <mxGeometry height="302" width="340" x="470" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="a156" parent="v155" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : UUID {PK}&lt;br&gt;- referenceGuichet : String {unique}&lt;br&gt;- typeDocument : String&lt;br&gt;- uinDemandeur : String&lt;br&gt;- uinConcerne : String&lt;br&gt;- qualiteDemandeur : QualiteDemandeur&lt;br&gt;- motif : String&lt;br&gt;- nbCopies : Integer&lt;br&gt;- statut : StatutDossier&lt;br&gt;- controle209 : JSON [0..1]&lt;br&gt;- communeActe : Commune [0..1]&lt;br&gt;- motifRejet : String [0..1]&lt;br&gt;- recuLe : DateTime" vertex="1">
+          <mxGeometry height="190" width="340" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="s157" parent="v155" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="340" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="o158" parent="v155" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ instruire()&lt;br&gt;+ transmettre()&lt;br&gt;+ rejeter(motif)&lt;br&gt;+ renvoyer(motif)&lt;br&gt;+ signer() : ActeDelivre" vertex="1">
+          <mxGeometry height="78" width="340" y="224" as="geometry" />
+        </mxCell>
+        <mxCell id="v159" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="PieceJustificative" vertex="1">
+          <mxGeometry height="134" width="330" x="790" y="-60" as="geometry" />
+        </mxCell>
+        <mxCell id="a160" parent="v159" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : UUID {PK}&lt;br&gt;- nom : String&lt;br&gt;- typeMime : String&lt;br&gt;- url : String  (au guichet)&lt;br&gt;- empreinte : String {SHA-256}" vertex="1">
+          <mxGeometry height="78" width="330" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="s161" parent="v159" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="o162" parent="v159" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ verifierEmpreinte() : Boolean" vertex="1">
+          <mxGeometry height="22" width="330" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="v163" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="HistoriqueDossier" vertex="1">
+          <mxGeometry height="108" width="330" x="140" y="-90" as="geometry" />
+        </mxCell>
+        <mxCell id="a164" parent="v163" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : UUID {PK}&lt;br&gt;- action : String&lt;br&gt;- commentaire : String [0..1]&lt;br&gt;- creeLe : DateTime" vertex="1">
+          <mxGeometry height="64" width="330" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="s165" parent="v163" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="o166" parent="v163" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="" vertex="1">
+          <mxGeometry height="10" width="330" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v167" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="ActeDelivre" vertex="1">
+          <mxGeometry height="232" width="340" x="470" y="583" as="geometry" />
+        </mxCell>
+        <mxCell id="a168" parent="v167" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : UUID {PK}&lt;br&gt;- typeVc : String&lt;br&gt;- credentialId : String&lt;br&gt;- vcJsonld : JSON&lt;br&gt;- vcJwt : String&lt;br&gt;- indexStatut : Integer {unique}&lt;br&gt;- delivreLe : DateTime&lt;br&gt;- statut : StatutActe&lt;br&gt;- revoqueLe : DateTime [0..1]&lt;br&gt;- motifRevocation : String [0..1]&lt;br&gt;- revoquePar : UUID [0..1]" vertex="1">
+          <mxGeometry height="162" width="340" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="s169" parent="v167" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="340" y="188" as="geometry" />
+        </mxCell>
+        <mxCell id="o170" parent="v167" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ revoquer(motif)&lt;br&gt;+ retablir()" vertex="1">
+          <mxGeometry height="36" width="340" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="v171" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="EvenementSortant" vertex="1">
+          <mxGeometry height="204" width="330" x="880" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="a172" parent="v171" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : UUID {PK}&lt;br&gt;- type : TypeEvenement&lt;br&gt;- charge : JSON&lt;br&gt;- tentatives : Integer&lt;br&gt;- prochainEssai : DateTime&lt;br&gt;- envoyeLe : DateTime [0..1]&lt;br&gt;- abandonneLe : DateTime [0..1]&lt;br&gt;- derniereErreur : String [0..1]" vertex="1">
+          <mxGeometry height="120" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s173" parent="v171" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="o174" parent="v171" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ envoyer()  {signé HMAC, rejoué jusqu&#39;à accusé}&lt;br&gt;+ relancer()  {administrateur}" vertex="1">
+          <mxGeometry height="36" width="330" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="v175" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«signé par le guichet avant le lot 4 — sans contenu»&lt;/i&gt;&lt;br&gt;ActeRepris" vertex="1">
+          <mxGeometry height="190" width="330" x="2250" y="592" as="geometry" />
+        </mxCell>
+        <mxCell id="a176" parent="v175" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- indexStatut : Integer {PK, &lt; 65 536}&lt;br&gt;   → position dans ListeEtatMairie&lt;br&gt;- credentialId : String {unique}&lt;br&gt;- typeVc : String&lt;br&gt;- delivreLe : DateTime&lt;br&gt;- statut : StatutActe&lt;br&gt;- revoqueLe, motifRevocation" vertex="1">
+          <mxGeometry height="106" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s177" parent="v175" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="146" as="geometry" />
+        </mxCell>
+        <mxCell id="o178" parent="v175" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ revoquer(motif)&lt;br&gt;+ retablir()" vertex="1">
+          <mxGeometry height="36" width="330" y="154" as="geometry" />
+        </mxCell>
+        <mxCell id="v179" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="ListeEtatMairie" vertex="1">
+          <mxGeometry height="134" width="330" x="-150" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="a180" parent="v179" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- taille : Integer = 131 072&lt;br&gt;- listeEncodee : String&lt;br&gt;- signataire : did:web:…:mairie-conakry" vertex="1">
+          <mxGeometry height="50" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s181" parent="v179" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="o182" parent="v179" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ encoder(positions)&lt;br&gt;+ lireBit(position) : Boolean" vertex="1">
+          <mxGeometry height="36" width="330" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v183" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="CleMairie" vertex="1">
+          <mxGeometry height="120" width="330" x="-70" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="a184" parent="v183" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- did : did:web:gudustech.com:mairie-conakry&lt;br&gt;- algorithme : Ed25519&lt;br&gt;- source : SSI_MAIRIE_CLE" vertex="1">
+          <mxGeometry height="50" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s185" parent="v183" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="o186" parent="v183" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="+ signer(document) : Preuve" vertex="1">
+          <mxGeometry height="22" width="330" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v187" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="Commune" vertex="1">
+          <mxGeometry height="150" width="330" x="-560" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="a188" parent="v187" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- id : Integer {PK}&lt;br&gt;- nom : String&lt;br&gt;- type : URBAINE | RURALE&lt;br&gt;- prefecture : String&lt;br&gt;- region : String&lt;br&gt;- mairie : Mairie [0..1]" vertex="1">
+          <mxGeometry height="92" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s189" parent="v187" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="o190" parent="v187" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="" vertex="1">
+          <mxGeometry height="10" width="330" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="v191" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;dashed=1;" value="Individu" vertex="1">
+          <mxGeometry height="108" width="330" x="1180" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="a192" parent="v191" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- uin : String {unique}&lt;br&gt;- nom, prenom, dateNaissance&lt;br&gt;- filiation : Filiation[*]" vertex="1">
+          <mxGeometry height="50" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s193" parent="v191" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="o194" parent="v191" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="" vertex="1">
+          <mxGeometry height="10" width="330" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="v195" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;dashed=1;" value="Demande" vertex="1">
+          <mxGeometry height="94" width="330" x="1180" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="a196" parent="v195" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="- numeroSuivi : String {unique}&lt;br&gt;- statut : StatutDemande" vertex="1">
+          <mxGeometry height="36" width="330" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s197" parent="v195" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;" value="" vertex="1">
+          <mxGeometry height="8" width="330" y="76" as="geometry" />
+        </mxCell>
+        <mxCell id="o198" parent="v195" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="" vertex="1">
+          <mxGeometry height="10" width="330" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="v199" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«enumeration»&lt;/i&gt;&lt;br&gt;RoleMairie" vertex="1">
+          <mxGeometry height="90" width="200" x="2000" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="a200" parent="v199" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="AGENT_ETAT_CIVIL&lt;br&gt;OFFICIER_ETAT_CIVIL&lt;br&gt;ADMIN_MAIRIE" vertex="1">
+          <mxGeometry height="50" width="200" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v201" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«enumeration»&lt;/i&gt;&lt;br&gt;StatutDossier" vertex="1">
+          <mxGeometry height="132" width="180" x="2220" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="a202" parent="v201" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="RECU&lt;br&gt;EN_INSTRUCTION&lt;br&gt;A_SIGNER&lt;br&gt;SIGNE&lt;br&gt;DELIVRE&lt;br&gt;REJETE" vertex="1">
+          <mxGeometry height="92" width="180" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v203" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«enumeration»&lt;/i&gt;&lt;br&gt;QualiteDemandeur" vertex="1">
+          <mxGeometry height="118" width="200" x="2000" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="a204" parent="v203" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="INTERESSE&lt;br&gt;ASCENDANT&lt;br&gt;DESCENDANT&lt;br&gt;CONJOINT&lt;br&gt;TUTEUR" vertex="1">
+          <mxGeometry height="78" width="200" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v205" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«enumeration»&lt;/i&gt;&lt;br&gt;StatutActe" vertex="1">
+          <mxGeometry height="76" width="180" x="2220" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="a206" parent="v205" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="VALIDE&lt;br&gt;REVOQUE" vertex="1">
+          <mxGeometry height="36" width="180" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v207" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fontSize=12;swimlaneFillColor=#FFFFFF;" value="&lt;i style=&#39;font-weight:normal;font-size:10px&#39;&gt;«enumeration»&lt;/i&gt;&lt;br&gt;TypeEvenement" vertex="1">
+          <mxGeometry height="146" width="200" x="2000" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="a208" parent="v207" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" value="RECU&lt;br&gt;EN_INSTRUCTION&lt;br&gt;A_SIGNER&lt;br&gt;DELIVRE&lt;br&gt;REJETE&lt;br&gt;REVOQUE&lt;br&gt;RETABLI" vertex="1">
+          <mxGeometry height="106" width="200" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="e209" edge="1" parent="1" source="v155" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;startArrow=diamondThin;startFill=1;startSize=18;endArrow=none;" target="v159">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l210" connectable="0" parent="e209" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l211" connectable="0" parent="e209" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e212" edge="1" parent="1" source="v155" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;startArrow=diamondThin;startFill=1;startSize=18;endArrow=none;" target="v163">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="510" y="100" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l213" connectable="0" parent="e212" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l214" connectable="0" parent="e212" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e215" edge="1" parent="1" source="v151" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=none;edgeStyle=orthogonalEdgeStyle;" target="v163">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="205" y="86.09" />
+              <mxPoint x="290.09" y="86.09" />
+              <mxPoint x="290.09" y="80.09" />
+              <mxPoint x="295" y="80.09" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l216" connectable="0" parent="e215" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..1" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l217" connectable="0" parent="e215" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l218" connectable="0" parent="e215" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="auteur" vertex="1">
+          <mxGeometry relative="1" x="0.1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e219" edge="1" parent="1" source="v151" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v147">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l220" connectable="0" parent="e219" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l221" connectable="0" parent="e219" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e222" edge="1" parent="1" source="v187" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v147">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-400" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l223" connectable="0" parent="e222" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l224" connectable="0" parent="e222" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l225" connectable="0" parent="e222" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="ressort" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e226" edge="1" parent="1" source="v155" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="a188">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="310" y="340" />
+              <mxPoint x="230" y="490" />
+              <mxPoint x="-160" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l227" connectable="0" parent="e226" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l228" connectable="0" parent="e226" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l229" connectable="0" parent="e226" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="commune où l&#39;acte a été dressé" vertex="1">
+          <mxGeometry relative="1" x="-0.3" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e230" edge="1" parent="1" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;startArrow=diamondThin;startFill=1;startSize=18;endArrow=none;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="560" y="422" as="sourcePoint" />
+            <mxPoint x="560" y="583" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l231" connectable="0" parent="e230" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l232" connectable="0" parent="e230" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l233" connectable="0" parent="e230" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="délivre" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e234" edge="1" parent="1" source="v155" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;startArrow=diamondThin;startFill=1;startSize=18;endArrow=none;" target="v171">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="520" />
+              <mxPoint x="965" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l235" connectable="0" parent="e234" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l236" connectable="0" parent="e234" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e237" edge="1" parent="1" source="v167" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v151">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="600" />
+              <mxPoint x="390" y="220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l238" connectable="0" parent="e237" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l239" connectable="0" parent="e237" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l240" connectable="0" parent="e237" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="établi par" vertex="1">
+          <mxGeometry relative="1" x="0.2" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e241" edge="1" parent="1" source="v167" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v151">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="405" y="650" />
+              <mxPoint x="405" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l242" connectable="0" parent="e241" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l243" connectable="0" parent="e241" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l244" connectable="0" parent="e241" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="signé par (officier)" vertex="1">
+          <mxGeometry relative="1" x="0.15" as="geometry">
+            <mxPoint y="14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e245" edge="1" parent="1" source="v167" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v179">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l246" connectable="0" parent="e245" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l247" connectable="0" parent="e245" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=1;" value="1" vertex="1">
+          <mxGeometry relative="1" x="0.82" as="geometry">
+            <mxPoint y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l248" connectable="0" parent="e245" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="position" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e249" edge="1" parent="1" source="v179" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v183">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l250" connectable="0" parent="e249" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="signée par" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e251" edge="1" parent="1" source="v167" style="html=1;rounded=0;fontSize=10;fontColor=#5B2A8A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;" target="v183">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="740" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l252" connectable="0" parent="e251" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#5B2A8A;fontStyle=2;" value="signé par" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e253" edge="1" parent="1" source="v155" style="html=1;rounded=0;fontSize=10;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=8 5;endArrow=none;strokeWidth=1.5;" target="v191">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="240" />
+              <mxPoint x="1160" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l254" connectable="0" parent="e253" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#0F7A55;fontStyle=2;" value="par UIN&amp;nbsp; sans copie" vertex="1">
+          <mxGeometry relative="1" x="-0.1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e255" edge="1" parent="1" source="v155" style="html=1;rounded=0;fontSize=10;fontColor=#1F3A8A;endSize=10;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=8 5;endArrow=none;strokeWidth=1.5;" target="v195">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="300" />
+              <mxPoint x="1170" y="330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l256" connectable="0" parent="e255" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1F3A8A;fontStyle=2;" value="referenceGuichet" vertex="1">
+          <mxGeometry relative="1" x="-0.2" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mairie-4" name="4 · Séquence — délivrance">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1260" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v260" value="Séquence — délivrance d&#39;une copie d&#39;acte de naissance, de bout en bout" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F1B3D;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1500" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="v262" value="Le guichet transmet ; la mairie instruit et signe ; le guichet vérifie ce qu&#39;elle a signé avant de l&#39;accepter." style="text;html=1;fontSize=11;fontColor=#3A4256;align=left;verticalAlign=top;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="1600" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="v263" value="Citoyen" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll264" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="136" as="sourcePoint" />
+            <mxPoint x="130" y="1220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v265" value="Guichet&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;demandes-service&lt;/font&gt;" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#DCE4F7;strokeColor=#1F3A8A;fontColor=#0F1B3D;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll266" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="136" as="sourcePoint" />
+            <mxPoint x="430" y="1220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v267" value="Mairie&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;mairie-service&lt;/font&gt;" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll268" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="136" as="sourcePoint" />
+            <mxPoint x="760" y="1220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v269" value="Registre national" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#E4F4EC;strokeColor=#0F7A55;fontColor=#0B4F38;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="950" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll270" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1060" y="136" as="sourcePoint" />
+            <mxPoint x="1060" y="1220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v271" value="Agent d&#39;état civil" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll272" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1360" y="136" as="sourcePoint" />
+            <mxPoint x="1360" y="1220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v273" value="Officier de l&#39;état civil" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1550" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll274" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1660" y="136" as="sourcePoint" />
+            <mxPoint x="1660" y="1220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m275" value="1 · déposer : personne concernée (UIN) + qualité (art. 209)" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#1F3A8A;fontColor=#1F3A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="180" as="sourcePoint" />
+            <mxPoint x="430" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v277" value="2 · consentement au partage avec la MAIRIE contrôlé" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="280" y="214" width="300" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m278" value="3 · POST /api/mairie/dossiers — HMAC, idempotent" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="296" as="sourcePoint" />
+            <mxPoint x="760" y="296" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m279" value="4 · 201 — dossier RECU" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="344" as="sourcePoint" />
+            <mxPoint x="430" y="344" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m280" value="5 · « transmise à la mairie »" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#1F3A8A;fontColor=#1F3A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="392" as="sourcePoint" />
+            <mxPoint x="130" y="392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m281" value="6 · ouvrir le dossier" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1360" y="440" as="sourcePoint" />
+            <mxPoint x="760" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m282" value="7 · identité + filiation de la personne concernée" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#0F7A55;fontColor=#0F7A55;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="488" as="sourcePoint" />
+            <mxPoint x="1060" y="488" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m283" value="8 · mentions d&#39;état civil, filiation" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#0F7A55;fontColor=#0F7A55;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1060" y="536" as="sourcePoint" />
+            <mxPoint x="760" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v285" value="9 · contrôle de l&#39;art. 209 → confirmé / à vérifier / non fondé" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="590" y="570" width="340" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="m286" value="10 · dossier + résultat du contrôle" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="652" as="sourcePoint" />
+            <mxPoint x="1360" y="652" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m287" value="10 bis · lire une pièce · HMAC — rendue seulement si son empreinte est inchangée" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="700" as="sourcePoint" />
+            <mxPoint x="430" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m288" value="11 · transmettre pour signature → A_SIGNER" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1360" y="748" as="sourcePoint" />
+            <mxPoint x="760" y="748" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m289" value="12 · signer" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1660" y="796" as="sourcePoint" />
+            <mxPoint x="760" y="796" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v291" value="13 · refus si l&#39;officier a instruit le dossier ; réserve une position de révocation ; signe l&#39;acte sous la clé de la mairie avec établi_par et délivré_par ; enregistre l&#39;acte ET l&#39;événement dans une même transaction → SIGNE" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="430" y="830" width="660" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="m292" value="14 · POST …/partenaires/mairie/evenements — DELIVRE + acte · HMAC" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="944" as="sourcePoint" />
+            <mxPoint x="430" y="944" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v294" value="15 · vérifie le HMAC, puis les signatures JSON-LD et JWT, l&#39;émetteur, la personne concernée ; enregistre l&#39;attestation — sinon 422" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="240" y="978" width="380" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="m295" value="16 · 200 — accusé de réception → DELIVRE" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="1092" as="sourcePoint" />
+            <mxPoint x="760" y="1092" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m296" value="17 · acte disponible dans l&#39;espace et le portefeuille" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#1F3A8A;fontColor=#1F3A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="1140" as="sourcePoint" />
+            <mxPoint x="130" y="1140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v298" value="Si l&#39;étape 14 échoue, l&#39;événement reste en file et est rejoué jusqu&#39;à l&#39;étape 16 ; la référence du guichet rend chaque rejeu sans effet double. Refus définitif (422) : l&#39;événement est abandonné, l&#39;administrateur le relance." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#3A4256;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1200" width="1780" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mairie-5" name="5 · Séquence — contrôle de l&#39;art. 209">
+    <mxGraphModel dx="1711" dy="1251" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="940" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v300" parent="1" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F1B3D;align=left;verticalAlign=top;" value="Séquence — contrôle de la qualité du demandeur (Code civil, art. 209)" vertex="1">
+          <mxGeometry height="26" width="1500" x="40" y="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v302" parent="1" style="text;html=1;fontSize=11;fontColor=#3A4256;align=left;verticalAlign=top;whiteSpace=wrap;" value="Exemple : un parent demande l&#39;acte de son enfant. Le système qualifie le lien ; l&#39;agent décide." vertex="1">
+          <mxGeometry height="20" width="1600" x="40" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="v303" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=12;fontStyle=1;" value="Agent d&#39;état civil" vertex="1">
+          <mxGeometry height="56" width="220" x="90" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ll304" edge="1" parent="1" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="200" y="136" as="sourcePoint" />
+            <mxPoint x="200" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v305" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" value="Mairie&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;mairie-service&lt;/font&gt;" vertex="1">
+          <mxGeometry height="56" width="220" x="530" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ll306" edge="1" parent="1" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="136" as="sourcePoint" />
+            <mxPoint x="640" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v307" parent="1" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#E4F4EC;strokeColor=#0F7A55;fontColor=#0B4F38;fontSize=12;fontStyle=1;" value="Registre national" vertex="1">
+          <mxGeometry height="56" width="220" x="990" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ll308" edge="1" parent="1" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1100" y="136" as="sourcePoint" />
+            <mxPoint x="1100" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m309" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="1 · ouvrir le dossier — qualité déclarée : ASCENDANT">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="200" y="180" as="sourcePoint" />
+            <mxPoint x="640" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m310" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#0F7A55;fontColor=#0F7A55;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="2 · GET /identite/{uin_concerne}">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="228" as="sourcePoint" />
+            <mxPoint x="1100" y="228" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m311" edge="1" parent="1" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#0F7A55;fontColor=#0F7A55;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="3 · filiation : PERE, MERE — numéro d&#39;identification si saisi">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1100" y="276" as="sourcePoint" />
+            <mxPoint x="640" y="276" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v313" parent="1" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" value="4 · comparer l&#39;UIN du demandeur aux numéros du père et de la mère — puis de leurs parents (2e degré)" vertex="1">
+          <mxGeometry height="44" width="460" x="410" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="v315" parent="1" style="rounded=0;html=1;fillColor=none;strokeColor=#5B6478;" value="" vertex="1">
+          <mxGeometry height="250" width="1320" x="80" y="398" as="geometry" />
+        </mxCell>
+        <mxCell id="v317" parent="1" style="shape=loopLimit;size=10;html=1;whiteSpace=wrap;fillColor=#F3F4F7;strokeColor=#5B6478;fontSize=11;fontStyle=1;fontColor=#333B4D;" value="alt" vertex="1">
+          <mxGeometry height="22" width="56" x="80" y="398" as="geometry" />
+        </mxCell>
+        <mxCell id="v319" parent="1" style="text;html=1;fontSize=10;fontColor=#333B4D;align=left;" value="&lt;i&gt;[l&#39;UIN du demandeur figure parmi les parents ou grands-parents]&lt;/i&gt;" vertex="1">
+          <mxGeometry height="18" width="420" x="142" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="sep320" edge="1" parent="1" style="html=1;endArrow=none;dashed=1;strokeColor=#5B6478;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="482" as="sourcePoint" />
+            <mxPoint x="1400" y="482" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v322" parent="1" style="text;html=1;fontSize=10;fontColor=#333B4D;align=left;" value="&lt;i&gt;[aucun lien établi jusqu&#39;au 2e degré (numéro non saisi, ou autre personne)]&lt;/i&gt;" vertex="1">
+          <mxGeometry height="18" width="420" x="142" y="484" as="geometry" />
+        </mxCell>
+        <mxCell id="sep323" edge="1" parent="1" style="html=1;endArrow=none;dashed=1;strokeColor=#5B6478;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="566" as="sourcePoint" />
+            <mxPoint x="1400" y="566" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v325" parent="1" style="text;html=1;fontSize=10;fontColor=#333B4D;align=left;" value="&lt;i&gt;[la personne concernée ou le demandeur n&#39;est pas enrôlé]&lt;/i&gt;" vertex="1">
+          <mxGeometry height="18" width="420" x="142" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="m326" edge="1" parent="1" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#0F7A55;fontColor=#0F7A55;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="5 · CONFIRMÉ — lien et degré, sans aucun nom">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="442" as="sourcePoint" />
+            <mxPoint x="200" y="442" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m327" edge="1" parent="1" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#8A550C;fontColor=#8A550C;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="6 · À VÉRIFIER — pièce exigée ; transmission seulement avec justification écrite">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="526" as="sourcePoint" />
+            <mxPoint x="200" y="526" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m328" edge="1" parent="1" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#C62C3A;fontColor=#C62C3A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="7 · NON FONDÉ — ne se transmet pas : le dossier se rejette">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="640" y="610" as="sourcePoint" />
+            <mxPoint x="200" y="610" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m329" edge="1" parent="1" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" value="8 · décision : transmettre ou rejeter — consignée avec le résultat du contrôle">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="200" y="678" as="sourcePoint" />
+            <mxPoint x="640" y="678" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v331" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#3A4256;" value="CONJOINT et TUTEUR aboutissent toujours à « à vérifier » : le registre ne tient ni les mariages ni les tutelles. La preuve est alors une pièce, examinée par l&#39;agent." vertex="1">
+          <mxGeometry height="50" width="1400" x="40" y="840" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mairie-6" name="6 · Séquence — révocation et vérification">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v333" value="Séquence — révocation par la mairie, puis vérification par un tiers" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F1B3D;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1500" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="v335" value="Le vérificateur ne contacte ni le guichet ni la mairie pour vérifier la signature ; il lit seulement la liste publiée." style="text;html=1;fontSize=11;fontColor=#3A4256;align=left;verticalAlign=top;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="1600" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="v336" value="Officier de l&#39;état civil" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#1A1F36;fontColor=#1A1F36;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll337" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="136" as="sourcePoint" />
+            <mxPoint x="130" y="960" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v338" value="Mairie&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;mairie-service&lt;/font&gt;" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll339" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="136" as="sourcePoint" />
+            <mxPoint x="470" y="960" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v340" value="Guichet" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#DCE4F7;strokeColor=#1F3A8A;fontColor=#0F1B3D;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll341" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="810" y="136" as="sourcePoint" />
+            <mxPoint x="810" y="960" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v342" value="Vérificateur tiers&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;Inji Verify&lt;/font&gt;" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EFEFEF;strokeColor=#5B6478;fontColor=#333B4D;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll343" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1180" y="136" as="sourcePoint" />
+            <mxPoint x="1180" y="960" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v344" value="gudustech.com&lt;br&gt;&lt;font style=&#39;font-size:10px&#39;&gt;did:web&lt;/font&gt;" style="rounded=1;arcSize=8;html=1;whiteSpace=wrap;fillColor=#EFEFEF;strokeColor=#5B6478;fontColor=#333B4D;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="80" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ll345" style="html=1;endArrow=none;dashed=1;strokeColor=#B6BDCB;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1600" y="136" as="sourcePoint" />
+            <mxPoint x="1600" y="960" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m346" value="1 · révoquer l&#39;acte — motif obligatoire" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="180" as="sourcePoint" />
+            <mxPoint x="470" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v348" value="2 · bit à 1 ; liste re-signée par LA MAIRIE" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="300" y="214" width="340" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m349" value="3 · événement REVOQUE · HMAC" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B2A8A;fontColor=#5B2A8A;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="298" as="sourcePoint" />
+            <mxPoint x="810" y="298" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v351" value="4 · marque l&#39;attestation ; informe le citoyen" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="650" y="332" width="320" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m352" value="5 · résoudre did:web:gudustech.com:mairie-conakry" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B6478;fontColor=#5B6478;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1180" y="416" as="sourcePoint" />
+            <mxPoint x="1600" y="416" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m353" value="6 · clé publique de la mairie" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#5B6478;fontColor=#5B6478;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1600" y="464" as="sourcePoint" />
+            <mxPoint x="1180" y="464" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v355" value="7 · signature de l&#39;acte : valide" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="498" width="300" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="m356" value="8 · GET /mairie/statut/1" style="html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#5B6478;fontColor=#5B6478;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1180" y="578" as="sourcePoint" />
+            <mxPoint x="470" y="578" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m357" value="9 · liste signée par la mairie" style="html=1;rounded=0;endArrow=open;endFill=0;dashed=1;strokeColor=#5B6478;fontColor=#5B6478;fontSize=11;verticalAlign=bottom;labelBackgroundColor=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="470" y="626" as="sourcePoint" />
+            <mxPoint x="1180" y="626" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v359" value="10 · la liste est-elle signée par l&#39;émetteur de l&#39;acte ? oui → bit à la position de l&#39;acte = 1 → REFUSÉ. Une liste signée par une autre clé serait ignorée." style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=11;fillColor=#FFF8E1;strokeColor=#8A550C;fontColor=#5B3A05;" vertex="1" parent="1">
+          <mxGeometry x="890" y="660" width="580" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="v361" value="La liste de l&#39;État n&#39;est pas modifiée : une mairie révoque ses actes, et rien d&#39;autre." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#3A4256;" vertex="1" parent="1">
+          <mxGeometry x="40" y="920" width="1800" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="mairie-7" name="7 · Diagrammes d&#39;états">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v363" value="Diagrammes d&#39;états — le dossier, puis l&#39;acte délivré" style="text;html=1;fontSize=18;fontStyle=1;fontColor=#0F1B3D;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1500" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="v365" value="Révoquer un acte ne rouvre pas son dossier : les deux cycles sont distincts." style="text;html=1;fontSize=11;fontColor=#3A4256;align=left;verticalAlign=top;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="1600" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="v367" value="Dossier" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#EDE4F7;opacity=45;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="1640" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="v368" value="" style="ellipse;html=1;fillColor=#1A1F36;strokeColor=#1A1F36;" vertex="1" parent="1">
+          <mxGeometry x="60" y="250" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="v369" value="RECU" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="130" y="237" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v370" value="EN_INSTRUCTION" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="237" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v371" value="A_SIGNER" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="237" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v372" value="SIGNE" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="980" y="237" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v373" value="DELIVRE" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#F3F4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="237" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v374" value="REJETE" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#F3F4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="530" y="420" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v375" value="" style="ellipse;html=1;fillColor=#FFFFFF;strokeColor=#1A1F36;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1470" y="248" width="26" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="v377" value="" style="ellipse;html=1;fillColor=#1A1F36;strokeColor=#1A1F36;" vertex="1" parent="1">
+          <mxGeometry x="1476" y="254" width="14" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="v378" value="" style="ellipse;html=1;fillColor=#FFFFFF;strokeColor=#1A1F36;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="760" y="431" width="26" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="v380" value="" style="ellipse;html=1;fillColor=#1A1F36;strokeColor=#1A1F36;" vertex="1" parent="1">
+          <mxGeometry x="766" y="437" width="14" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="e381" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v368" target="v369">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l382" value="reçu du guichet" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e381">
+          <mxGeometry x="0" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e383" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v369" target="v370">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l384" value="agent : ouvrir" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e383">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e385" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v370" target="v371">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l386" value="agent : transmettre" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e385">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e387" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v371" target="v372">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l388" value="officier : signer&lt;br&gt;[officier ≠ instructeur]" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e387">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-20" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e389" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v372" target="v373">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l390" value="guichet : accusé" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e389">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e391" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v373" target="v375">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e392" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v371" target="v370">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="765" y="180" />
+              <mxPoint x="465" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l393" value="officier : renvoyer (motif)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e392">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e394" style="html=1;rounded=0;fontSize=10;strokeColor=#C62C3A;fontColor=#C62C3A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v370" target="v374">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="445" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l395" value="agent : rejeter (motif)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#C62C3A;fontStyle=2;" vertex="1" connectable="0" parent="e394">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e396" style="html=1;rounded=0;fontSize=10;strokeColor=#C62C3A;fontColor=#C62C3A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v371" target="v374">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="765" y="380" />
+              <mxPoint x="615" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l397" value="officier : rejeter (motif)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#C62C3A;fontStyle=2;" vertex="1" connectable="0" parent="e396">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e398" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v374" target="v378">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v400" value="Si le guichet est injoignable, le dossier reste SIGNE et l&#39;événement est rejoué ; il ne passe en DELIVRE qu&#39;à l&#39;accusé de réception. Refusé définitivement, l&#39;événement est abandonné jusqu&#39;à sa relance par l&#39;administrateur." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#3A4256;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="300" width="640" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="v402" value="Acte délivré" style="rounded=1;arcSize=3;html=1;whiteSpace=wrap;fillColor=#EDE4F7;opacity=45;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=13;fontStyle=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="30" y="560" width="1640" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="v403" value="" style="ellipse;html=1;fillColor=#1A1F36;strokeColor=#1A1F36;" vertex="1" parent="1">
+          <mxGeometry x="60" y="649" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="v404" value="VALIDE" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="200" y="636" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="v405" value="REVOQUE" style="rounded=1;arcSize=40;html=1;whiteSpace=wrap;fillColor=#EDE4F7;strokeColor=#5B2A8A;fontColor=#2E1450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="636" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="e406" style="html=1;rounded=0;fontSize=10;strokeColor=#1A1F36;fontColor=#1A1F36;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v403" target="v404">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l407" value="émis à la signature" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#1A1F36;fontStyle=2;" vertex="1" connectable="0" parent="e406">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e408" style="html=1;rounded=0;fontSize=10;strokeColor=#C62C3A;fontColor=#C62C3A;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v404" target="v405">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="535" y="640" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l409" value="officier : révoquer (motif) / bit à 1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#C62C3A;fontStyle=2;" vertex="1" connectable="0" parent="e408">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e410" style="html=1;rounded=0;fontSize=10;strokeColor=#0F7A55;fontColor=#0F7A55;endSize=10;labelBackgroundColor=#FFFFFF;endArrow=open;endFill=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="v405" target="v404">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="785" y="720" />
+              <mxPoint x="285" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l411" value="officier : rétablir (motif) / bit à 0" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;labelBackgroundColor=#FFFFFF;fontColor=#0F7A55;fontStyle=2;" vertex="1" connectable="0" parent="e410">
+          <mxGeometry x="0.0" relative="1" as="geometry">
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v413" value="Aucun état final : un acte révoqué peut être rétabli. La révocation publie qu&#39;un document ne vaut plus ; elle ne détruit rien." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=11;fontColor=#3A4256;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="640" width="640" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

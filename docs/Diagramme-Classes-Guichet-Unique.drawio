@@ -1,0 +1,396 @@
+<mxfile host="Electron" agent="Claude">
+  <diagram name="Diagramme de classes - Guichet Unique" id="classes-gu">
+    <mxGraphModel dx="5148" dy="1953" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pkgGuichet" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;fillColor=#E6F1FB;strokeColor=#1565C0;fontSize=14;fontStyle=1;spacingTop=10;spacingLeft=14;" value="Guichet (BD guichet_unique — demandes/auth/notification-service)" vertex="1">
+          <mxGeometry height="800" width="1830" x="-530" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pkgRegistre" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;fillColor=#F4ECF7;strokeColor=#6C3483;fontSize=14;fontStyle=1;spacingTop=10;spacingLeft=14;" value="Registre national (BD registre_national — 4 schémas)" vertex="1">
+          <mxGeometry height="860" width="1410" x="1830" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pkgMairie" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;fillColor=#FDEDEC;strokeColor=#C0392B;fontSize=14;fontStyle=1;spacingTop=10;spacingLeft=14;" value="Mairie-service (BD etat_civil_conakry)" vertex="1">
+          <mxGeometry height="800" width="1720" x="-470" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="pkgTransport" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;fillColor=#FDF2E3;strokeColor=#D68910;fontSize=14;fontStyle=1;spacingTop=10;spacingLeft=14;" value="Transport-service (BD permis_conduire_conakry)" vertex="1">
+          <mxGeometry height="705" width="1130" x="1630" y="990" as="geometry" />
+        </mxCell>
+        <mxCell id="gCitoyen" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;Citoyen&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;uin : UNIQUE&lt;br&gt;nom, prenom&lt;br&gt;telephone, email&lt;br&gt;did ; wallet_actif" vertex="1">
+          <mxGeometry height="150" width="240" x="90" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="gUtilisateur" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;Utilisateur&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;email : UNIQUE&lt;br&gt;role {AGENT,ADMIN}&lt;br&gt;ministere" vertex="1">
+          <mxGeometry height="150" width="240" x="580" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gTypeService" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;TypeService&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;code : UNIQUE&lt;br&gt;libelle ; ministere&lt;br&gt;mode_retrait, cout" vertex="1">
+          <mxGeometry height="150" width="240" x="980" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gDemande" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;Demande&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;numero_suivi : UNIQUE&lt;br&gt;citoyen_id, type_service_id FK&lt;br&gt;agent_id, paiement_id FK&lt;br&gt;statut" vertex="1">
+          <mxGeometry height="150" width="240" x="-350" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="gPaiement" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;Paiement&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;reference : UNIQUE&lt;br&gt;citoyen_id, type_service_id FK&lt;br&gt;montant, operateur&lt;br&gt;statut {REUSSI,ECHEC}" vertex="1">
+          <mxGeometry height="150" width="240" x="340" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="gNotification" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;Notification&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;demande_id, citoyen_id FK&lt;br&gt;canal {SMS,EMAIL}&lt;br&gt;statut" vertex="1">
+          <mxGeometry height="150" width="240" x="1030" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="gHistDemande" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;HistoriqueDemande&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;demande_id FK&lt;br&gt;agent_id FK&lt;br&gt;action" vertex="1">
+          <mxGeometry height="150" width="240" x="-280" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="gVC" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;VerifiableCredential&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;citoyen_id FK&lt;br&gt;type_vc ; emetteur_did&lt;br&gt;statut, index_statut" vertex="1">
+          <mxGeometry height="150" width="240" x="340" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="gConsentement" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;Consentement&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;citoyen_id FK&lt;br&gt;service_code&lt;br&gt;actif" vertex="1">
+          <mxGeometry height="150" width="240" x="760" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="gHistAcces" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;HistoriqueAcces&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;citoyen_id FK&lt;br&gt;service_code&lt;br&gt;contexte" vertex="1">
+          <mxGeometry height="150" width="240" x="60" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="gPreInscription" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;PreInscription&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;nom, prenom&lt;br&gt;uin_assigne ; statut&lt;br&gt;agent_id FK" vertex="1">
+          <mxGeometry height="150" width="240" x="545" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="gEvtPartenaire" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#1565C0;" value="&lt;b&gt;EvenementPartenaireRecu&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id_evenement : UUID PK&lt;br&gt;partenaire&lt;br&gt;reference ; type" vertex="1">
+          <mxGeometry height="150" width="240" x="1030" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="rIndividu" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Individu&lt;/b&gt; (etat_civil)&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;uin : UNIQUE&lt;br&gt;nom, prenom&lt;br&gt;date_naissance, sexe&lt;br&gt;statut" vertex="1">
+          <mxGeometry height="150" width="240" x="1870" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="rFiliation" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Filiation&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;individu_id FK&lt;br&gt;role {PERE,MERE,DECLARANT}&lt;br&gt;nom, prenom" vertex="1">
+          <mxGeometry height="150" width="240" x="2230" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="rMariage" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Mariage&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;epoux_id, epouse_id FK&lt;br&gt;date_mariage ; regime&lt;br&gt;statut {ACTIF,DISSOUS}" vertex="1">
+          <mxGeometry height="150" width="240" x="2940" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="rCapture" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Capture&lt;/b&gt; (biometrie)&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;individu_id FK&lt;br&gt;modalite ; verdict&lt;br&gt;score_qualite" vertex="1">
+          <mxGeometry height="150" width="240" x="1950" y="363" as="geometry" />
+        </mxCell>
+        <mxCell id="rGabarit" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Gabarit&lt;/b&gt; (biometrie)&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;individu_id, capture_id FK&lt;br&gt;modele&lt;br&gt;dimension" vertex="1">
+          <mxGeometry height="150" width="240" x="2585" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="rDedup" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Deduplication&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;individu_id FK&lt;br&gt;individu_rapproche FK&lt;br&gt;decision" vertex="1">
+          <mxGeometry height="150" width="240" x="2950" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="rJournal" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Journal&lt;/b&gt; (biometrie)&lt;hr size=&quot;1&quot;&gt;id : BIGSERIAL PK&lt;br&gt;individu_id (sans FK)&lt;br&gt;operation&lt;br&gt;detail" vertex="1">
+          <mxGeometry height="150" width="240" x="1950" y="635" as="geometry" />
+        </mxCell>
+        <mxCell id="rPoste" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Poste&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;identifiant : UNIQUE&lt;br&gt;droits_multiples&lt;br&gt;actif" vertex="1">
+          <mxGeometry height="150" width="240" x="2480" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="rSession" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;Session&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;poste_id FK&lt;br&gt;jti : UNIQUE&lt;br&gt;expire_le" vertex="1">
+          <mxGeometry height="150" width="240" x="2930" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="rOTP" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;CodeUsageUnique&lt;/b&gt; (OTP)&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;transaction_id&lt;br&gt;individual_id&lt;br&gt;code" vertex="1">
+          <mxGeometry height="150" width="240" x="2260" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="rJetonKyc" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;JetonKyc&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;kyc_token : UNIQUE&lt;br&gt;psut&lt;br&gt;individual_id" vertex="1">
+          <mxGeometry height="150" width="240" x="2540" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="rCleSignature" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#6C3483;" value="&lt;b&gt;CleSignature&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;reference : UNIQUE&lt;br&gt;algorithme&lt;br&gt;actif" vertex="1">
+          <mxGeometry height="150" width="240" x="2840" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="mAgent" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;AgentMairie&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;nom, prenom, email&lt;br&gt;role {AGENT_ETAT_CIVIL,&lt;br&gt;OFFICIER_ETAT_CIVIL,ADMIN_MAIRIE}&lt;br&gt;mairie_id FK" vertex="1">
+          <mxGeometry height="150" width="240" x="-350" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="mDossier" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;Dossier&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;reference_guichet : UNIQUE&lt;br&gt;type_document ; uin_demandeur/concerne&lt;br&gt;statut&lt;br&gt;instruit_par, commune_acte_id FK" vertex="1">
+          <mxGeometry height="150" width="240" x="350" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="mPiece" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;PieceJustificative&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;dossier_id FK&lt;br&gt;nom&lt;br&gt;empreinte (sha256)" vertex="1">
+          <mxGeometry height="150" width="240" x="985" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="mHistDossier" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;HistoriqueDossier&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : BIGSERIAL PK&lt;br&gt;dossier_id FK&lt;br&gt;agent_id FK&lt;br&gt;action" vertex="1">
+          <mxGeometry height="150" width="240" x="-50" y="1190" as="geometry" />
+        </mxCell>
+        <mxCell id="mActe" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;ActeDelivre&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;dossier_id FK (1-1)&lt;br&gt;type_vc&lt;br&gt;etabli_par, signe_par FK&lt;br&gt;statut {VALIDE,REVOQUE}" vertex="1">
+          <mxGeometry height="150" width="240" x="680" y="1220" as="geometry" />
+        </mxCell>
+        <mxCell id="mActeRepris" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;ActeRepris&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;index_statut : PK&lt;br&gt;credential_id&lt;br&gt;type_vc&lt;br&gt;statut" vertex="1">
+          <mxGeometry height="150" width="240" x="970" y="1240" as="geometry" />
+        </mxCell>
+        <mxCell id="mEvtSortant" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;EvenementSortant&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;dossier_id FK&lt;br&gt;type" vertex="1">
+          <mxGeometry height="150" width="240" x="-50" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="mRegion" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;Region&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : SMALLSERIAL PK&lt;br&gt;nom : UNIQUE" vertex="1">
+          <mxGeometry height="150" width="240" x="340" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="mPrefecture" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;Prefecture&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : SMALLSERIAL PK&lt;br&gt;region_id FK&lt;br&gt;nom" vertex="1">
+          <mxGeometry height="150" width="240" x="950" y="1440" as="geometry" />
+        </mxCell>
+        <mxCell id="mMairieRef" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;Mairie&lt;/b&gt; (référentiel)&lt;hr size=&quot;1&quot;&gt;id : SMALLSERIAL PK&lt;br&gt;nom : UNIQUE&lt;br&gt;did : UNIQUE" vertex="1">
+          <mxGeometry height="150" width="240" x="-410" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="mCommune" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#C0392B;" value="&lt;b&gt;Commune&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : SMALLSERIAL PK&lt;br&gt;prefecture_id, mairie_id FK&lt;br&gt;nom&lt;br&gt;type {URBAINE,RURALE}" vertex="1">
+          <mxGeometry height="150" width="240" x="340" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="tAgent" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#D68910;" value="&lt;b&gt;AgentTransport&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;nom, prenom, email&lt;br&gt;role {AGENT_SIGPC,DIRECTEUR_DNTT}&lt;br&gt;centre" vertex="1">
+          <mxGeometry height="150" width="240" x="1710" y="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="tDossier" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#D68910;" value="&lt;b&gt;Dossier&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;reference_guichet : UNIQUE&lt;br&gt;uin_demandeur&lt;br&gt;statut&lt;br&gt;instruit_par FK" vertex="1">
+          <mxGeometry height="150" width="240" x="2130" y="1090" as="geometry" />
+        </mxCell>
+        <mxCell id="tPiece" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#D68910;" value="&lt;b&gt;PieceJustificative&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;dossier_id FK&lt;br&gt;nom&lt;br&gt;empreinte (sha256)" vertex="1">
+          <mxGeometry height="150" width="240" x="2490" y="1090" as="geometry" />
+        </mxCell>
+        <mxCell id="tHistDossier" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#D68910;" value="&lt;b&gt;HistoriqueDossier&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : BIGSERIAL PK&lt;br&gt;dossier_id FK&lt;br&gt;agent_id FK&lt;br&gt;action" vertex="1">
+          <mxGeometry height="150" width="240" x="1680" y="1500" as="geometry" />
+        </mxCell>
+        <mxCell id="tActe" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#D68910;" value="&lt;b&gt;ActeDelivre&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;dossier_id FK (1-1)&lt;br&gt;etabli_par, signe_par FK&lt;br&gt;statut {VALIDE,REVOQUE}" vertex="1">
+          <mxGeometry height="150" width="240" x="2090" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="tEvtSortant" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;spacingTop=4;fontSize=11;fillColor=#FFFFFF;strokeColor=#D68910;" value="&lt;b&gt;EvenementSortant&lt;/b&gt;&lt;hr size=&quot;1&quot;&gt;id : UUID PK&lt;br&gt;dossier_id FK&lt;br&gt;type" vertex="1">
+          <mxGeometry height="150" width="240" x="2480" y="1390" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g1" edge="1" parent="1" source="gDemande" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="gCitoyen">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g2" edge="1" parent="1" source="gDemande" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gTypeService">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g3" edge="1" parent="1" source="gDemande" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gUtilisateur">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g4" edge="1" parent="1" source="gDemande" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="gPaiement" value="1-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g5" edge="1" parent="1" source="gPaiement" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gCitoyen">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g6" edge="1" parent="1" source="gPaiement" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="gTypeService">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g7" edge="1" parent="1" source="gNotification" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gDemande">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="270" />
+              <mxPoint x="180" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-g8" edge="1" parent="1" source="gNotification" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gCitoyen">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g9" edge="1" parent="1" source="gHistDemande" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="gDemande">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g10" edge="1" parent="1" source="gHistDemande" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gUtilisateur">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-g11" edge="1" parent="1" source="gVC" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gCitoyen">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="270" />
+              <mxPoint x="180" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-g12" edge="1" parent="1" source="gConsentement" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gCitoyen">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="270" />
+              <mxPoint x="180" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-g13" edge="1" parent="1" source="gHistAcces" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gCitoyen">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-g14" edge="1" parent="1" source="gPreInscription" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="gUtilisateur">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-r1" edge="1" parent="1" source="rFiliation" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="rIndividu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-r2" edge="1" parent="1" source="rMariage" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="rIndividu" value="époux">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2410" y="260" />
+              <mxPoint x="2070" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-r3" edge="1" parent="1" source="rMariage" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="rFiliation" value="épouse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-r4" edge="1" parent="1" source="rCapture" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="rIndividu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-r5" edge="1" parent="1" source="rGabarit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="rIndividu">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2130" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-r6" edge="1" parent="1" source="rGabarit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="rCapture">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-r7" edge="1" parent="1" source="rDedup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="rCapture">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-r8" edge="1" parent="1" source="rDedup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="rIndividu" value="rapproché">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2410" y="260" />
+              <mxPoint x="2070" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-r9" edge="1" parent="1" source="rJournal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="rCapture" value="logique, sans FK">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-r10" edge="1" parent="1" source="rSession" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="rPoste">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m1" edge="1" parent="1" source="mAgent" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="mMairieRef">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="1550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-m2" edge="1" parent="1" source="mDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="mAgent">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="310" y="1075" />
+              <mxPoint x="310" y="1075" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-m3" edge="1" parent="1" source="mDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="mCommune">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="1550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-m4" edge="1" parent="1" source="mPiece" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="mDossier">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m5" edge="1" parent="1" source="mHistDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="mDossier">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="1170" />
+              <mxPoint x="460" y="1170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-m6" edge="1" parent="1" source="mHistDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="mAgent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m7" edge="1" parent="1" source="mActe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="mDossier" value="1-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m8" edge="1" parent="1" source="mActe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="mAgent" value="établit / signe / révoque">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="1170" />
+              <mxPoint x="180" y="1170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-m9" edge="1" parent="1" source="mActeRepris" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;dashed=1;" target="mAgent" value="révoque">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="1170" />
+              <mxPoint x="180" y="1170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-m10" edge="1" parent="1" source="mEvtSortant" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="mHistDossier">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m11" edge="1" parent="1" source="mPrefecture" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="mRegion">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m12" edge="1" parent="1" source="mCommune" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="mPrefecture">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-m13" edge="1" parent="1" source="mCommune" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="mMairieRef">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="1645" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-t1" edge="1" parent="1" source="tDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="tAgent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-t2" edge="1" parent="1" source="tPiece" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="tDossier">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-t3" edge="1" parent="1" source="tHistDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="tDossier">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-t4" edge="1" parent="1" source="tHistDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;" target="tAgent">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1970" y="1400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-t5" edge="1" parent="1" source="tActe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="tDossier" value="1-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-t6" edge="1" parent="1" source="tActe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="tAgent" value="établit / signe / révoque">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-t7" edge="1" parent="1" source="tEvtSortant" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=none;strokeColor=#5F5E5A;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="tDossier">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cross1" edge="1" parent="1" source="gCitoyen" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=block;strokeColor=#6C3483;fontSize=10;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" target="rIndividu" value="UIN (logique, inter-bases)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="270" />
+              <mxPoint x="1120" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cross2" edge="1" parent="1" source="mDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=block;strokeColor=#6C3483;fontSize=10;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" target="rIndividu" value="uin_demandeur / uin_concerne (logique)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="1170" />
+              <mxPoint x="940" y="1170" />
+              <mxPoint x="940" y="270" />
+              <mxPoint x="1120" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cross3" edge="1" parent="1" source="tDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=block;strokeColor=#6C3483;fontSize=10;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="rIndividu" value="uin_demandeur (logique)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2250" y="900" />
+              <mxPoint x="1770" y="900" />
+              <mxPoint x="1770" y="270" />
+              <mxPoint x="2070" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cross4" edge="1" parent="1" source="mDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=block;strokeColor=#1565C0;fontSize=10;dashed=1;exitX=0;exitY=0.5;entryX=0;exitDx=0;entryY=0.5;" target="gDemande" value="reference_guichet (logique)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="320" y="1075" />
+              <mxPoint x="320" y="365" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cross5" edge="1" parent="1" source="tDossier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;startArrow=block;strokeColor=#1565C0;fontSize=10;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="gDemande" value="reference_guichet (logique)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1400" y="1170" />
+              <mxPoint x="940" y="1170" />
+              <mxPoint x="940" y="270" />
+              <mxPoint x="180" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -167,6 +167,24 @@ services:
   # ─── TLS — terminé ici, une seule fois, devant la passerelle ─
   # Certificat local (mkcert) : accepté sans avertissement par le
   # navigateur une fois "mkcert -install" exécuté sur la machine hôte.
+  # ─── FRONTEND (serveur de développement Vite) ────────────
+  # Conteneurisé (et non plus lancé à la main sur l'hôte) : sans cela, le
+  # processus Vite mourait à chaque fin de session de travail, alors que
+  # les conteneurs survivent au démon Docker. Le volume anonyme sur
+  # node_modules évite d'écraser les binaires natifs (esbuild, rollup)
+  # installés pour Linux par ceux, incompatibles, du Mac hôte.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: guichet_frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5180:5180"
+
   nginx:
     image: nginx:1.27-alpine
     container_name: guichet_nginx
@@ -179,6 +197,7 @@ services:
       - "8443:443"
     depends_on:
       - api-gateway
+      - frontend
 
   # ─── REGISTRE NATIONAL ───────────────────────────────────────
   # Base distincte, et c'est délibéré : un registre national relève
@@ -256,9 +275,9 @@ services:
       # Absent : le service tire un secret éphémère et le signale.
       MAIRIE_JWT_SECRET: ${MAIRIE_JWT_SECRET:-}
       # 4000 : l'application ; 5180 : le serveur de développement (aperçu) ;
-      # 8443 : la même app servie en TLS par guichet_nginx (voir nginx/nginx.conf),
-      # l'origine que le navigateur envoie réellement quand on passe par là.
-      MAIRIE_ORIGINES: ${MAIRIE_ORIGINES:-http://localhost:4000,http://localhost:5180,https://localhost:8443}
+      # 8443 : la même app servie en TLS par guichet_nginx (voir nginx/nginx.conf
+      # et frontend/.env.local), sous les deux noms d'hôte qui y mènent.
+      MAIRIE_ORIGINES: ${MAIRIE_ORIGINES:-http://localhost:4000,http://localhost:5180,https://localhost:8443,https://guichetunique:8443}
       # Les mêmes deux clés que le guichet, dans l'autre rôle : la mairie
       # vérifie les dépôts et signe ses événements.
       GUICHET_EVENEMENTS_URL: http://demandes-service:3002/api/demandes/partenaires/mairie/evenements
@@ -319,9 +338,9 @@ services:
       # signale.
       TRANSPORT_JWT_SECRET: ${TRANSPORT_JWT_SECRET:-}
       # 4000 : l'application ; 5180 : le serveur de développement (aperçu) ;
-      # 8443 : la même app servie en TLS par guichet_nginx (voir nginx/nginx.conf),
-      # l'origine que le navigateur envoie réellement quand on passe par là.
-      TRANSPORT_ORIGINES: ${TRANSPORT_ORIGINES:-http://localhost:4000,http://localhost:5180,https://localhost:8443}
+      # 8443 : la même app servie en TLS par guichet_nginx (voir nginx/nginx.conf
+      # et frontend/.env.local), sous les deux noms d'hôte qui y mènent.
+      TRANSPORT_ORIGINES: ${TRANSPORT_ORIGINES:-http://localhost:4000,http://localhost:5180,https://localhost:8443,https://guichetunique:8443}
       # Les mêmes deux clés que le guichet, dans l'autre rôle : le centre
       # SIGPC vérifie les dépôts et signe ses événements.
       GUICHET_EVENEMENTS_URL: http://demandes-service:3002/api/demandes/partenaires/transport/evenements
