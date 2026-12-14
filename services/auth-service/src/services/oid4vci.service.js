@@ -87,7 +87,11 @@ function metadonnees(base = ISSUER_URL) {
     // Réservé aux appelants externes. Inji Web nous joint par l'adresse
     // interne et se sert du relais e-Signet : lui annoncer ce point de
     // jeton l'enverrait vers un service qui ne connaît pas ses codes.
-    ...(base !== ISSUER_URL ? { token_endpoint: `${base}/mobile/token` } : {}),
+    // /token et non /mobile/token : c'est la seule adresse que nginx et la
+    // passerelle exposent publiquement (réécrite en interne vers
+    // /api/auth/mobile/token) — /mobile/token nu renvoie 404 avant même
+    // d'atteindre la passerelle.
+    ...(base !== ISSUER_URL ? { token_endpoint: `${base}/token` } : {}),
     // Même credential, décrit une seconde fois au format du brouillon 11.
     // Les brouillons 13 et 14 le déclarent dans un objet indexé par
     // identifiant ; le 11 attendait une liste. Un portefeuille qui applique
@@ -504,7 +508,9 @@ function metadonneesServeurMobile(req) {
   const base = basePourOffre(req);
   return {
     issuer: base,
-    token_endpoint: `${base}/mobile/token`,
+    // Même raison que ci-dessus (§ métadonnées de l'émetteur) : /token est
+    // la seule adresse publique, /mobile/token nu n'est routé nulle part.
+    token_endpoint: `${base}/token`,
     grant_types_supported: [GRANT_PRE_AUTORISE],
     response_types_supported: ['code'],
     'pre-authorized_grant_anonymous_access_supported': true,
